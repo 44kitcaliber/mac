@@ -1,0 +1,48 @@
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Build output and generated assets
+*.o
+*.so
+*.pyc
+__pycache__/
+node_modules/
+dist/
+build/
+out/
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+.pre*
+
+# Runtime state and caches
+.cache/
+.local/state/
+*.pid
+*.sock
+
+# config/quickshell/Mac/.gitignore ignores generated *.qsb while keeping its
+# committed fallbacks; LerpLock intentionally commits its prebuilt *.frag.qsb,
+# so do not ignore *.qsb globally here.
+
+# Private material that must never be committed
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.env
+.env.*
+*token*
+*secret*
+# Variant token data is shipped configuration, not a credential.
+!config/quickshell/Mac/variants/**/tokens.json
