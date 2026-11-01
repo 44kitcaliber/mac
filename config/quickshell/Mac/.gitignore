@@ -1,0 +1,9 @@
+*.qsb
+# Committed fallbacks used when qsb is unavailable at runtime.
+!liquidglass.frag.qsb
+!spotlightmeta.frag.qsb
+!ui/dust.frag.qsb
+*.bak
+.pre*
+__pycache__/
+*.pyc

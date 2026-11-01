@@ -1,0 +1,27 @@
+[shell]
+id = "mac"
+name = "Mac"
+description = "macOS-inspired desktop shell with Liquid Glass menu bar, Dock, Spotlight, Control Center, Settings, and isolated lock screen."
+version = "1.0.0"
+
+[paths]
+quickshell = "config/quickshell/Mac"
+ui = "config/quickshell/Mac/ui"
+lock = "config/quickshell/LerpLock"
+settings = "config/quickshell/LerpSettings"
+entry = "shell.qml"
+
+[settings]
+shell_pages = [
+  "appearance",
+  "dock",
+  "dock-appearance",
+  "dock-behavior",
+  "menubar",
+  "controlcenter",
+  "spotlight",
+]
+
+[contract]
+core_module = "LerpCore"
+min_core_version = "1.0.0"
