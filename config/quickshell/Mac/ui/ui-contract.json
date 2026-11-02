@@ -1,0 +1,447 @@
+{
+  "contractVersion": 1,
+  "description": "Minimal cross-shell semantic UI primitive contract required to run LerpSettings and all Lerp plugins without shell-specific chrome.",
+  "primitives": {
+    "Theme": {
+      "file": "Theme.qml",
+      "singleton": true,
+      "requiredProperties": [
+        "dark",
+        "accent",
+        "reduceMotion",
+        "reduceTransparency",
+        "highContrast",
+        "fontFamily",
+        "space",
+        "radius",
+        "motion",
+        "type",
+        "size",
+        "control",
+        "tones",
+        "colors",
+        "fast",
+        "base",
+        "slow",
+        "easeOut",
+        "easeInOut"
+      ],
+      "requiredSignals": []
+    },
+    "Button": {
+      "file": "Button.qml",
+      "requiredProperties": [
+        "text",
+        "variant",
+        "size",
+        "description"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "IconButton": {
+      "file": "IconButton.qml",
+      "requiredProperties": [
+        "icon",
+        "iconName",
+        "tip",
+        "description",
+        "iconSize",
+        "size",
+        "content"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "Toggle": {
+      "file": "Toggle.qml",
+      "requiredProperties": [
+        "checked",
+        "label",
+        "description",
+        "large"
+      ],
+      "requiredSignals": [
+        "toggled"
+      ]
+    },
+    "Checkbox": {
+      "file": "Checkbox.qml",
+      "requiredProperties": [
+        "checked",
+        "text",
+        "description"
+      ],
+      "requiredSignals": [
+        "toggled"
+      ]
+    },
+    "Radio": {
+      "file": "Radio.qml",
+      "requiredProperties": [
+        "checked",
+        "text",
+        "description"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "Slider": {
+      "file": "Slider.qml",
+      "requiredProperties": [
+        "from",
+        "to",
+        "value",
+        "stepSize",
+        "label",
+        "description",
+        "resetValue",
+        "leftLabel",
+        "rightLabel"
+      ],
+      "requiredSignals": [
+        "moved",
+        "released"
+      ]
+    },
+    "Segmented": {
+      "file": "Segmented.qml",
+      "requiredProperties": [
+        "model",
+        "currentIndex",
+        "label",
+        "description"
+      ],
+      "requiredSignals": [
+        "activated",
+        "picked"
+      ]
+    },
+    "Dropdown": {
+      "file": "Dropdown.qml",
+      "requiredProperties": [
+        "options",
+        "currentIndex",
+        "label",
+        "description"
+      ],
+      "requiredSignals": [
+        "activated"
+      ]
+    },
+    "TextField": {
+      "file": "TextField.qml",
+      "requiredProperties": [
+        "text",
+        "placeholder",
+        "readOnly",
+        "description",
+        "focused"
+      ],
+      "requiredSignals": [
+        "accepted",
+        "editingFinished"
+      ]
+    },
+    "SearchField": {
+      "file": "SearchField.qml",
+      "requiredProperties": [
+        "text",
+        "placeholder",
+        "description",
+        "focused"
+      ],
+      "requiredSignals": [
+        "cleared"
+      ]
+    },
+    "Card": {
+      "file": "Card.qml",
+      "requiredProperties": [
+        "content",
+        "padding",
+        "spacing"
+      ],
+      "requiredSignals": []
+    },
+    "Section": {
+      "file": "Section.qml",
+      "requiredProperties": [
+        "title",
+        "subtitle",
+        "footer",
+        "headerAccessory",
+        "content"
+      ],
+      "requiredSignals": []
+    },
+    "Field": {
+      "file": "Field.qml",
+      "requiredProperties": [
+        "title",
+        "subtitle",
+        "iconSource",
+        "showDivider",
+        "highlight",
+        "chevron",
+        "clickable",
+        "control",
+        "leading"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "Divider": {
+      "file": "Divider.qml",
+      "requiredProperties": [
+        "inset"
+      ],
+      "requiredSignals": []
+    },
+    "ScrollArea": {
+      "file": "ScrollArea.qml",
+      "requiredProperties": [
+        "content",
+        "label",
+        "description",
+        "fitContent",
+        "contentWidth",
+        "contentHeight",
+        "interactive",
+        "showScrollBar",
+        "contentY",
+        "moving",
+        "scrolled"
+      ],
+      "requiredSignals": []
+    },
+    "Sheet": {
+      "file": "Sheet.qml",
+      "requiredProperties": [
+        "title",
+        "primaryText",
+        "primaryVariant",
+        "primaryEnabled",
+        "secondaryText",
+        "leftText",
+        "leftVariant",
+        "autoClose",
+        "dismissible",
+        "sheetWidth",
+        "sheetHeight",
+        "content"
+      ],
+      "requiredSignals": [
+        "accepted",
+        "rejected",
+        "leftClicked"
+      ]
+    },
+    "Label": {
+      "file": "Label.qml",
+      "requiredProperties": [
+        "text",
+        "header",
+        "title",
+        "secondary"
+      ],
+      "requiredSignals": []
+    },
+    "Icon": {
+      "file": "Icon.qml",
+      "requiredProperties": [
+        "name",
+        "source",
+        "resolved"
+      ],
+      "requiredSignals": []
+    },
+    "Avatar": {
+      "file": "Avatar.qml",
+      "requiredProperties": [
+        "source",
+        "fallback",
+        "description",
+        "size"
+      ],
+      "requiredSignals": []
+    },
+    "ImageTile": {
+      "file": "ImageTile.qml",
+      "requiredProperties": [
+        "source",
+        "previewSource",
+        "label",
+        "description",
+        "selected",
+        "radius",
+        "aspectRatio",
+        "fillMode",
+        "overlay"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "Tag": {
+      "file": "Tag.qml",
+      "requiredProperties": [
+        "text",
+        "variant",
+        "tone"
+      ],
+      "requiredSignals": []
+    },
+    "Spinner": {
+      "file": "Spinner.qml",
+      "requiredProperties": [
+        "size",
+        "color",
+        "label",
+        "description",
+        "running"
+      ],
+      "requiredSignals": []
+    },
+    "StatusRow": {
+      "file": "StatusRow.qml",
+      "requiredProperties": [
+        "title",
+        "subtitle",
+        "variant",
+        "busy",
+        "iconSource",
+        "iconName",
+        "action"
+      ],
+      "requiredSignals": []
+    },
+    "UsageBar": {
+      "file": "UsageBar.qml",
+      "requiredProperties": [
+        "total",
+        "segments",
+        "legend",
+        "barHeight",
+        "label"
+      ],
+      "requiredSignals": []
+    },
+    "ColorSwatches": {
+      "file": "ColorSwatches.qml",
+      "requiredProperties": [
+        "colors",
+        "current",
+        "style",
+        "showSelectedName",
+        "label",
+        "description"
+      ],
+      "requiredSignals": [
+        "picked"
+      ]
+    },
+    "ShortcutRecorder": {
+      "file": "ShortcutRecorder.qml",
+      "requiredProperties": [
+        "chord",
+        "placeholder",
+        "recordingPrompt",
+        "recording",
+        "modified",
+        "label"
+      ],
+      "requiredSignals": [
+        "chordRecorded",
+        "recordingChangedByUser"
+      ]
+    },
+    "Link": {
+      "file": "Link.qml",
+      "requiredProperties": [
+        "text",
+        "url",
+        "description"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    },
+    "FocusRing": {
+      "file": "FocusRing.qml",
+      "requiredProperties": [
+        "target",
+        "margin",
+        "radius",
+        "lineWidth",
+        "ringOpacity",
+        "color"
+      ],
+      "requiredSignals": []
+    },
+    "NavRow": {
+      "file": "NavRow.qml",
+      "requiredProperties": [
+        "label",
+        "subtitle",
+        "description",
+        "selected",
+        "active",
+        "badge",
+        "badgeVariant",
+        "leading",
+        "trailing"
+      ],
+      "requiredSignals": [
+        "clicked"
+      ]
+    }
+  },
+  "shellSpecific": [
+    "AvatarButton",
+    "BarChart",
+    "CheckField",
+    "ColorField",
+    "CornerBorder",
+    "DesktopGlyph",
+    "DesktopIcon",
+    "DevicePicture",
+    "Dissolve",
+    "FeatherBlur",
+    "GlassCapture",
+    "GlassKnob",
+    "GlassSegmented",
+    "GlassSlab",
+    "GlassSlider",
+    "GlassSwitch",
+    "Glyph",
+    "HelpButton",
+    "IconStyleTile",
+    "InfoButton",
+    "LiquidGlassPreview",
+    "LiquidScrollBar",
+    "LiveWall",
+    "MenuBorder",
+    "MorphText",
+    "NavCapsule",
+    "PaneHeaderRow",
+    "PlusMinusList",
+    "PolkitApp",
+    "PopupChrome",
+    "PullDownButton",
+    "SPopUp",
+    "SafeCapture",
+    "SettingRowChrome",
+    "TLDisc",
+    "TLGlyph",
+    "ThemeTile",
+    "TrackpadPreview",
+    "WGlyph",
+    "WindowButtons",
+    "WindowResizeHandles"
+  ]
+}
