@@ -1,0 +1,34 @@
+#!/bin/sh
+# Offscreen UI visual-regression smoke (see lerp-dev ui-visual).
+set -eu
+self=$0
+if command -v readlink >/dev/null 2>&1; then
+    resolved=$(readlink -f -- "$self" 2>/dev/null || true)
+    [ -n "$resolved" ] && self=$resolved
+fi
+dir=$(CDPATH='' cd -- "$(dirname -- "$self")" && pwd)
+root=$(CDPATH='' cd -- "$dir/../../../.." 2>/dev/null && pwd || true)
+dev=${LERP_DEV:-}
+if [ -z "$dev" ] && command -v lerp-dev >/dev/null 2>&1; then
+    dev=$(command -v lerp-dev)
+fi
+if [ -z "$dev" ] && [ -n "$root" ] && [ -x "$root/build/tools/lerp-dev" ]; then
+    dev=$root/build/tools/lerp-dev
+fi
+if [ -z "$dev" ]; then
+    lerp_dir=${root:+$root/../lerp}
+    if [ -n "${LERP_DIR:-}" ] && [ ! -d "$LERP_DIR/plugins/builtin" ] && [ ! -f "$LERP_DIR/shell.qml" ]; then
+        lerp_dir=$LERP_DIR
+    fi
+    if [ -n "$lerp_dir" ] && [ -x "$lerp_dir/build/tools/lerp-dev" ]; then
+        dev=$lerp_dir/build/tools/lerp-dev
+    fi
+fi
+if [ -z "$dev" ] || [ ! -x "$dev" ]; then
+    echo "SKIP: ui-visual: lerp-dev not found (set LERP_DEV or LERP_DIR)"
+    exit 0
+fi
+if [ -z "${LERP_SHELL_DIR:-}" ] && [ -n "$root" ]; then
+    export LERP_SHELL_DIR="$root"
+fi
+exec "$dev" ui-visual "$@"
