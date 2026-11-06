@@ -1,0 +1,13 @@
+BarGlyph 1.0 BarGlyph.qml
+LGlass 1.0 LGlass.qml
+GlassCtx 1.0 GlassCtx.qml
+GGlass 1.0 GGlass.qml
+PopGlassCtx 1.0 PopGlassCtx.qml
+BarStrip 1.0 BarStrip.qml
+WorkspaceTip 1.0 WorkspaceTip.qml
+ScreenBar 1.0 ScreenBar.qml
+BarWindow 1.0 BarWindow.qml
+BarStripWindow 1.0 BarStripWindow.qml
+BarGlass 1.0 BarGlass.qml
+BarPalettes 1.0 BarPalettes.qml
+ImeIndicator 1.0 ImeIndicator.qml
