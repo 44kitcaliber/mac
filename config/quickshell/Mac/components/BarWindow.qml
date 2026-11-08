@@ -1,0 +1,412 @@
+import QtQuick
+import UI
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import LerpCore
+
+PanelWindow {
+    id: win
+    required property var host
+    required property var screenInfo
+    readonly property var panelRef: ui
+    required property var panelPal
+    required property var pal
+    required property var ccPal
+    screen: screenInfo
+
+    anchors { left: true; right: true; top: true }
+    implicitHeight: host.barH + host.popRoom
+    color: "transparent"
+
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: 0
+
+    WlrLayershell.namespace: "lerp-bar"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.margins.top: -host.barH
+    WlrLayershell.keyboardFocus: ui.pop !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    mask: Region {
+        Region { item: menuPop.visible ? menuPop : null }
+        Region { item: cc.visible ? cc : null }
+        Region { item: cal.visible ? cal : null }
+        Region { item: wifiPop.visible ? wifiPop : null }
+        Region { item: btPop.visible ? btPop : null }
+        Region { item: trayPop.visible ? trayPop : null }
+        Region { item: notifPop.visible ? notifPop : null }
+        Region { item: toastMask }
+        Region { item: volPop.visible ? volPop : null }
+        Region { item: kbPop.visible ? kbPop : null }
+    }
+
+    IdleInhibitor { window: win; enabled: DesktopToolsService.keepAwake }
+
+    Item {
+        id: ui
+        anchors.fill: parent
+
+        ScreenBar {
+            id: screenBar
+            host: win.host
+            screenName: win.screenInfo.name
+        }
+        readonly property alias screenBar: screenBar
+        property var stripRef: null
+
+        property string pop: ""
+        property bool barStripHovered: false
+        readonly property real notifBackdropT: notifPop.merging ? notifPop.chromeM : notifPop.t
+        readonly property real notifFullH: notifPop.fullH
+        property real menuX: 0
+        // Latched per popover family so opening another popover cannot shift one still fading out.
+        property real menuDropX: 0
+        property real trayX: 0
+        property var menuModel: []
+        property string armed: ""
+        property int calYear: 2026
+        property int calMonth: 0
+        property string wifiPrompt: ""
+        property string pendingWifiJoin: ""
+        property bool ccEdit: false
+        property string ccPage: ""
+        onCcPageChanged: { wifiPrompt = ""; pendingWifiJoin = ""; if (ccPage !== "bt") host.stopBtScan(); if (ccPage !== "wifi") host.stopWifiScan(); else host.scanWifi(); if (ccPage === "display") host.refreshBrightness(); }
+        onPendingWifiJoinChanged: if (pendingWifiJoin !== "") pendingWifiTimer.restart()
+        Timer {
+            id: pendingWifiTimer
+            interval: 15000
+            repeat: false
+            running: ui.pendingWifiJoin !== ""
+            onTriggered: {
+                if (ui.pendingWifiJoin === "") return;
+                var s = ui.pendingWifiJoin;
+                ui.pendingWifiJoin = "";
+                if (ui.pop === "wifi" || (ui.pop === "cc" && ui.ccPage === "wifi"))
+                    host.setWifiError(I18n.tr("Network not found: ") + s);
+            }
+        }
+        property var trayItem: null
+        property var trayStack: []
+        // Poll PipeWire graph only while the volume popover is open; triggeredOnStart avoids a stale first frame.
+        Timer { interval: 1500; repeat: true; triggeredOnStart: true; running: ui.pop === "vol"; onTriggered: AudioService.audioTick++ }
+        readonly property bool toastScreen: Quickshell.screens.length === 1 || (Hyprland.focusedMonitor !== null && Hyprland.focusedMonitor.name === screenInfo.name)
+        readonly property bool menuKeys: pop === "system" || pop === "app" || pop === "tray"
+        readonly property bool toastsShown: toastScreen && host.notifToasts.count > 0
+
+        Connections {
+            target: host
+            function onCcRequest(open) {
+                if (!ui.toastScreen || !host.ccEnabled) return;
+                ui.pop = (open && ui.pop !== "cc") ? "cc" : "";
+            }
+            function onActiveWinChanged() { if (ui.isMenu) ui.menuModel = host.menuModelFor(ui.pop); }
+            function onSpotRequestChanged() {
+                var fm = Hyprland.focusedMonitor;
+                if (!(!fm || fm.name === screenInfo.name || Quickshell.screens.length === 1)) return;
+                var want = host.spotWant;
+                if (ui.pop === "spot") {
+                    if (want === "home" || want === ui.spMode) ui.pop = "";
+                    else ui.spSetMode(want);
+                } else {
+                    ui.spReqCalm = (want === "clip" || want === "emoji");
+                    ui.openPop("spot", 0);
+                    if (want !== "home") ui.spSetMode(want);
+                }
+            }
+            function onSpotQueryRequested(q) {
+                var fm = Hyprland.focusedMonitor;
+                if (fm && fm.name !== screenInfo.name && Quickshell.screens.length > 1) return;
+                if (ui.pop !== "spot") { ui.spReqCalm = false; ui.openPop("spot", 0); }
+                ui.spMode = "home";
+                spotWin.setText(q);
+                ui.spSetQuery(q);
+                ui.spFlushQuery();
+                ui.spSel = 0;
+            }
+            function onNotifPopRequest(open) {
+                if (!ui.toastScreen) return;
+                if (open) ui.openPop("notif", ui.width - 60); else if (ui.pop === "notif") ui.pop = "";
+            }
+            function onWifiJoinRequested(ssid) {
+                if (!ui.toastScreen) return;
+                ui.requestWifiJoin(ssid);
+            }
+            function onWifiNetsChanged() { ui.applyPendingWifiJoin(); }
+        }
+
+        function openTray(item, x) {
+            if (!item || !item.hasMenu) return;
+            if (pop === "tray" && trayItem === item) { pop = ""; return; }
+            trayStack = [];
+            trayItem = item;
+            menuX = x; trayX = x;
+            pop = "tray";
+        }
+
+        function wifiPick(n) {
+            if (host.wifiBusy !== "" || host.wifiDisconnecting) return;
+            if (n.inUse) { host.disconnectWifi(); return; }
+            if (n.secure && !n.saved) { wifiPrompt = (wifiPrompt === n.ssid) ? "" : n.ssid; return; }
+            wifiPrompt = "";
+            host.connectWifi(n.ssid, "");
+        }
+        function wifiSubmit(ssid, pw) {
+            if (pw === "") { host.setWifiError(I18n.tr("Enter the password.")); return; }
+            wifiPrompt = "";
+            host.connectWifi(ssid, pw);
+        }
+        // Pending join requested by Settings waits until the scan lists the SSID.
+        function applyPendingWifiJoin() {
+            if (pendingWifiJoin === "") return;
+            for (var i = 0; i < host.wifiNets.length; i++) {
+                if (host.wifiNets[i].ssid !== pendingWifiJoin) continue;
+                var n = host.wifiNets[i];
+                pendingWifiJoin = "";
+                if (n.inUse) return;
+                if (n.secure && !n.saved) { wifiPrompt = n.ssid; return; }
+                wifiPrompt = "";
+                host.connectWifi(n.ssid, "");
+                return;
+            }
+        }
+        function requestWifiJoin(ssid) {
+            var s = String(ssid === undefined || ssid === null ? "" : ssid).trim();
+            if (s === "") return;
+            if (!host.barEnabled && !host.ccEnabled) return;
+            host.clearWifiError();
+            host.scanWifi();
+            var useCc = (!host.barEnabled || pop === "cc") && host.ccEnabled;
+            if (useCc) {
+                if (pop !== "cc") pop = "cc";
+                ccPage = "wifi";
+            } else if (pop !== "wifi") {
+                var wx = ui.stripRef ? ui.stripRef.wifiAnchorX() : -1;
+                ui.openPop("wifi", wx >= 0 ? wx : ui.width - 60);
+            }
+            wifiPrompt = "";
+            pendingWifiJoin = s;
+            ui.applyPendingWifiJoin();
+        }
+
+        property string spMode: "home"
+        property string spQuery: ""
+        property string spQueryPending: ""
+        property string spHoverLabel: ""
+        property int spSel: 0
+        property var spExpanded: ({})
+        property bool clipMenu: false
+        property bool spCalm: false
+        property bool spReqCalm: false
+        property int emCat: 0
+        property bool spHover: false
+        readonly property int emCols: 12
+        readonly property bool spFull: spMode === "apps" || spMode === "actions" || spMode === "clip" || spMode === "emoji"
+        property var spResults: spMode === "apps" ? host.appItems(spQuery, 200)
+                                : (spMode === "actions" ? host.actionItems(spQuery)
+                                : (spMode === "clip" ? host.clipFiltered(spQuery)
+                                : (spMode === "emoji" ? host.emojiItems(spQuery, emCat)
+                                : (spQuery.trim() === "" ? [] : host.homeItems(spQuery).concat(host.pluginSearchItems(spQuery))))))
+        // Coalesce rapid typing before querying providers; key actions flush immediately.
+        Timer {
+            id: spQueryTimer
+            interval: 90
+            repeat: false
+            onTriggered: ui.spFlushQuery()
+        }
+        function spFlushQuery() {
+            spQueryTimer.stop();
+            if (spQuery === spQueryPending) return;
+            spQuery = spQueryPending;
+            spSel = 0;
+            armed = "";
+        }
+        function spSetQuery(q) {
+            spQueryPending = q;
+            spHoverLabel = "";
+            spSel = 0;
+            armed = "";
+            if (q.trim() === "") { spQueryTimer.stop(); if (spQuery !== "") spQuery = ""; return; }
+            spQueryTimer.restart();
+        }
+        function spSetMode(m) {
+            spQueryTimer.stop(); spMode = m; spQuery = ""; spQueryPending = ""; spHoverLabel = ""; spSel = 0; armed = ""; clipMenu = false;
+            spotWin.clearInputs();
+            if (m === "clip") host.clipRefresh();
+            if (m === "emoji") {
+                host.emojiEnsure();
+                emCat = host.emojiRecent.length > 0 ? 0 : 1;
+            }
+            spotWin.restartFocus();
+        }
+        // Reset after Spotlight finishes closing without grabbing focus, so the next open starts in home layout.
+        function spResetClosed() {
+            if (spMode === "home" && spQuery === "" && spQueryPending === "" && spotWin.inputText === "" && !clipMenu && armed === "" && spHoverLabel === "") return;
+            spQueryTimer.stop(); spMode = "home"; spQuery = ""; spQueryPending = ""; spHoverLabel = ""; spSel = 0; spExpanded = ({}); armed = ""; clipMenu = false;
+            spotWin.clearInputs();
+        }
+        function spEscape() {
+            if (clipMenu) clipMenu = false;
+            else if (spotWin.dismissModeOverlay()) return;
+            else if (spQuery !== "" || spQueryPending !== "") { spotWin.clearInputs(); spQueryTimer.stop(); spQuery = ""; spQueryPending = ""; }
+            else if (spMode === "emoji") pop = "";
+            else if (spMode !== "home") spSetMode("home");
+            else pop = "";
+        }
+        function spMove(d) {
+            var n = spResults.length;
+            if (n > 0) spSel = (Math.min(spSel, n - 1) + d + n) % n;
+        }
+        function spActivate(i) {
+            var it = spResults[i];
+            if (!it) return;
+            if (it.confirm === true && armed !== it.title) { armed = it.title; return; }
+            pop = "";
+            if (it.run) it.run();
+        }
+        function spEnter() {
+            var n = spResults.length;
+            if (n === 0) return;
+            var i = Math.max(0, Math.min(spSel, n - 1));
+            if (spMode === "emoji") {
+                var em = spResults[i];
+                if (em) { pop = ""; host.emojiPick(em); }
+            } else spActivate(i);
+        }
+        function spKey(ev) {
+            var k = ev.key;
+            // Return / arrows must see the query that is in the field,
+            // not the debounced one from the previous keystroke.
+            if (k !== Qt.Key_Escape) ui.spFlushQuery();
+            var n = spResults.length;
+            if (k === Qt.Key_Escape) { spEscape(); ev.accepted = true; }
+            else if (spMode === "emoji" && (k === Qt.Key_Left || k === Qt.Key_Right || k === Qt.Key_Up || k === Qt.Key_Down)) {
+                var d = k === Qt.Key_Left ? -1 : (k === Qt.Key_Right ? 1 : (k === Qt.Key_Up ? -emCols : emCols));
+                if (n > 0) spSel = Math.max(0, Math.min(n - 1, Math.min(spSel, n - 1) + d));
+                ev.accepted = true;
+            }
+            else if (spMode === "emoji" && (k === Qt.Key_Tab || k === Qt.Key_Backtab)) {
+                if (spQuery.trim() === "") { emCat = (emCat + (k === Qt.Key_Tab ? 1 : 9)) % 10; spSel = 0; }
+                ev.accepted = true;
+            }
+            else if (k === Qt.Key_Down) { spMove(1); ev.accepted = true; }
+            else if (k === Qt.Key_Up) { spMove(-1); ev.accepted = true; }
+            else if (spMode === "clip" && k === Qt.Key_Delete) {
+                if (n > 0) host.clipDelete(spResults[Math.min(spSel, n - 1)]);
+                ev.accepted = true;
+            }
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+                if (spMode === "clip" && (ev.modifiers & Qt.ShiftModifier) && n > 0) {
+                    var it = spResults[Math.min(spSel, n - 1)];
+                    pop = "";
+                    host.clipPick(it, false);       // Shift+Return: copy only, don't paste
+                } else spEnter();
+                ev.accepted = true;
+            }
+        }
+        function spToggleSection(name) {
+            var o = {};
+            for (var k in spExpanded) o[k] = spExpanded[k];
+            o[name] = !o[name];
+            spExpanded = o;
+        }
+        readonly property bool menuLead: {
+            for (var i = 0; i < menuModel.length; i++) if (menuModel[i].checked !== undefined || menuModel[i].glyph !== undefined) return true;
+            return false;
+        }
+        readonly property bool isMenu: ["system", "app"].indexOf(pop) >= 0
+        readonly property bool anyVisible: menuPop.visible || cc.visible || cal.visible || wifiPop.visible || btPop.visible || trayPop.visible || notifPop.visible || toastArea.visible || volPop.visible || kbPop.visible
+        // Bottom edge of any open popover overlapping the toast column so toasts slide beneath it.
+        readonly property real toastPopBottom: {
+            if (pop === "" || pop === "spot") return 0;
+            var items = [menuPop, cc, cal, wifiPop, trayPop, volPop, kbPop], b = 0;
+            for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (!it || !it.visible) continue;
+                if (it.x < toastArea.x + toastArea.width && it.x + it.width > toastArea.x)
+                    b = Math.max(b, it.y + it.height);
+            }
+            return b;
+        }
+        onPopChanged: {
+            armed = "";
+            wifiPrompt = "";
+            pendingWifiJoin = "";
+            spHoverLabel = "";
+            if (pop !== "cc") { ccEdit = false; ccPage = ""; }
+            var notifShown = pop === "notif";
+            host.notifSetOpen(notifShown);
+            if (notifShown) host.notifMarkRead();
+            if (pop === "wifi") { host.clearWifiError(); host.scanWifi(); }
+            if (pop === "bt") { host.clearBtError(); host.scanBt(); host.refreshBt(); }
+            if (pop !== "bt" && !(pop === "cc" && ccPage === "bt")) host.stopBtScan();
+            if (pop !== "wifi" && !(pop === "cc" && ccPage === "wifi")) host.stopWifiScan();
+            if (pop === "spot") {
+                spQueryTimer.stop(); spMode = "home"; spQuery = ""; spQueryPending = ""; spSel = 0; spExpanded = ({}); clipMenu = false;
+                spotWin.clearInputs();
+                spotWin.restartFocus();
+            }
+        }
+        function openPop(name, x) {
+            if (pop === name) {
+                if (name === "cc" && ccPage !== "") { ccPage = ""; return; }
+                pop = "";
+                return;
+            }
+            if (name === "spot") { spCalm = spReqCalm; spReqCalm = false; }
+            menuX = x;
+            if (["system", "app"].indexOf(name) >= 0) menuDropX = x;
+            if (["system", "app"].indexOf(name) >= 0) host.refreshActive();
+            if (["system", "app"].indexOf(name) >= 0) menuModel = host.menuModelFor(name);
+            if (name === "cal") { var d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
+            pop = name;
+        }
+        function hoverPop(name, x) {
+            if (!isMenu || name === pop) return;
+            menuX = x; menuDropX = x;
+            menuModel = host.menuModelFor(name);
+            pop = name;
+        }
+        function calCells() {
+            var first = new Date(calYear, calMonth, 1);
+            var off = (first.getDay() - (host.weekStartsMonday ? 1 : 0) + 7) % 7;
+            var today = new Date(), out = [];
+            for (var i = 0; i < 42; i++) {
+                var d = new Date(calYear, calMonth, 1 - off + i);
+                out.push({ n: d.getDate(), cur: d.getMonth() === calMonth,
+                           today: d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate() });
+            }
+            return out;
+        }
+        function shiftMonth(delta) {
+            var d = new Date(calYear, calMonth + delta, 1);
+            calYear = d.getFullYear(); calMonth = d.getMonth();
+        }
+        readonly property var calData: { host.currentDate; return calCells(); }
+
+        MouseArea {
+            anchors.fill: parent
+            z: 5
+            visible: ui.pop !== "" && ui.pop !== "spot"
+            acceptedButtons: Qt.AllButtons
+            onPressed: ui.pop = ""
+        }
+
+        VolumePopover { id: volPop; host: win.host; panel: ui; barPal: pal }
+        KeyboardPopover { id: kbPop; host: win.host; panel: ui; barPal: pal }
+
+        Item {
+            id: toastMask
+            x: toastArea.x; y: toastArea.y
+            width: ui.toastsShown ? toastArea.width : 0
+            height: ui.toastsShown ? toastArea.height : 0
+        }
+        NotificationToasts { id: toastArea; host: win.host; panel: ui; barPal: pal }
+        NotificationCenter { id: notifPop; host: win.host; panel: ui; barPal: pal }
+        MenuPopover { id: menuPop; host: win.host; panel: ui; barPal: panelPal }
+        TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
+        WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }
+        BluetoothPopover { id: btPop; host: win.host; panel: ui; barPal: pal }
+        CalendarPopover { id: cal; host: win.host; panel: ui; barPal: pal }
+        ControlCenter { id: cc; host: win.host; panel: ui; barPal: ccPal }
+    }
+}
