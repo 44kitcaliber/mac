@@ -1,0 +1,135 @@
+import QtQuick
+import UI
+
+Item {
+    id: root
+
+    required property var host
+    required property var panel
+    required property var barPal
+
+    readonly property bool open: panel.pop === "kb"
+    // Latch anchor X on open so closing animations stay put if another popover moves panel.menuX.
+    property real anchorX: panel.menuX
+
+    onOpenChanged: {
+        if (open)
+            anchorX = panel.menuX;
+    }
+
+    z: 10
+    width: 250
+    height: layoutList.height + 16
+    x: Math.max(6, Math.min(panel.width - width * host.barPopupScale - 8, anchorX - width / 2))
+    y: host.barH + 6
+    opacity: open ? 1 : 0
+    visible: opacity > 0
+    scale: host.barPopupScale * (open ? 1 : 0.96)
+    transformOrigin: Item.Top
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Theme.fast
+        }
+    }
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.fast
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    LGlass {
+        anchors.fill: parent
+        dark: host.effDark
+        cornerR: 22
+        tint: host.glassOpacity
+    }
+
+    MenuBorder {
+        anchors.fill: parent
+        z: 2
+        cornerR: 22
+        dark: host.effDark
+        tint: host.menuBorderColor
+    }
+
+    MouseArea {
+        anchors.fill: parent
+    }
+
+    Column {
+        id: layoutList
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 8
+
+        Repeater {
+            model: host.kbLayouts
+
+            Rectangle {
+                id: rowItem
+                required property var modelData
+                required property int index
+
+                readonly property bool active: index === host.kbIndex
+
+                width: layoutList.width
+                height: 40
+                radius: 12
+                color: rowMa.containsMouse ? barPal.hover : "transparent"
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 12
+                    anchors.right: codeLabel.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: rowItem.modelData.name || ""
+                    color: barPal.fg
+                    font.family: barPal.fam
+                    font.pixelSize: 13
+                    font.weight: rowItem.active ? Font.DemiBold : Font.Normal
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: codeLabel
+                    anchors.right: checkIcon.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (rowItem.modelData.code || "").toUpperCase()
+                    color: barPal.fg2
+                    font.family: barPal.fam
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
+
+                BarGlyph {
+                    id: checkIcon
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    kind: "check"
+                    width: 14
+                    height: 14
+                    color: barPal.fg
+                    visible: rowItem.active
+                }
+
+                MouseArea {
+                    id: rowMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        host.switchKeyboardLayout(rowItem.index);
+                        panel.pop = "";
+                    }
+                }
+            }
+        }
+    }
+}
