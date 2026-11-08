@@ -47,9 +47,10 @@ Scope {
     readonly property real uiScaleManual: cfg.uiScaleManual !== undefined ? cfg.uiScaleManual : 1.0
     readonly property real autoUiScale: {
         var sc = Quickshell.screens;
+        if (!sc || sc.length === 0) return 1;
         var s = sc[0];
         for (var i = 0; i < sc.length; i++) if (sc[i].width * sc[i].height < s.width * s.height) s = sc[i];
-        return Math.min(1, Math.min(s.width / 1920, s.height / 1080));
+        return Math.max(0.7, Math.min(1, Math.min(s.width / 1920, s.height / 1080)));
     }
     readonly property real uiScale: Math.max(0.5, Math.min(1.25, (uiScaleAuto ? autoUiScale : 1) * uiScaleManual))
     readonly property int barH: Math.max(14, Math.round(barHeight * uiScale))
