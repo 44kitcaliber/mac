@@ -1,0 +1,7 @@
+module Quickshell.Services.Pipewire
+singleton Pipewire 1.0 Pipewire.qml
+PwObjectTracker 1.0 PwObjectTracker.qml
+singleton PwNodeType 1.0 PwNodeType.qml
+FakeNode 1.0 FakeNode.qml
+FakeAudio 1.0 FakeAudio.qml
+FakeNodeModel 1.0 FakeNodeModel.qml
