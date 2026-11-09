@@ -1,0 +1,2 @@
+module Quickshell.Io
+singleton IoStub 1.0 IoStub.qml
