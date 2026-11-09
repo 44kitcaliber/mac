@@ -16,7 +16,8 @@ Item {
 
     readonly property alias glassCtx: popGlass.ctx
 
-    readonly property real mx: panel.menuX
+    // Latch anchor X on open so another popover writing menuX cannot shift the fade-out.
+    property real mx: 0
     z: 10
 
     readonly property bool shown: panel.pop === popKey
@@ -34,9 +35,10 @@ Item {
 
     property real fadeT: 0
     Component.onCompleted: {
-        if (shown) fadeT = 1;
+        if (shown) { mx = panel.menuX; fadeT = 1; }
     }
     onShownChanged: {
+        if (shown) mx = panel.menuX;
         if (Theme.reduceMotion) {
             openAnim.stop(); closeAnim.stop();
             fadeT = shown ? 1 : 0;
