@@ -1,0 +1,4 @@
+module Quickshell.Services.Mpris
+singleton Mpris 1.0 Mpris.qml
+FakeRegistry 1.0 FakeRegistry.qml
+FakePlayer 1.0 FakePlayer.qml
