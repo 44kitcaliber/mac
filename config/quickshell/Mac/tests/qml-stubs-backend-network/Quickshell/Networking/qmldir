@@ -1,0 +1,10 @@
+module Quickshell.Networking
+singleton Networking 1.0 Networking.qml
+singleton DeviceType 1.0 DeviceType.qml
+singleton NetworkBackendType 1.0 NetworkBackendType.qml
+singleton WifiSecurityType 1.0 WifiSecurityType.qml
+singleton ConnectionFailReason 1.0 ConnectionFailReason.qml
+singleton FakeNetworkLog 1.0 FakeNetworkLog.qml
+FakeNetwork 1.0 FakeNetwork.qml
+FakeNetworkModel 1.0 FakeNetworkModel.qml
+FakeDevice 1.0 FakeDevice.qml

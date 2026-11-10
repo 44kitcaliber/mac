@@ -1,0 +1,2 @@
+singleton BluetoothService 1.0 BluetoothService.qml
+singleton AppHelpers 1.0 AppHelpers.qml
