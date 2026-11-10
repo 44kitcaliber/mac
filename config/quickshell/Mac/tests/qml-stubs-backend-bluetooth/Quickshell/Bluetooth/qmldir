@@ -1,0 +1,5 @@
+module Quickshell.Bluetooth
+singleton Bluetooth 1.0 Bluetooth.qml
+BluetoothAdapter 1.0 BluetoothAdapter.qml
+BluetoothDevice 1.0 BluetoothDevice.qml
+BluetoothDeviceCollection 1.0 BluetoothDeviceCollection.qml
