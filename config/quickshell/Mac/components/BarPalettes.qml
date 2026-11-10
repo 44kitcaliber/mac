@@ -25,10 +25,10 @@ Scope {
         }
 
         readonly property color fg: p.hc ? (dark ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1)) : lerp(Qt.color("#1D1D1F"), Qt.color("#FFFFFF"), fgT)
-        readonly property color fg2: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.92)) : lerp(Qt.rgba(0, 0, 0, 0.55), Qt.rgba(1, 1, 1, 0.58), fgT)
+        readonly property color fg2: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.92)) : lerp(Qt.rgba(0, 0, 0, 0.55), Qt.rgba(1, 1, 1, 0.62), fgT)
         readonly property color fg3: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0, 0, 0, 0.72)) : lerp(Qt.rgba(0, 0, 0, 0.32), Qt.rgba(1, 1, 1, 0.34), fgT)
         readonly property color tile: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.10)) : lerp(Qt.rgba(1, 1, 1, 0.42), Qt.rgba(1, 1, 1, 0.10), surfT)
-        readonly property color tileBorder: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.75)) : lerp(Qt.rgba(1, 1, 1, 0.62), Qt.rgba(1, 1, 1, 0.16), surfT)
+        readonly property color tileBorder: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.75)) : lerp(Qt.rgba(1, 1, 1, 0.70), Qt.rgba(1, 1, 1, 0.16), surfT)
         readonly property color btnOff: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)) : lerp(Qt.rgba(0, 0, 0, 0.10), Qt.rgba(1, 1, 1, 0.20), surfT)
         readonly property color btnHover: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)) : lerp(Qt.rgba(0, 0, 0, 0.16), Qt.rgba(1, 1, 1, 0.30), surfT)
         readonly property color hover: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)) : lerp(Qt.rgba(0, 0, 0, 0.09), Qt.rgba(1, 1, 1, 0.14), hoverT)
@@ -36,7 +36,7 @@ Scope {
         readonly property color track: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.55)) : lerp(Qt.rgba(0, 0, 0, 0.12), Qt.rgba(1, 1, 1, 0.20), surfT)
         readonly property color content: p.hc ? (dark ? "#000000" : "#ffffff") : (dark ? "#1b1b1b" : "#F5F5F7")
         readonly property color card: p.hc ? (dark ? "#000000" : "#ffffff") : (dark ? "#212121" : "#FFFFFF")
-        readonly property color cardBorder: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.75)) : lerp(Qt.rgba(0, 0, 0, 0.10), darkCardBorder, surfT)
+        readonly property color cardBorder: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.75)) : lerp(Qt.rgba(0, 0, 0, 0.08), darkCardBorder, surfT)
         readonly property color switchOff: p.hc ? (dark ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.55)) : lerp(Qt.rgba(0, 0, 0, 0.16), Qt.rgba(1, 1, 1, 0.22), surfT)
     }
 
