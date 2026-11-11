@@ -1,0 +1,5 @@
+module LerpTestServices
+singleton ClipboardService 1.0 ClipboardService.qml
+singleton Settings 1.0 Settings.qml
+singleton Paths 1.0 Paths.qml
+singleton AppHelpers 1.0 AppHelpers.qml
