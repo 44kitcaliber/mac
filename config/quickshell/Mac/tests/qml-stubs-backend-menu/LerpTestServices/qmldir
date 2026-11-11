@@ -1,0 +1,12 @@
+module LerpTestServices
+singleton MenuService 1.0 MenuService.qml
+singleton Settings 1.0 Settings.qml
+singleton Paths 1.0 Paths.qml
+singleton AppHelpers 1.0 AppHelpers.qml
+singleton AudioService 1.0 AudioService.qml
+singleton DesktopEntries 1.0 DesktopEntries.qml
+singleton DesktopToolsService 1.0 DesktopToolsService.qml
+singleton Plugins 1.0 Plugins.qml
+singleton NotificationService 1.0 NotificationService.qml
+singleton SwitcherService 1.0 SwitcherService.qml
+singleton Icons 1.0 Icons.qml
