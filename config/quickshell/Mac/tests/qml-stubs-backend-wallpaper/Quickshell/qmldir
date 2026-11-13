@@ -1,0 +1,5 @@
+module Quickshell
+singleton Quickshell 1.0 Quickshell.qml
+Scope 1.0 Scope.qml
+Timer 1.0 Timer.qml
+singleton FakeClock 1.0 FakeClock.qml

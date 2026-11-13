@@ -1,0 +1,6 @@
+module LerpTestServices
+singleton WallpaperService 1.0 WallpaperService.qml
+singleton Settings 1.0 Settings.qml
+singleton Paths 1.0 Paths.qml
+singleton GamingService 1.0 GamingService.qml
+singleton GlassPolicy 1.0 GlassPolicy.qml
