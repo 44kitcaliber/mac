@@ -1,0 +1,56 @@
+// Minimize target rectangles for zwlr_foreign_toplevel set_rectangle.
+
+function valid(r) { return !!r && r.width > 0 && r.height > 0 && isFinite(r.x) && isFinite(r.y); }
+
+function same(a, b) {
+    return !!a && !!b && Math.round(a.x) === Math.round(b.x) && Math.round(a.y) === Math.round(b.y)
+        && Math.round(a.width) === Math.round(b.width) && Math.round(a.height) === Math.round(b.height);
+}
+
+function findTl(list, tl) {
+    for (var i = 0; i < list.length; i++) if (list[i].tl === tl) return i;
+    return -1;
+}
+
+// Diff desired icon rects (later entries win) against prev -> { set, clear, want }.
+function plan(entries, owns, prev) {
+    var want = [];
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (!e || !valid(e.rect)) continue;
+        for (var j = 0; j < e.tls.length; j++) {
+            var tl = e.tls[j];
+            if (!tl || (owns && !owns(tl))) continue;
+            var at = findTl(want, tl);
+            var o = { tl: tl, rect: { x: e.rect.x, y: e.rect.y, width: e.rect.width, height: e.rect.height } };
+            if (at >= 0) want[at] = o; else want.push(o);
+        }
+    }
+    var set = [], clear = [];
+    prev = prev || [];
+    for (var a = 0; a < want.length; a++) {
+        var oldIdx = findTl(prev, want[a].tl);
+        if (oldIdx < 0 || !same(prev[oldIdx].rect, want[a].rect)) set.push(want[a]);
+    }
+    for (var c = 0; c < prev.length; c++) {
+        if (findTl(want, prev[c].tl) < 0) clear.push(prev[c].tl);
+    }
+    return { set: set, clear: clear, want: want };
+}
+
+// Single pinned dock also claims windows on monitors without a dock.
+function owns(mine, winMon, singleDockMonitor) {
+    return winMon === mine || (!!singleDockMonitor && mine === singleDockMonitor);
+}
+
+// Window-space icon rect with the tuck slide cancelled out.
+function revealed(local, dockWin, dockY, revealedY) {
+    return {
+        x: dockWin.x + local.x,
+        y: dockWin.y - dockY + revealedY + local.y,
+        width: local.width,
+        height: local.height
+    };
+}
+
+if (typeof module !== "undefined") module.exports = { valid: valid, same: same, plan: plan, owns: owns, revealed: revealed };

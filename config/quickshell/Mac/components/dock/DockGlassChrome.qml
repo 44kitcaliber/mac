@@ -1,0 +1,121 @@
+import QtQuick
+import UI
+
+Item {
+    id: chrome
+    required property var host
+    required property bool solid
+    required property int cornerRadius
+    required property int bgHeight
+    required property color paneColor
+
+    Rectangle {
+        visible: chrome.host.frostActive || chrome.host.nativeActive
+        anchors.fill: parent
+        radius: chrome.cornerRadius
+        color: chrome.paneColor
+        border.width: 0
+        Rectangle {
+            visible: !chrome.host.nativeActive
+            anchors.fill: parent
+            radius: parent.radius - 0.35
+            color: "transparent"
+            border.width: 0.25
+            border.color: chrome.host.dockDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.12)
+        }
+    }
+
+    Rectangle {
+        visible: !chrome.host.frostActive && !chrome.host.nativeActive
+        anchors.fill: parent
+        radius: chrome.cornerRadius
+        color: chrome.solid
+               ? (chrome.host.dockDark ? "#1b1b1d" : "#f3f3f5")
+               : (chrome.host.dockDark ? Qt.rgba(0.10, 0.10, 0.11, chrome.host.glassOpacity)
+                                       : Qt.rgba(1, 1, 1, chrome.host.glassOpacity * 0.55))
+        border.width: 0
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 0
+            radius: parent.radius - 0.35
+            color: "transparent"
+            border.width: 0.25
+            border.color: chrome.host.dockDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.12)
+        }
+    }
+
+    MenuBorder {
+        anchors.fill: parent
+        cornerR: chrome.cornerRadius
+        dark: chrome.host.dockDark
+        tint: chrome.host.bar ? chrome.host.bar.menuBorderColor : "#8A9AB5"
+        outline: false
+    }
+
+    // Two mirrored end caps paint the fading side hairline once instead of repainting a full-width Canvas on magnification.
+    Repeater {
+        model: chrome.host.nativeActive ? 0 : 2
+        delegate: Canvas {
+            id: cap
+            required property int index
+            readonly property real fadeW: Math.min(chrome.cornerRadius, chrome.bgHeight / 2) * 1.05
+            anchors.top: parent.top;       anchors.topMargin: -3
+            anchors.bottom: parent.bottom; anchors.bottomMargin: -3
+            width: Math.ceil(3 + fadeW) + 3
+            antialiasing: true
+            x: index === 0 ? -3 : parent.width + 3 - width
+            transform: Scale { origin.x: cap.width / 2; xScale: cap.index === 0 ? 1 : -1 }
+            readonly property real strength: chrome.host.dockDark ? 0.14 : 0.12
+            onStrengthChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Connections { target: chrome.host; function onCornerRadiusChanged() { cap.requestPaint(); } }
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.reset();
+                var m = 3, H = height;
+                var h = H - 2 * m;
+                if (h < 4) return;
+                var r = Math.max(2, Math.min(chrome.cornerRadius, h / 2));
+                var fade = r * 1.05;
+                var w = 2 * (fade + r) + 8;
+                var g = ctx.createLinearGradient(m, 0, m + w, 0);
+                var N = 24;
+                for (var k = 0; k <= N; k++) {
+                    var u = k / N, sm = u * u * u * (u * (u * 6 - 15) + 10), al = (strength * (1 - sm)).toFixed(4);
+                    g.addColorStop(u * fade / w, "rgba(0,0,0," + al + ")");
+                    g.addColorStop(1 - u * fade / w, "rgba(0,0,0," + al + ")");
+                }
+                ctx.strokeStyle = g;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(m + r, m);
+                ctx.lineTo(m + w - r, m);
+                ctx.arc(m + w - r, m + r, r, 1.5 * Math.PI, 2 * Math.PI, false);
+                ctx.lineTo(m + w, m + h - r);
+                ctx.arc(m + w - r, m + h - r, r, 0, 0.5 * Math.PI, false);
+                ctx.lineTo(m + r, m + h);
+                ctx.arc(m + r, m + h - r, r, 0.5 * Math.PI, Math.PI, false);
+                ctx.lineTo(m, m + r);
+                ctx.arc(m + r, m + r, r, Math.PI, 1.5 * Math.PI, false);
+                ctx.closePath();
+                ctx.stroke();
+            }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: !chrome.host.nativeActive && !chrome.host.frostActive
+        sourceComponent: CornerBorder {
+            anchors.fill: parent
+            cornerR: chrome.cornerRadius
+            dark: chrome.host.dockDark
+            tint: chrome.host.bar ? chrome.host.bar.menuBorderColor : "#8A9AB5"
+            amount: 0.12
+            lineW: 0.35
+            fade: false
+        }
+    }
+}
