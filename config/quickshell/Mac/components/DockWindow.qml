@@ -1,0 +1,781 @@
+import QtQuick
+import UI
+import Quickshell
+import Quickshell.Wayland
+import LerpCore
+import "."
+import "dock"
+import "DockRects.js" as DockRects
+
+PanelWindow {
+    id: win
+    required property var host
+    required property var screenInfo
+    readonly property var mon: screenInfo || ({})
+    readonly property bool solid: GlassPolicy.panelSolid
+    screen: screenInfo
+    readonly property var sd: {
+        Settings.generation;
+        return (host && host.dockForScreen && screenInfo) ? host.dockForScreen(screenInfo.name) : ({});
+    }
+    readonly property DockViewMetrics metrics: DockViewMetrics {
+        host: win.host
+        screenCfg: win.sd
+    }
+    readonly property int dIconSize: metrics.iconSize
+    readonly property real dMagnification: metrics.magnification
+    readonly property int dSpacing: metrics.spacing
+    readonly property int dMargin: metrics.margin
+    readonly property int dCornerRadius: metrics.cornerRadius
+    readonly property string dHideMode: metrics.hideMode
+    readonly property int dHideDelay: metrics.hideDelay
+    readonly property bool dShowLabels: metrics.showLabels
+    readonly property bool dShowIndicators: metrics.showIndicators
+    readonly property bool dWindowCapture: metrics.windowCapture
+    readonly property bool dBounceOnLaunch: metrics.bounceOnLaunch
+    readonly property bool dIconTint: metrics.iconTint
+    readonly property string dIconTintColor: metrics.iconTintColor
+    readonly property real dIconTintStrength: metrics.iconTintStrength
+    readonly property real dEffMag: metrics.effMag
+    readonly property int dBgHeight: metrics.bgHeight
+    readonly property real dMagRadius: metrics.magRadius
+    readonly property int dWindowHeight: metrics.windowHeight
+    // Single animated gap value drives glass width (+pinGap), row center (-pinGap/2), and right-side cell shift (+pinGap).
+    readonly property bool pinHere: host.pinDragActive && host.pinDragScreen === screenInfo.name
+    property bool gapWanted: false
+    readonly property real pinGapTarget: gapWanted ? win.dIconSize + win.dSpacing : 0
+    property real pinGap: pinGapTarget
+    Behavior on pinGap {
+        enabled: !host.pinDropCommit
+        NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+    }
+    // Latched while the gap closes so cells right of it slide back with the glass instead of snapping.
+    property int pinGapIndex: -1
+    onPinGapChanged: if (pinGap <= 0 && !gapWanted) pinGapIndex = -1
+    property real fileDragX: -1
+    property int fileDropAt: -1
+    onFileDragXChanged: recomputePinGap()
+    function recomputePinGap() {
+        var mode = pinHere ? "app" : (ui.fileDrag ? "path" : "");
+        if (mode !== "app") host.setPinDropIndex(screenInfo.name, -1);
+        if (mode !== "path") fileDropAt = -1;
+        if (mode === "") {
+            gapWanted = false;
+            if (host.pinDropCommit) pinGapIndex = -1;
+            return;
+        }
+        // Compare against rest positions (+pinGap/2 cancels the row's centering offset) so a still pointer does not oscillate.
+        var x = mode === "app" ? host.pinDragX - screenInfo.x : win.fileDragX;
+        var before = 0, gapAt = -1, lastIdx = -1, firstPath = -1, lastPathRight = -1, afterIdx = -1, afterMid = -1;
+        for (var j = 0; j < rep.count; j++) {
+            var c = rep.itemAt(j);
+            var md = c ? c.cellData : null;
+            if (!md || md.leaving) continue;
+            var left = row.mapToItem(ui, c.x, 0).x + win.pinGap / 2;
+            if (mode === "app") {
+                if (!(md.kind === "app" && md.pinned === true && md.special !== "trash")) continue;
+                if (left + c.width / 2 < x) before++;
+                else if (gapAt < 0) gapAt = j;
+                lastIdx = j;
+                continue;
+            }
+            var isPath = md.kind === "folder" || md.kind === "file";
+            if (isPath) {
+                if (firstPath < 0) firstPath = j;
+                if (left + c.width / 2 < x) before++;
+                else if (gapAt < 0) gapAt = j;
+                lastIdx = j; lastPathRight = left + c.width;
+            } else if (afterIdx < 0 && md.tail === true) {
+                afterIdx = j; afterMid = left + c.width / 2;
+            }
+        }
+        if (mode === "app") {
+            pinGapIndex = gapAt >= 0 ? gapAt : lastIdx + 1;
+            gapWanted = true;
+            host.setPinDropIndex(screenInfo.name, before);
+            return;
+        }
+        // Only open a file-pin gap in the pinned paths zone; elsewhere drops target the hovered app.
+        var slot = win.dIconSize + win.dSpacing;
+        var startIdx = firstPath >= 0 ? firstPath : afterIdx;
+        if (startIdx < 0) { gapWanted = false; fileDropAt = -1; return; }
+        var startCell = rep.itemAt(startIdx);
+        var zoneStart = row.mapToItem(ui, startCell.x, 0).x + win.pinGap / 2 - slot / 2;
+        var zoneEnd = afterIdx >= 0 ? afterMid : lastPathRight + slot;
+        if (x < zoneStart || x > zoneEnd) { gapWanted = false; fileDropAt = -1; return; }
+        pinGapIndex = gapAt >= 0 ? gapAt : (afterIdx >= 0 ? afterIdx : lastIdx + 1);
+        fileDropAt = before;
+        gapWanted = true;
+    }
+    readonly property rect dockDropRect: Qt.rect(screenInfo.x, screenInfo.y + screenInfo.height - dWindowHeight,
+                                                  screenInfo.width, dWindowHeight)
+    visible: host.monitor === "" || screenInfo.name === host.monitor
+    onVisibleChanged: { win.syncList(); rectTimer.restart(); }
+    onScreenInfoChanged: { win.syncList(); host.setDockDropRect(screenInfo.name, dockDropRect); }
+    onDockDropRectChanged: host.setDockDropRect(screenInfo.name, dockDropRect)
+
+    // ScriptModel preserves delegate identity by key across rebuilds while visible data reads localMap.
+    property var dockValues: []
+    ScriptModel { id: dockModel; values: win.dockValues; objectProp: "key" }
+    property var localItems: []
+    property var localMap: ({})
+    property var localKnown: ({})
+    property var localLeaving: ({})
+    property int localAppCount: 0
+    property int localSepCount: 0
+    property string localSig: ""
+    readonly property real localTotalW0: Math.max(0, localAppCount * (win.dIconSize + win.dSpacing)
+                                                     + localSepCount * (host.sepWidth + win.dSpacing) - win.dSpacing)
+    readonly property real dDockPluginSpacing: Math.max(2, Math.round(win.dSpacing / 2))
+    readonly property real dDockPluginsWidth: host.hasDockPlugins
+        ? host.dockPluginItems.length * win.dIconSize + (host.dockPluginItems.length - 1) * win.dDockPluginSpacing : 0
+    readonly property real dDockPluginsRoom: host.hasDockPlugins ? win.dDockPluginsWidth + win.dSpacing : 0
+
+    function cloneCells(src) {
+        var out = [];
+        for (var i = 0; i < src.length; i++) {
+            var cp = {};
+            for (var f in src[i]) cp[f] = src[i][f];
+            out.push(cp);
+        }
+        return out;
+    }
+    function syncList() {
+        var now = Date.now();
+        var scrName = win.mon && win.mon.name ? win.mon.name : "";
+        var list = win.cloneCells(host.dockAppPrefix);
+        list.push({ kind: "sep", key: "sep:win" });
+        var wins = (win.visible && scrName !== "") ? (host.dockWins[scrName] || []) : [];
+        for (var wj = 0; wj < wins.length; wj++) list.push(win.cloneCells([wins[wj]])[0]);
+        if (wins.length > 0) list.push({ kind: "sep", key: "sep:trash" });
+        var tail = win.cloneCells(host.dockAppTail);
+        for (var tj = 0; tj < tail.length; tj++) list.push(tail[tj]);
+
+        var firstBuild = (win.localSig === "");
+        var liveKeys = {};
+        for (var lq = 0; lq < list.length; lq++) if (list[lq].key) liveKeys[list[lq].key] = true;
+        var LV = {};
+        for (var lk2 in win.localLeaving) if (!liveKeys[lk2] && now - win.localLeaving[lk2] < host.leaveMs) LV[lk2] = win.localLeaving[lk2];
+        if (!firstBuild) {
+            var prev = win.localItems || [];
+            for (var pv = 0; pv < prev.length; pv++) {
+                var po = prev[pv];
+                if (!po.key || liveKeys[po.key]) continue;
+                if (LV[po.key] === undefined) { if (po.leaving) continue; LV[po.key] = now; }
+                var at = 0;
+                for (var pb = pv - 1; pb >= 0; pb--) {
+                    var ix = -1;
+                    for (var q = 0; q < list.length; q++) if (list[q].key === prev[pb].key) { ix = q; break; }
+                    if (ix >= 0) { at = ix + 1; break; }
+                }
+                var cp = {};
+                for (var f in po) cp[f] = po[f];
+                cp.leaving = true; cp.leaveAt = LV[po.key]; cp.fresh = false;
+                cp.tl = null; // Never capture a destroyed toplevel while its cell animates out.
+                list.splice(at, 0, cp);
+            }
+        }
+        win.localLeaving = LV;
+        var anyLeaving = false;
+        for (var lk3 in LV) { anyLeaving = true; break; }
+        if (anyLeaving) leaveTimer.restart();
+
+        var nowKeys = {}, nA = 0, nS = 0, sig = [];
+        for (var n = 0; n < list.length; n++) {
+            var it = list[n];
+            it.nA = nA; it.nS = nS;
+            if (it.kind === "sep") nS++; else nA++;
+            if (it.key && !it.leaving) {
+                it.fresh = !firstBuild && !win.localKnown[it.key];
+                nowKeys[it.key] = true;
+            }
+            sig.push(it.kind + ":" + (it.key || "") + ":" + it.running + ":" + (it.pinned ? "P" : "") + ":" + (it.icon || "") + (it.leaving ? ":L" : ""));
+        }
+        win.localAppCount = nA;
+        win.localSepCount = nS;
+        win.localKnown = nowKeys;
+        if (host.pinDropCommit || host.pinDropFull)
+            for (var fq = 0; fq < list.length; fq++) list[fq].fresh = false;
+
+        var s = sig.join("|");
+        if (s !== win.localSig) {
+            win.localSig = s;
+            var map = {};
+            for (var mi = 0; mi < list.length; mi++) map[list[mi].key] = list[mi];
+            win.localMap = map;
+            win.localItems = list;
+            win.dockValues = list.map(function (it) { return { key: it.key }; });
+        }
+    }
+    Timer { id: leaveTimer; interval: host.leaveMs + 30; onTriggered: win.syncList() }
+    Connections {
+        target: win.host
+        function onRebuildTickChanged() { win.syncList(); }
+        function onPinDragXChanged() { win.recomputePinGap(); }
+        function onPinDragActiveChanged() { win.recomputePinGap(); }
+    }
+    Component.onCompleted: { win.syncList(); win.host.setDockDropRect(win.screenInfo.name, win.dockDropRect); }
+
+    property var rectsSent: []
+    function reportRects() {
+        var entries = [];
+        if (win.visible && win.mon && win.mon.name) {
+            for (var i = 0; i < rep.count; i++) {
+                var c = rep.itemAt(i);
+                if (!c || c.isSep || c.leavingCell || c.width <= 0) continue;
+                var md = c.cellData, tls = [];
+                if (md.kind === "win") { if (md.tl) tls = [md.tl]; }
+                else if (md.kind === "app" && md.running && md.key) tls = host.windowsFor(md.key);
+                if (tls.length === 0) continue;
+                // Report revealed icon rect so minimize animations target the icon even while tucked.
+                var r = DockRects.revealed(c.mapToItem(dock, 0, 0, c.width, c.height), dock.mapToItem(null, 0, 0),
+                                           dock.y, ui.height - win.dMargin - dock.height);
+                entries.push({ tls: tls, rect: r });
+            }
+        }
+        var mine = win.mon.name || "";
+        var p = DockRects.plan(entries, function (tl) {
+            return DockRects.owns(mine, host.monitorNameOf(tl), host.monitor);
+        }, win.rectsSent);
+        for (var a = 0; a < p.set.length; a++) {
+            try { p.set[a].tl.setRectangle(win, Qt.rect(p.set[a].rect.x, p.set[a].rect.y, p.set[a].rect.width, p.set[a].rect.height)); } catch (e) {}
+        }
+        for (var b = 0; b < p.clear.length; b++) { try { p.clear[b].unsetRectangle(); } catch (e2) {} }
+        win.rectsSent = p.want;
+    }
+    Timer { id: rectTimer; interval: 250; onTriggered: win.reportRects() }
+    Connections { target: ToplevelManager.toplevels; function onValuesChanged() { rectTimer.restart(); } }
+    Connections { target: win.host; function onRebuildTickChanged() { rectTimer.restart(); } }
+    Connections { target: ui; function onTuckedChanged() { rectTimer.restart(); } }
+    Connections { target: hh; function onHoveredChanged() { rectTimer.restart(); } }
+    Connections {
+        target: rep
+        function onItemAdded() { rectTimer.restart(); }
+        function onItemRemoved() { rectTimer.restart(); }
+    }
+    onWidthChanged: rectTimer.restart()
+    onDIconSizeChanged: rectTimer.restart()
+    Component.onDestruction: {
+        for (var i = 0; i < win.rectsSent.length; i++) { try { win.rectsSent[i].tl.unsetRectangle(); } catch (e) {} }
+    }
+
+    anchors { left: true; right: true; bottom: true }
+    implicitHeight: win.dWindowHeight
+    color: "transparent"
+
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: win.dHideMode === "never" ? win.dBgHeight + win.dMargin : 0
+
+    WlrLayershell.namespace: "lerp-dock"
+    WlrLayershell.layer: WlrLayer.Top
+
+    mask: Region { item: maskItem }
+
+    IdleInhibitor { window: win; enabled: DesktopToolsService.keepAwake }
+
+    // Click-through full-screen overlay so torn-off icons/windows can travel above the Dock strip.
+    DockTearWindow {
+        id: tearWin
+        host: win.host
+        mon: win.mon
+        dockWinHeight: win.height
+        iconSize: win.dIconSize
+        activeTop: ui.activeTop
+        onTearEnded: {
+            ui.justDragged = true;
+            Qt.callLater(function () { ui.justDragged = false; });
+        }
+    }
+
+    Item {
+        id: ui
+        anchors.fill: parent
+
+        // Copy rawMx into mx once per frame to throttle high-poll mice without easing lag.
+        property real mx: 0
+        property real rawMx: 0
+        FrameAnimation {
+            running: hh.hovered && !ui.dragging
+            onTriggered: if (ui.mx !== ui.rawMx && (!ui.menuOpen || hh.point.position.y > ui.activeTop)) ui.mx = ui.rawMx
+        }
+        property bool revealed: false
+        property var stackItem: null
+        property real stackCx: 0
+        property var menuItem: null
+        property var menuModel: []
+        onMenuItemChanged: {
+            if (menuItem === null) {
+                menuCell = null;
+                menuIconTop = -1;
+            }
+        }
+        property Item menuCell: null
+        property real menuIconTop: -1
+        function syncMenu() {
+            var c = menuCell;
+            if (!c || !c.iconImg) return;
+            var p = c.mapToItem(ui, c.width / 2, 0);
+            if (Math.abs(p.x - menuCx) > 0.05) menuCx = p.x;
+            var t = c.iconImg.mapToItem(ui, 0, 0).y;
+            if (Math.abs(t - menuIconTop) > 0.05) menuIconTop = t;
+            if (menu.menuTailX < 0) menu.updateMenuTail();
+        }
+        FrameAnimation { running: ui.menuOpen && ui.menuCell !== null; onTriggered: ui.syncMenu() }
+        property real menuCx: 0
+        readonly property bool menuOpen: menuItem !== null
+        readonly property bool wantsHide: win.dHideMode === "always"
+            || (win.dHideMode === "smart" && host.busyMonitors[win.mon.name] === true)
+        property bool dragging: false
+        property int dragIndex: -1
+        property int dragTarget: -1
+        property string dragKey: ""
+        property bool dragTail: false
+        property real dragPressX: 0
+        property real dragDelta: 0
+        property real dragShiftW: 0
+        property bool justDragged: false
+        readonly property bool tearing: tearWin.tearing
+        function startTear(item, src, homeX, homeY, startX, startY) {
+            if (dragging) { dragTarget = dragIndex; endDrag(); }
+            menuItem = null;
+            tearWin.beginTear(item, src, homeX, homeY, startX, startY);
+        }
+
+        function pinnedCount() {
+            var n = 0;
+            for (var i = 0; i < win.localItems.length; i++) {
+                var it = win.localItems[i];
+                if (it.kind === "app" && it.pinned && (!it.special || it.special === "apps")) n++;
+                else break;
+            }
+            return n;
+        }
+        function naturalCenter(i) {
+            var c = rep.itemAt(i);
+            return c ? row.mapToItem(ui, c.x + c.width / 2, 0).x : 0;
+        }
+        function beginDrag(index, key, pressX, shiftW) {
+            menuItem = null;
+            dragIndex = index;
+            dragTarget = index;
+            dragKey = key;
+            dragTail = index >= pinnedCount();
+            dragPressX = pressX;
+            dragDelta = 0;
+            dragShiftW = shiftW;
+            dragging = true;
+        }
+        function dragUpdate(absX) {
+            dragDelta = absX - dragPressX;
+            var center = naturalCenter(dragIndex) + dragDelta;
+            var P = pinnedCount(), t = 0;
+            for (var j = 0; j < P; j++) {
+                if (j === dragIndex) continue;
+                if (naturalCenter(j) < center) t++;
+            }
+            // from its default spot "Apps" only moves once it is dropped among the pinned icons
+            if (dragTail) { dragTarget = (t >= P) ? dragIndex : t; return; }
+            dragTarget = t;
+        }
+        function shiftFor(i) {
+            if (dragIndex < i && i <= dragTarget) return -dragShiftW;
+            if (dragTarget <= i && i < dragIndex) return dragShiftW;
+            return 0;
+        }
+        function endDrag() {
+            var from = dragIndex, to = dragTarget;
+            dragging = false;
+            dragKey = "";
+            dragIndex = -1;
+            dragTarget = -1;
+            dragTail = false;
+            dragDelta = 0;
+            justDragged = true;
+            Qt.callLater(function () { ui.justDragged = false; });
+            if (to !== from) host.reorderPinned(win.localItems, from, to);
+        }
+
+        property bool fileDrag: false
+        onFileDragChanged: win.recomputePinGap()
+        Timer { id: fileDragEnd; interval: 60; onTriggered: { ui.fileDrag = false; hideTimer.restart(); } }
+        function fileDragEnter(drag, xInUi) {
+            drag.accept(Qt.CopyAction); // CopyAction only; Move would delete source files in the file manager.
+            fileDragEnd.stop();
+            if (!ui.fileDrag) host.probeDragUrls(drag.urls);
+            ui.revealed = true;
+            hideTimer.stop();
+            win.fileDragX = xInUi;
+            ui.fileDrag = true;
+        }
+        function fileDropPin(drop) {
+            var at = win.fileDropAt, inZone = win.gapWanted;
+            host.beginDropCommit();
+            ui.fileDrag = false;
+            var ok = host.pinDroppedUrls(drop.urls, inZone ? at : undefined);
+            host.endDropCommit();
+            hideTimer.restart();
+            return ok;
+        }
+        readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing && !fileDrag
+        readonly property real refLeft: (width - win.localTotalW0 - win.dDockPluginsRoom) / 2
+        readonly property real activeTop: height - win.dMargin - win.dBgHeight
+                                          - win.dIconSize * (win.dEffMag - 1) - 12
+        readonly property bool active: dragging || (hh.hovered && !tucked && (hh.point.position.y > activeTop || (menuOpen && hh.point.position.y > menu.y)))
+        property real strength: active ? 1 : 0
+        Behavior on strength { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+
+        HoverHandler {
+            id: hh
+            onPointChanged: {
+                if (!hovered || ui.dragging) return;
+                ui.rawMx = point.position.x;
+                if (ui.strength < 0.02) ui.mx = ui.rawMx;
+            }
+            onHoveredChanged: {
+                if (hovered) { hideTimer.stop(); ui.revealed = true; }
+                else hideTimer.restart();
+            }
+        }
+        Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging) ui.revealed = false }
+
+        Item {
+            id: maskItem
+            // Quantize mask width to 64 px steps on hover to avoid updating the Wayland input region every frame.
+            readonly property real maskW: hh.hovered ? Math.min(ui.width, Math.ceil((dock.width + 8) / 64) * 64) : dock.width
+            x: ui.menuOpen ? 0 : (ui.width - maskW) / 2
+            width: ui.menuOpen ? ui.width : maskW
+            y: ui.menuOpen ? 0 : (ui.tucked ? ui.height - 3 : ((hh.hovered || ui.fileDrag) ? ui.activeTop : dock.y))
+            height: ui.height - y
+        }
+
+        DropArea {
+            id: fileDrop
+            x: maskItem.x; y: maskItem.y; width: maskItem.width; height: maskItem.height
+            onEntered: drag => {
+                if (!drag.hasUrls) { drag.accepted = false; return; }
+                ui.fileDragEnter(drag, fileDrop.x + drag.x);
+            }
+            onPositionChanged: drag => { win.fileDragX = fileDrop.x + drag.x; }
+            onExited: fileDragEnd.restart()
+            onDropped: drop => {
+                if (!drop.hasUrls) { fileDragEnd.restart(); return; }
+                drop.accept(Qt.CopyAction);
+                win.fileDragX = fileDrop.x + drop.x;
+                if (ui.fileDropPin(drop) && host.bar) host.bar.playSound("pop", 0.5);
+            }
+        }
+
+        Item {
+            id: dock
+            width: row.width + host.hPad * 2 + win.dDockPluginsRoom + win.pinGap
+            height: win.dBgHeight
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: ui.height - win.dMargin - height + (ui.tucked ? height + win.dMargin + 6 : 0)
+            Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+
+            DockGlassChrome {
+                anchors.fill: parent
+                host: win.host
+                solid: win.solid
+                cornerRadius: win.dCornerRadius
+                bgHeight: win.dBgHeight
+                paneColor: GlassPolicy.paneColor(host.dockDark, host.glassOpacity)
+            }
+
+            Row {
+                id: row
+                spacing: win.dSpacing
+                height: win.dIconSize
+                anchors.horizontalCenter: parent.horizontalCenter
+                // leave room for the plugin strip on the right so the two
+                // rows never overlap inside the glass
+                anchors.horizontalCenterOffset: -win.dDockPluginsRoom / 2 - win.pinGap / 2
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: host.bottomPad
+
+                Repeater {
+                    id: rep
+                    model: dockModel
+
+                    delegate: Item {
+                        id: cell
+                        required property var modelData          // ScriptModel value: { key }
+                        required property int index
+                        readonly property string key: modelData && modelData.key !== undefined ? String(modelData.key) : ""
+                        readonly property var cellData: win.localMap[key] || ({ kind: "sep", key: key, nA: 0, nS: 0 })
+                        readonly property bool isSep: cellData.kind === "sep"
+                        // spring-loading: a file held over an app opens it, so the file can be
+                        // dropped anywhere inside that app (not while it is over the pinned-paths gap)
+                        Timer {
+                            id: dropSpring
+                            interval: 550
+                            repeat: false
+                            onTriggered: if (!win.gapWanted) host.springApp(cell.cellData, win.mon.name)
+                        }
+                        readonly property bool canDrag: !isSep && cellData.kind === "app" && ((cellData.pinned === true && !cellData.special) || cellData.special === "apps")
+                        readonly property bool torn: ui.tearing && tearWin.tearItem && !isSep && tearWin.tearItem.key === cellData.key
+                        opacity: (torn ? 0.3 : (isDragged ? 0.92 : 1)) * (leavingCell ? appear : 1)
+                        Behavior on opacity {
+                            NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+                        }
+                        readonly property bool isDragged: ui.dragging && cellData.key === ui.dragKey
+
+                        // 0 left of the drag-to-pin gap, 1 right of it. Only eases when the gap
+                        // moves under the pointer; when the gap first appears (pinGap still 0) it
+                        // snaps, so the shift is exactly win.pinGap and stays in step with the glass.
+                        property real pinSide: (win.pinGapIndex >= 0 && index >= win.pinGapIndex) ? 1 : 0
+                        Behavior on pinSide {
+                            enabled: win.pinGap > 0.5 && !host.pinDropCommit
+                            NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+                        }
+                        readonly property real pinShift: pinSide * win.pinGap
+                        property real dx: {
+                            if (!ui.dragging) return 0;
+                            if (isSep && !ui.dragTail) return 0;
+                            if (isDragged) return ui.dragDelta;
+                            return ui.shiftFor(index);
+                        }
+                        Behavior on dx {
+                            enabled: !cell.isDragged
+                            NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+                        }
+                        transform: Translate { x: cell.dx + cell.pinShift }
+                        z: isDragged ? 100 : 0
+
+                        readonly property Item iconImg: tileVisual.iconImg
+                        readonly property bool leavingCell: cellData.leaving === true
+                        property real appear: cellData.fresh ? 0 : 1
+                        Behavior on appear { NumberAnimation { duration: cell.leavingCell ? host.leaveMs : 320; easing.type: cell.leavingCell ? Easing.InOutCubic : Easing.OutCubic } }
+                        // a child timer, not Qt.callLater: the closure outlived the cell when the
+                        // dock rebuilt, which spammed "bounceStep is not a function"
+                        Timer {
+                            interval: 0; running: true; repeat: false
+                            onTriggered: { cell.appear = cell.leavingCell ? 0 : 1; tileVisual.bounceStep(); }
+                        }
+                        onLeavingCellChanged: appear = leavingCell ? 0 : 1
+                        enabled: !leavingCell
+
+                        readonly property real c0: cellData.nA * (win.dIconSize + win.dSpacing)
+                                                   + cellData.nS * (host.sepWidth + win.dSpacing)
+                                                   + (isSep ? host.sepWidth : win.dIconSize) / 2
+                        readonly property real s: {
+                            if (isSep) return 1;
+                            var dist = Math.abs(ui.mx - ui.refLeft - cell.c0);
+                            var R = win.dMagRadius;
+                            var f = dist < R ? 0.5 * (1 + Math.cos(Math.PI * dist / R)) : 0;
+                            return 1 + (win.dEffMag - 1) * f * ui.strength;
+                        }
+
+                        width: isSep ? host.sepWidth * appear : win.dIconSize * s * appear
+                        height: win.dIconSize
+
+                        DockTileVisual {
+                            id: tileVisual
+                            host: win.host
+                            mon: win.mon
+                            cellData: cell.cellData
+                            isSep: cell.isSep
+                            pressed: ma.pressed
+                            windowVisible: win.visible
+                            tucked: ui.tucked
+                            iconSize: win.dIconSize
+                            effMag: win.dEffMag
+                            magnification: win.dMagnification
+                            scaleFactor: cell.s
+                            appear: cell.appear
+                            strength: ui.strength
+                            showIndicators: win.dShowIndicators
+                            windowCapture: win.dWindowCapture
+                            bounceOnLaunch: win.dBounceOnLaunch
+                            iconTint: win.dIconTint
+                            iconTintColor: win.dIconTintColor
+                            iconTintStrength: win.dIconTintStrength
+                            surfaceX: dock.x + row.x + cell.x
+                            surfaceY: dock.y + row.y
+                        }
+
+                        // Dwell 90 ms before building the hover glass bubble so fast pointer sweeps do not hitch.
+                        property bool hoverSettled: false
+                        Timer { id: tipDwell; interval: 90; running: ma.containsMouse && !cell.isSep; onTriggered: cell.hoverSettled = true }
+                        Connections { target: ma; function onContainsMouseChanged() { if (!ma.containsMouse) cell.hoverSettled = false; } }
+                        readonly property bool tipOn: win.dShowLabels && !cell.isSep && cell.hoverSettled && ma.containsMouse && !ma.pressed && !ui.menuOpen && !ui.dragging
+                        Loader {
+                            id: tip
+                            z: 10
+                            opacity: cell.tipOn ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                            active: cell.tipOn || opacity > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: cell.height - tileVisual.iconHeight - tileVisual.lift - height - Math.round(9 * host.labelK)
+                            sourceComponent: DockHoverLabel {
+                                host: win.host
+                                cellData: cell.cellData
+                                isSep: cell.isSep
+                                // Keep shadow below the 0.21 dock layer ignore_alpha threshold.
+                                shadowDark: 0.20
+                                shadowLight: 0.18
+                            }
+                        }
+
+                        MouseArea {
+                            id: ma
+                            visible: !cell.isSep
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: -host.bottomPad
+                            width: cell.width
+                            height: tileVisual.iconHeight + host.bottomPad
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            property real pressX: 0
+
+                            property real pressY: 0
+                            onPressed: mouse => {
+                                if (mouse.button === Qt.LeftButton) {
+                                    var pp = ma.mapToItem(ui, mouse.x, mouse.y);
+                                    pressX = pp.x; pressY = pp.y;
+                                }
+                            }
+                            onPositionChanged: mouse => {
+                                if (!(pressedButtons & Qt.LeftButton) || cell.isSep) return;
+                                var ap = ma.mapToItem(ui, mouse.x, mouse.y);
+                                // pulled up out of the Dock → tear the icon off (any app icon, pinned or running)
+                                if (ui.tearing) { tearWin.updatePosition(ap.x, ap.y); return; }
+                                if (pressY - ap.y > 56 && (cell.cellData.kind === "app" || cell.cellData.kind === "win") && !cell.cellData.special) {
+                                    var home = tileVisual.iconImg.mapToItem(ui, tileVisual.iconImg.width / 2, tileVisual.iconImg.height / 2);
+                                    ui.startTear(cell.cellData, host.cellIconSrc(cell.cellData), home.x, home.y, ap.x, ap.y);
+                                    return;
+                                }
+                                if (!cell.canDrag) return;
+                                var ax = ap.x;
+                                if (!ui.dragging) {
+                                    if (Math.abs(ax - pressX) < 8) return;
+                                    ui.beginDrag(cell.index, cell.cellData.key, pressX, cell.width + win.dSpacing);
+                                }
+                                if (cell.isDragged) ui.dragUpdate(ax);
+                            }
+                            onReleased: mouse => {
+                                if (ui.tearing) { tearWin.endTear(); return; }
+                                if (ui.dragging && cell.isDragged) ui.endDrag();
+                            }
+                            // wheel over an app icon cycles that app's windows; folders, Trash and apps pass the wheel on
+                            onWheel: wheel => { wheel.accepted = host.wheelCycle(cell.cellData, wheel, win.mon.name); }
+                            onClicked: mouse => {
+                                if (ui.justDragged) return;
+                                if (mouse.button === Qt.RightButton) {
+                                    ui.menuCx = cell.mapToItem(ui, cell.width / 2, 0).x;
+                                    ui.menuModel = host.menuFor(cell.cellData, win.mon.name);
+                                    ui.menuCell = cell;
+                                    ui.menuItem = cell.cellData;
+                                    ui.syncMenu();
+                                } else if (cell.cellData.kind === "file") {
+                                    host.openPinnedFile(cell.cellData.path);
+                                } else if (cell.cellData.kind === "folder") {
+                                    if (ui.stackItem && ui.stackItem.key === cell.cellData.key) { ui.stackItem = null; return; }
+                                    ui.stackCx = cell.mapToItem(ui, cell.width / 2, 0).x;
+                                    ui.stackItem = cell.cellData;
+                                    host.loadStack(cell.cellData.path);
+                                    if (host.bar) host.bar.playSound("pop", 0.5);
+                                } else {
+                                    host.activate(cell.cellData, mouse.button === Qt.MiddleButton, win.mon.name);
+                                }
+                            }
+                        }
+
+                        DropArea {
+                            anchors.fill: parent
+                            enabled: !cell.isSep && cell.cellData.kind === "app"
+                            onEntered: drag => {
+                                if (!drag.hasUrls) return;
+                                ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x);
+                                dropSpring.restart();
+                            }
+                            onPositionChanged: drag => { win.fileDragX = cell.mapToItem(ui, drag.x, 0).x; }
+                            onExited: { dropSpring.stop(); fileDragEnd.restart(); }
+                            onDropped: drop => {
+                                dropSpring.stop();
+                                if (!drop.hasUrls) { fileDragEnd.restart(); return; }
+                                drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
+                                win.fileDragX = cell.mapToItem(ui, drop.x, 0).x;
+                                // over an app, outside the folders part: open the files with it
+                                if (!win.gapWanted) { fileDragEnd.restart(); host.openDroppedFiles(cell.cellData, drop.urls); }
+                                else ui.fileDropPin(drop);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row {
+                id: dockPlugins
+                visible: host.hasDockPlugins
+                spacing: win.dDockPluginSpacing
+                height: win.dIconSize
+                anchors.right: parent.right
+                anchors.rightMargin: host.hPad
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: host.bottomPad
+
+                Repeater {
+                    model: host.dockPluginItems
+                    delegate: PluginLoader {
+                        required property var modelData
+                        descriptor: modelData
+                        entryUrl: modelData.dockEntryUrl
+                        fillItem: true
+                        width: win.dIconSize
+                        height: win.dIconSize
+                    }
+                }
+            }
+        }
+
+        Connections {
+            target: win.host
+            function onStackRequest(path) {
+                var it = null;
+                for (var i = 0; i < host.dockAppTail.length; i++) {
+                    var m = host.dockAppTail[i];
+                    if (m.kind === "folder" && m.path === path) { it = m; break; }
+                }
+                if (!it) return;
+                ui.stackCx = ui.width / 2;
+                ui.stackItem = it;
+                host.loadStack(path);
+            }
+        }
+        DockFolderStack {
+            host: win.host
+            metrics: win.metrics
+            panel: ui
+            hover: hh
+            files: host.stackFiles
+            cx: ui.stackCx
+            shown: ui.stackItem !== null
+            onClose: ui.stackItem = null
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            z: 50
+            visible: ui.menuOpen
+            enabled: ui.menuOpen
+            acceptedButtons: Qt.AllButtons
+            onPressed: ui.menuItem = null
+        }
+
+        DockContextMenu {
+            id: menu
+            host: win.host
+            open: ui.menuOpen
+            menuModel: ui.menuModel
+            menuCx: ui.menuCx
+            menuIconTop: ui.menuIconTop
+            panelWidth: ui.width
+            fallbackY: ui.height - win.dMargin - win.dBgHeight - win.dIconSize * (win.dEffMag - 1)
+            shadowDark: 0.20
+            shadowLight: 0.18
+            onDismissed: ui.menuItem = null
+        }
+    }
+}
