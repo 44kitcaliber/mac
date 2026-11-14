@@ -33,5 +33,6 @@ QtObject {
     readonly property real effMag: m.magnificationEnabled ? m.magnification : 1
     readonly property int bgHeight: m.iconSize + host.topPad + host.bottomPad
     readonly property real magRadius: (m.iconSize + m.spacing) * 2.6
-    readonly property int windowHeight: Math.ceil(m.margin + m.bgHeight + m.iconSize * (m.effMag - 1) + 72 + host.menuRoom)
+    // Round up to a multiple of 4 so the layer surface maps onto exact physical pixels at 1.25x/1.5x/1.75x/2x scales.
+    readonly property int windowHeight: Math.ceil((m.margin + m.bgHeight + m.iconSize * (m.effMag - 1) + 72 + host.menuRoom) / 4) * 4
 }
