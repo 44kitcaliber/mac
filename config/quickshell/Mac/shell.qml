@@ -104,7 +104,9 @@ ShellRoot {
     Dock { id: shellDock; hub: sharedHub; bar: shellBar }
     SettingsIpc { id: settingsIpc; dock: shellDock }
     LiveStateIpc { id: liveStateIpc }
+    Desktop { id: desktopIcons; hub: sharedHub }
     PolkitApp { id: polkitAgent; hub: sharedHub }
+    GlobalShortcutsDialog { id: globalShortcutsDialog }
 
     Binding { target: Variant; property: "variantsBaseUrl"; value: String(Qt.resolvedUrl("variants")).replace(/\/+$/, "") }
 
@@ -127,5 +129,9 @@ ShellRoot {
         searchHost: pluginSearchProviders
         controlTileHost: pluginControlTiles
         themeHost: pluginTheme
+    }
+    SurfaceIpc {
+        bar: shellBar
+        dock: shellDock
     }
 }

@@ -37,8 +37,13 @@ WorkspaceTip 1.0 WorkspaceTip.qml
 ScreenBar 1.0 ScreenBar.qml
 BarWindow 1.0 BarWindow.qml
 BarStripWindow 1.0 BarStripWindow.qml
+DockFolderStack 1.0 DockFolderStack.qml
 BarGlass 1.0 BarGlass.qml
 BarPalettes 1.0 BarPalettes.qml
+DockViewMetrics 1.0 DockViewMetrics.qml
 ImeIndicator 1.0 ImeIndicator.qml
+DockWindow 1.0 DockWindow.qml
 NotifBackdropWindow 1.0 NotifBackdropWindow.qml
+GlobalShortcutsDialog 1.0 GlobalShortcutsDialog.qml
+FolderPicker 1.0 FolderPicker.qml
 OsdController 1.0 OsdController.qml
