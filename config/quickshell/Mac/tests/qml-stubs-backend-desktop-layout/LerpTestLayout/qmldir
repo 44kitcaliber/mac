@@ -1,0 +1,2 @@
+module LerpTestLayout
+singleton DesktopLayout 1.0 DesktopLayout.qml
