@@ -1,0 +1,3 @@
+module LerpSystem
+SystemInhibitor 1.0 SystemInhibitor.qml
+singleton SystemInhibitorLog 1.0 SystemInhibitorLog.qml

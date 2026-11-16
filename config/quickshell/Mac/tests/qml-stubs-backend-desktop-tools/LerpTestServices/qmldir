@@ -1,0 +1,5 @@
+module LerpTestServices
+singleton Settings 1.0 Settings.qml
+singleton NotificationService 1.0 NotificationService.qml
+singleton Paths 1.0 Paths.qml
+singleton DesktopToolsService 1.0 DesktopToolsService.qml
