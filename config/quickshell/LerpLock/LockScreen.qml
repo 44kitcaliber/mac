@@ -16,7 +16,7 @@ Item {
     property bool isPrimary: true
     property bool shown: false          // entrance animation done / running
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
-    readonly property real u: height / 1200   // layout unit, 1.0 on a 1200 px tall screen
+    readonly property real u: Math.max(0.6, height / 1200)   // layout unit, 1.0 on a 1200 px tall screen
     // UI font: the active variant pack's family (Classic: Open Runde, bundled in fonts/)
     readonly property string fam: ls.appearance && ls.appearance.fontFamily ? ls.appearance.fontFamily : "Open Runde"
     readonly property var lockChrome: ls.appearance ? ls.appearance.chrome : ({})
