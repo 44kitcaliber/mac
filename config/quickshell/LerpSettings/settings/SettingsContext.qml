@@ -1,0 +1,179 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import LerpCore
+import "PageHelpers.js" as Helpers
+
+// Page host passed to every Settings page: forwards live bar/dock state,
+// router navigation, shared page helpers, and schema-checked writes.
+QtObject {
+    id: ctx
+
+    property var sourceBar: null
+    property var sourceDock: null
+    property var router: null
+    property var store: null
+
+    readonly property BarModel bar: BarModel {
+        target: ctx.sourceBar
+    }
+    readonly property DockModel dock: DockModel {
+        target: ctx.sourceDock
+    }
+
+    readonly property var settings: ctx.store
+    readonly property var defaultCcControls: Helpers.defaultCcControls
+
+    readonly property string configDir: ctx.store ? ctx.store.configHome + "/lerp" : ""
+    property string version: "0.5.1"
+    readonly property string versionPath: Paths.fromFileUrl(Qt.resolvedUrl("../VERSION"))
+    property FileView versionFile: FileView {
+        path: ctx.versionPath
+        printErrors: false
+        onLoaded: {
+            var next = String(text() || "").trim();
+            if (next !== "")
+                ctx.version = next;
+        }
+    }
+
+    property int faceVersion: 0
+    readonly property string routeId: ctx.router ? ctx.router.currentId : ""
+
+    readonly property var plugins: (ctx.sourceBar && ctx.sourceBar.pluginStates) || []
+    readonly property int pluginsGeneration: ctx.store ? ctx.store.generation : 0
+    readonly property var pluginThemes: (ctx.sourceBar && ctx.sourceBar.pluginThemes) || []
+    readonly property string pluginTheme: {
+        if (!ctx.store || !ctx.store.plugins)
+            return "";
+        var theme = ctx.store.plugins.theme;
+        return theme === undefined || theme === null ? "" : String(theme);
+    }
+
+    readonly property var barKeys: _keyMap(ctx.store ? ctx.store.defaultsBar() : null)
+    readonly property var dockKeys: _keyMap(ctx.store ? ctx.store.defaultsDock() : null)
+    readonly property var titlebarKeys: _keyMap(ctx.store ? ctx.store.defaultsTitlebars() : null)
+
+    property var _pickCallback: null
+    property Process _pickProc: Process {
+        command: []
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var cb = ctx._pickCallback;
+                ctx._pickCallback = null;
+                if (typeof cb !== "function") return;
+                var raw = String(text || "").trim();
+                if (raw === "__NOPICKER__") cb("", "nopicker");
+                else if (raw === "" || raw === "__CANCEL__") cb("", "cancel");
+                else cb(raw, "");
+            }
+        }
+    }
+
+    function asset(name) {
+        return Paths.asset(name);
+    }
+
+    function parseKeyValues(text, multiKeys) {
+        return Helpers.parseKeyValues(text, multiKeys);
+    }
+
+    function formatDateTime(dt, use24h, showSeconds) {
+        return Helpers.formatDateTime(dt, use24h, showSeconds);
+    }
+
+    function pickFile(title, filter, onPicked) {
+        if (_pickProc.running) return false;
+        _pickCallback = onPicked;
+        _pickProc.command = Helpers.pickFileCommand(title, filter);
+        _pickProc.running = true;
+        return true;
+    }
+
+    function openTerminal(cmd) {
+        var term = ctx.bar && ctx.bar.terminal ? String(ctx.bar.terminal) : "kitty";
+        Quickshell.execDetached(Helpers.terminalCommand(term, cmd));
+    }
+
+    function _keyMap(defaults) {
+        var map = {};
+        if (defaults && typeof defaults === "object") {
+            var keys = Object.keys(defaults);
+            for (var i = 0; i < keys.length; i++)
+                map[keys[i]] = true;
+        }
+        return map;
+    }
+
+    function _knownKey(map, key, section) {
+        if (typeof key === "string" && key !== ""
+                && Object.prototype.hasOwnProperty.call(map, key))
+            return true;
+        console.warn("[settings-context] unknown " + section + " key: " + String(key));
+        return false;
+    }
+
+    function push(id, props) {
+        return ctx.router ? ctx.router.push(id, props) : false;
+    }
+
+    function pop() {
+        return ctx.router ? ctx.router.pop() : false;
+    }
+
+    function bumpFace() {
+        faceVersion++;
+    }
+
+    function setBar(key, value) {
+        if (ctx.store && _knownKey(ctx.barKeys, key, "bar"))
+            ctx.store.set("bar", key, value);
+    }
+
+    function setDock(key, value) {
+        if (ctx.store && _knownKey(ctx.dockKeys, key, "dock"))
+            ctx.store.set("dock", key, value);
+    }
+
+    function setDockForScreen(screenName, key, value) {
+        if (ctx.store && typeof screenName === "string" && screenName !== ""
+                && _knownKey(ctx.dockKeys, key, "dock"))
+            ctx.store.setForScreen("dock", screenName, key, value);
+    }
+
+    function setTitlebars(key, value) {
+        if (ctx.store && _knownKey(ctx.titlebarKeys, key, "titlebars"))
+            ctx.store.set("titlebars", key, value);
+    }
+
+    function resetAll() {
+        if (!ctx.store)
+            return;
+        var layout = ctx.store.widgets && Array.isArray(ctx.store.widgets.widgets)
+            ? ctx.store.widgets.widgets : null;
+        ctx.store.reset("appearance");
+        ctx.store.reset("bar");
+        ctx.store.reset("dock");
+        ctx.store.reset("widgets");
+        ctx.store.reset("tokens");
+        ctx.store.reset("glass");
+        ctx.store.reset("plugins");
+        ctx.store.reset("titlebars");
+        if (layout !== null)
+            ctx.store.patch("widgets", { widgets: layout });
+    }
+
+    function setPluginEnabled(id, on) {
+        if (ctx.sourceBar && typeof ctx.sourceBar.setPluginEnabled === "function")
+            ctx.sourceBar.setPluginEnabled(id, on);
+    }
+
+    function setPluginTheme(id) {
+        var themeId = String(id || "");
+        var args = themeId === "" ? ["themeoff"] : ["theme", themeId];
+        Quickshell.execDetached(["qs", "-c", "Lerp", "ipc", "call", "plugins"].concat(args));
+        if (ctx.sourceBar && ctx.sourceBar.pluginRefresh
+                && typeof ctx.sourceBar.pluginRefresh.restart === "function")
+            ctx.sourceBar.pluginRefresh.restart();
+    }
+}
