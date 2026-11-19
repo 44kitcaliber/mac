@@ -1,0 +1,161 @@
+//@ pragma AppId org.lerp.Settings
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import UI
+import "settings" as SettingsUI
+import LerpCore
+
+ShellRoot {
+    id: root
+
+    // Require LERP_SETTINGS_READ_ONLY=1 from the launcher; otherwise cover the window.
+    readonly property bool storeGuarded: Quickshell.env("LERP_SETTINGS_READ_ONLY") === "1"
+    readonly property url glassShaderUrl: Qt.resolvedUrl("liquidglass.frag.qsb")
+    readonly property real glassBlur: SettingsFacade.glass.blur === undefined ? 5 : SettingsFacade.glass.blur
+
+    function applyLanguage() {
+        var lang = SettingsFacade.bar ? SettingsFacade.bar.language : "auto";
+        Qt.uiLanguage = (!lang || lang === "auto") ? "" : String(lang);
+    }
+
+    FontLoader { source: "assets/fonts/OpenRunde-Regular.otf" }
+    FontLoader { source: "assets/fonts/OpenRunde-Semibold.otf" }
+
+    Binding { target: Theme; property: "dark"; value: SettingsFacade.bar.darkMode !== false; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "accent"; value: SettingsFacade.bar.accent || "#0a84ff"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "fontFamily"; value: SettingsFacade.bar.fontFamily || "Inter"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "reduceMotion"; value: SettingsFacade.bar.reduceMotion === true; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "reduceTransparency"; value: SettingsFacade.glass.reduceTransparency === true; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "space"; value: SettingsFacade.tokens.space || ({ xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "radius"; value: SettingsFacade.tokens.radius || ({ sm: 8, md: 12, lg: 18, xl: 22, pill: 999 }); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "motion"; value: SettingsFacade.tokens.motion || ({ fast: 120, base: 180, slow: 280, easeOut: "OutCubic", easeInOut: "InOutCubic" }); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "type"; value: SettingsFacade.tokens.type || ({ caption: 10, small: 11, body: 13, title: 15, large: 18 }); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "trafficLights"; value: SettingsFacade.appearance && SettingsFacade.appearance.trafficLights === "flat" ? "flat" : "liquid"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "iconStyle"; value: SettingsFacade.appearance && SettingsFacade.appearance.iconStyle ? SettingsFacade.appearance.iconStyle : "default"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "highContrast"; value: SettingsFacade.bar.highContrast === true; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassEnabled"; value: SettingsFacade.glassMode() !== "none"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassStyle"; value: SettingsFacade.glassMode(); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassBlur"; value: SettingsFacade.glassBlurOn(); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassBlurPx"; value: Math.max(4, root.glassBlur * 0.55); restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassBlurAmount"; value: SettingsFacade.glassBlurOn() ? Math.min(1, root.glassBlur * 1.4 / 64) : 0; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassShaderUrl"; value: root.glassShaderUrl; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassLiquid"; value: SettingsFacade.glass.liquid !== undefined ? SettingsFacade.glass.liquid : 1.0; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassRim"; value: SettingsFacade.glass.rim !== undefined ? SettingsFacade.glass.rim : 0.45; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassGrain"; value: SettingsFacade.glass.grain !== undefined ? SettingsFacade.glass.grain : 0.015; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassTint"; value: SettingsFacade.glass.opacity !== undefined ? SettingsFacade.glass.opacity : 0.42; restoreMode: Binding.RestoreNone }
+
+    BarFacade {
+        id: barFacade
+        store: SettingsFacade
+        settingsWindow: prefsWindow
+    }
+
+    DockFacade {
+        id: dockFacade
+        store: SettingsFacade
+        bar: barFacade
+        settingsWindow: prefsWindow
+    }
+
+    readonly property string windowStatePath: Paths.state("lerp/settings-window.json")
+
+    FileView {
+        id: windowStateFile
+        path: root.windowStatePath
+        printErrors: false
+        onLoaded: {
+            try {
+                var s = JSON.parse(text());
+                var w = Number(s.width), h = Number(s.height);
+                if (isFinite(w) && isFinite(h) && w >= 400 && h >= 300) {
+                    prefsWindow.userWidth = Math.round(w);
+                    prefsWindow.userHeight = Math.round(h);
+                    prefsWindow.applyScaledSize();
+                }
+            } catch (e) {}
+        }
+    }
+
+    SettingsUI.SettingsWindow {
+        id: prefsWindow
+        dock: dockFacade
+        store: SettingsFacade
+        visible: true
+
+        onUserSizeChanged: (w, h) => {
+            var payload = JSON.stringify({ width: w, height: h });
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s\n' \"$2\" > \"$1\"", "sh", root.windowStatePath, payload]);
+        }
+
+        Component.onCompleted: {
+            root.applyLanguage();
+            if (!root.storeGuarded)
+                console.error("[settings] started without LERP_SETTINGS_READ_ONLY=1; settings are blocked");
+            var pane = Quickshell.env("LERP_SETTINGS_PANE") || "general";
+            openRoute(pane);
+            if (routeId === "") openRoute("general");
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            z: 5000
+            visible: !root.storeGuarded
+            color: Qt.rgba(0, 0, 0, 0.72)
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                hoverEnabled: true
+            }
+            Column {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 80, 460)
+                spacing: 10
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    color: "white"
+                    font.pixelSize: Theme.type.large
+                    text: I18n.tr("Settings is read-only")
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    color: "white"
+                    font.pixelSize: Theme.type.body
+                    text: I18n.tr("This window was started without its read-only store guard. Start Settings with lerp-settings to change anything.")
+                }
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: I18n.tr("Quit")
+                    onClicked: Qt.quit()
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: SettingsFacade
+        function onGenerationChanged() { root.applyLanguage(); }
+    }
+
+    // Inert unless tools/capture.sh sets LERP_SETTINGS_CAPTURE.
+    Loader {
+        active: Quickshell.env("LERP_SETTINGS_CAPTURE") !== null && Quickshell.env("LERP_SETTINGS_CAPTURE") !== ""
+        sourceComponent: SettingsUI.CaptureRunner { window: prefsWindow }
+    }
+
+    IpcHandler {
+        target: "settingsapp"
+        function open(): void {
+            prefsWindow.visible = true;
+            prefsWindow.requestActivate();
+        }
+        function close(): void { prefsWindow.visible = false; }
+        function toggle(): void { if (prefsWindow.visible) close(); else open(); }
+        function pane(id: string): void { prefsWindow.openRoute(id); open(); }
+    }
+}
