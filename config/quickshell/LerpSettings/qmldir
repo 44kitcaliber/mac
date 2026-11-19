@@ -1,0 +1,3 @@
+singleton SettingsFacade 1.0 SettingsFacade.qml
+BarFacade 1.0 BarFacade.qml
+DockFacade 1.0 DockFacade.qml
