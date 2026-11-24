@@ -13,6 +13,7 @@ var specs = [
     { id: "nightshift",  label: "Night Shift",       glyph: "nightshift", w: 1, h: 1 },
     { id: "keepawake",   label: "Keep Awake",        glyph: "coffee",     w: 1, h: 1 },
     { id: "darkmode",    label: "Dark Mode",         glyph: "contrast",   w: 1, h: 1 },
+    { id: "gaming",      label: "Game Mode",         glyph: "gamepad",    w: 2, h: 1, sizes: [[2, 1], [1, 1]] },
     { id: "record",      label: "Record Screen",     glyph: "record",     w: 2, h: 1, sizes: [[2, 1], [1, 1]] },
     { id: "capture",     label: "Capture Screen",    glyph: "monitor",    w: 2, h: 1, sizes: [[2, 1], [1, 1]] },
     { id: "capture_sel", label: "Capture Selection", glyph: "photo",      w: 2, h: 1, sizes: [[2, 1], [1, 1]] },
