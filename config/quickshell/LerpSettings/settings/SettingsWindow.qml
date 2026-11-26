@@ -11,8 +11,9 @@ Window {
     property var dock: null
     property var store: null
     title: "System Settings"
-    width: 820
-    height: 600
+    // Imperative size: binding width/height snaps the window back during manual resize.
+    width: 860
+    height: 640
     minimumWidth: 600
     minimumHeight: 420
     visible: false
