@@ -1,0 +1,4 @@
+module LerpTestServices
+singleton DisplayService 1.0 DisplayService.qml
+singleton Paths 1.0 Paths.qml
+singleton Settings 1.0 Settings.qml
