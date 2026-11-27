@@ -1,0 +1,112 @@
+{
+  "allow": {
+    "config/quickshell/Mac/Bar.qml": {
+      "durations": {
+        "360": 1
+      },
+      "reason": "Bar theme crossfade keeps its 320/360 ms cadence next to generated app-theme writes."
+    },
+    "config/quickshell/Mac/components/ControlCenter.qml": {
+      "durations": {
+        "420": 1,
+        "460": 2
+      },
+      "reason": "Control Center tile cascade (staggered pause plus spring) is a fixed design contract."
+    },
+    "config/quickshell/Mac/components/DockFolderStack.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Dock folder fan-out is a spring choreography."
+    },
+    "config/quickshell/Mac/components/NotifBody.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Notification body refocus is a fixed text motion."
+    },
+    "config/quickshell/Mac/components/NotificationCenter.qml": {
+      "durations": {
+        "460": 1,
+        "560": 2,
+        "620": 3,
+        "820": 1
+      },
+      "reason": "Notification stack unfold and collapse is a tuned design contract."
+    },
+    "config/quickshell/Mac/components/NotificationToasts.qml": {
+      "durations": {
+        "770": 3
+      },
+      "reason": "Toast insertion and removal is a tuned 770 ms choreography."
+    },
+    "config/quickshell/Mac/components/SpotlightWindow.qml": {
+      "durations": {
+        "460": 2
+      },
+      "reason": "Spotlight ghost fly-back and wobble use tuned multi-stage timings."
+    },
+    "config/quickshell/Mac/components/controlcenter/CCMediaButton.qml": {
+      "durations": {
+        "230": 1
+      },
+      "reason": "Control Center media button press-bounce uses a tuned 230 ms spring."
+    },
+    "config/quickshell/Mac/components/dock/DockTearWindow.qml": {
+      "durations": {
+        "180": 1,
+        "200": 2,
+        "340": 1,
+        "420": 3,
+        "460": 2,
+        "90": 2
+      },
+      "reason": "Dock window tear-off ghost handoff and return use tuned multi-stage timings."
+    },
+    "config/quickshell/Mac/components/dock/DockTileVisual.qml": {
+      "durations": {
+        "120": 2,
+        "170": 2,
+        "280": 2
+      },
+      "reason": "Dock icon launch bounce and settle sequence uses tuned keyframe durations."
+    },
+    "config/quickshell/Mac/components/spotlight/AppPinGhost.qml": {
+      "durations": {
+        "120": 1
+      },
+      "reason": "Spotlight app-pin drag ghost drop fade uses a short 120 ms transition."
+    },
+    "config/quickshell/Mac/components/spotlight/ClipDragGhost.qml": {
+      "durations": {
+        "180": 1,
+        "200": 2,
+        "380": 3,
+        "460": 2,
+        "90": 2
+      },
+      "reason": "Spotlight clipboard drag ghost wiggle and fly-back use tuned multi-stage timings."
+    },
+    "config/quickshell/Mac/ui/Dissolve.qml": {
+      "durations": {
+        "900": 1
+      },
+      "reason": "Dissolve exposes its own 900 ms duration property; it is a component API default."
+    },
+    "config/quickshell/Mac/ui/MorphText.qml": {
+      "durations": {
+        "420": 1
+      },
+      "reason": "MorphText exposes its own 420 ms duration property so callers can tune the morph."
+    },
+    "config/quickshell/Mac/ui/PolkitApp.qml": {
+      "durations": {
+        "50": 3,
+        "60": 3
+      },
+      "reason": "Polkit error shake is a deliberate short shake sequence."
+    }
+  },
+  "note": "Intentional literal animation durations. Each file needs a reason. Theme.fast/base/slow are the accessible tokens; everything else must be reviewed here. Update explicitly with --update.",
+  "version": 1
+}
