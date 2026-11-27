@@ -1,0 +1,23 @@
+#!/bin/sh
+# Fake `qs` on PATH for the B5 settings harness.
+#
+# It never talks to a shell. Every invocation appends its argv and (when stdin
+# is not a terminal) its stdin to $B5_QS_DIR, then answers from B5_QS_EXIT and
+# B5_QS_STDOUT. The QML Process double does not spawn this, so a non-empty log
+# after the QML runs proves something tried to start a real `qs`.
+set -eu
+dir=${B5_QS_DIR:?B5_QS_DIR is required}
+mkdir -p "$dir"
+{
+    printf 'argc=%s\n' "$#"
+    for arg in "$@"; do
+        printf 'arg=%s\n' "$arg"
+    done
+    printf '%s\n' '--'
+} >> "$dir/argv.log"
+if [ ! -t 0 ]; then
+    cat >> "$dir/stdin.log" || true
+    printf '\n%s\n' '--' >> "$dir/stdin.log"
+fi
+printf '%s' "${B5_QS_STDOUT:-true}"
+exit "${B5_QS_EXIT:-0}"

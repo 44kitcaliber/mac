@@ -1,0 +1,6 @@
+module Quickshell.Io
+Process 1.0 Process.qml
+StdioCollector 1.0 StdioCollector.qml
+FileView 1.0 FileView.qml
+singleton B5Procs 1.0 B5Procs.qml
+singleton B5Files 1.0 B5Files.qml
