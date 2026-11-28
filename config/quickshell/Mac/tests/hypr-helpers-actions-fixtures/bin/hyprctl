@@ -1,0 +1,66 @@
+#!/bin/sh
+# Fake hyprctl for the B4 Hyprland helper harness. It never opens the real
+# compositor socket; every answer comes from a fixture file under FAKE_STATE_DIR.
+set -u
+state=${FAKE_STATE_DIR:?FAKE_STATE_DIR is required}
+
+log() {
+  sep=
+  for a in "$@"; do
+    printf '%s%s' "$sep" "$a"
+    sep='	'
+  done
+  printf '\n'
+}
+log "$@" >>"$state/hyprctl.log"
+
+fail_if() {
+  [ -e "$state/mode-$1" ] || return 0
+  printf 'hyprctl: %s\n' "$2" >&2
+  exit 1
+}
+
+matches() {
+  [ -e "$state/mode-$1-match" ] || return 1
+  hit=$(cat "$state/mode-$1-match")
+  case "$2" in
+    *"$hit"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+case "${1:-}" in
+  activewindow)
+    fail_if activewindow-fail 'activewindow request failed'
+    cat "$state/activewindow.json"
+    ;;
+  clients)
+    fail_if clients-fail 'clients request failed'
+    cat "$state/clients.json"
+    ;;
+  workspaces)
+    fail_if workspaces-fail 'workspaces request failed'
+    cat "$state/workspaces.json"
+    ;;
+  activeworkspace)
+    fail_if activeworkspace-fail 'activeworkspace request failed'
+    cat "$state/activeworkspace.json"
+    ;;
+  dispatch)
+    if [ -e "$state/mode-dispatch-fail" ] || matches dispatch "${2:-}"; then
+      printf 'hyprctl: dispatch rejected\n' >&2
+      exit 1
+    fi
+    ;;
+  eval)
+    if [ -e "$state/mode-eval-fail" ] || matches eval "${2:-}"; then
+      printf 'hyprctl: eval rejected\n' >&2
+      exit 1
+    fi
+    ;;
+  *)
+    printf 'unexpected\t%s\n' "${1:-}" >>"$state/hyprctl.log"
+    printf 'hyprctl: unsupported invocation\n' >&2
+    exit 127
+    ;;
+esac

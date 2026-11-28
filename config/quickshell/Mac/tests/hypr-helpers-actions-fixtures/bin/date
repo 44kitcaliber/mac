@@ -1,0 +1,20 @@
+#!/bin/sh
+# Fake date: the screenshot filename must stay deterministic. Records the exact
+# format argument and prints FAKE_DATE (set by the harness).
+set -u
+state=${FAKE_STATE_DIR:?FAKE_STATE_DIR is required}
+
+{
+  sep=
+  for a in "$@"; do
+    printf '%s%s' "$sep" "$a"
+    sep='	'
+  done
+  printf '\n'
+} >>"$state/date.log"
+
+if [ "$#" -ne 1 ] || [ "$1" != '+%F_%H-%M-%S' ]; then
+  printf 'fake date: unsupported arguments\n' >&2
+  exit 64
+fi
+printf '%s\n' "${FAKE_DATE:-2026-11-24_12-00-00}"

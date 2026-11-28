@@ -1,0 +1,50 @@
+#!/bin/sh
+# Fake grim. It writes only inside the private test tree (or a /tmp/lerp-* path
+# for the XDG_RUNTIME_DIR-unset case), and it records enough argv to prove the
+# helper never asked for a live screen capture outside the harness.
+set -u
+state=${FAKE_STATE_DIR:?FAKE_STATE_DIR is required}
+
+{
+  sep=
+  for a in "$@"; do
+    printf '%s%s' "$sep" "$a"
+    sep='	'
+  done
+  printf '\n'
+} >>"$state/grim.log"
+printf '%s|%s|%s\n' "${WAYLAND_DISPLAY-}" "${HYPRLAND_INSTANCE_SIGNATURE-}" "$PATH" >>"$state/env.log"
+
+out=
+case $# in
+  1)
+    out=$1
+    ;;
+  3)
+    [ "$1" = "-g" ] || { printf 'fake grim: expected -g\n' >&2; exit 64; }
+    out=$3
+    ;;
+  *)
+    printf 'fake grim: unexpected argc %s\n' "$#" >&2
+    exit 64
+    ;;
+esac
+
+case "$out" in
+  "$state"/*|/tmp/lerp-*) ;;
+  *)
+    printf 'PRIVACY-VIOLATION: %s\n' "$out" >&2
+    printf '%s\n' "$out" >>"$state/privacy.log"
+    exit 99
+    ;;
+esac
+
+if [ -e "$state/mode-grim-fail" ]; then
+  printf 'grim: capture failed\n' >&2
+  exit 1
+fi
+if [ -e "$state/mode-grim-empty" ]; then
+  : >"$out"
+  exit 0
+fi
+cat "$state/grim-payload" >"$out"

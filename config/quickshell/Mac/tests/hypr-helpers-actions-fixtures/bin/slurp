@@ -1,0 +1,19 @@
+#!/bin/sh
+# Fake slurp: prints a fixture geometry, prints nothing, or exits non-zero.
+set -u
+state=${FAKE_STATE_DIR:?FAKE_STATE_DIR is required}
+
+{
+  sep=
+  for a in "$@"; do
+    printf '%s%s' "$sep" "$a"
+    sep='	'
+  done
+  printf '\n'
+} >>"$state/slurp.log"
+
+if [ -e "$state/mode-slurp-fail" ]; then
+  exit 1
+fi
+[ -e "$state/mode-slurp-empty" ] && exit 0
+cat "$state/slurp-out"

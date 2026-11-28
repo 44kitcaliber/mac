@@ -1,0 +1,17 @@
+#!/bin/sh
+# Fake notify-send: records the exact argv and never contacts a notification
+# daemon. mode-notify-fail models a missing or failing daemon.
+set -u
+state=${FAKE_STATE_DIR:?FAKE_STATE_DIR is required}
+
+{
+  sep=
+  for a in "$@"; do
+    printf '%s%s' "$sep" "$a"
+    sep='	'
+  done
+  printf '\n'
+} >>"$state/notify.log"
+
+[ -e "$state/mode-notify-fail" ] && exit 1
+exit 0
