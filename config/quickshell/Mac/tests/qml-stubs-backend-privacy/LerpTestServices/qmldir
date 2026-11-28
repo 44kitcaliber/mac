@@ -1,0 +1,4 @@
+module LerpTestServices
+singleton PrivacyService 1.0 PrivacyService.qml
+singleton Settings 1.0 Settings.qml
+singleton NotificationService 1.0 NotificationService.qml

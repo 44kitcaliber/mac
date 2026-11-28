@@ -1,0 +1,36 @@
+#!/bin/sh
+# Fake wf-recorder for the privacy harness. It never records: --help
+# advertises the optional flags (unless LERP_FAKE_HELP_PLAIN is set) and -f
+# writes a small file unless LERP_FAKE_SKIP_OUTPUT names that output. Every
+# invocation is appended to LERP_FAKE_WF_LOG as one tab-separated argv so the
+# shell checks can assert per-monitor launches and option probing.
+set -eu
+log=${LERP_FAKE_WF_LOG:-}
+if [ -n "$log" ]; then
+    tab=$(printf '\t')
+    line="CALL"
+    for arg in "$@"; do line="$line$tab$arg"; done
+    printf '%s\n' "$line" >> "$log"
+fi
+if [ "${1:-}" = "--help" ]; then
+    if [ "${LERP_FAKE_HELP_PLAIN:-}" = "1" ]; then
+        echo "usage: wf-recorder -f FILE -o OUTPUT"
+    else
+        echo "usage: wf-recorder -f FILE -o OUTPUT [-r RATE] [--framerate] [--audio]"
+    fi
+    exit 0
+fi
+file=""
+output=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -f) file=$2; shift 2 ;;
+        -o) output=$2; shift 2 ;;
+        *) shift ;;
+    esac
+done
+[ -n "$file" ] || exit 1
+if [ -n "${LERP_FAKE_SKIP_OUTPUT:-}" ] && [ "$output" = "${LERP_FAKE_SKIP_OUTPUT}" ]; then
+    exit 0
+fi
+printf 'fake recording\n' > "$file"

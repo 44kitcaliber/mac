@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fake pgrep for the orphan scan. With LERP_FAKE_PGREP_PIDS it prints those
+# PIDs; otherwise it reports no match, as a clean desktop would.
+if [ -n "${LERP_FAKE_PGREP_PIDS:-}" ]; then
+    for pid in $LERP_FAKE_PGREP_PIDS; do
+        printf '%s\n' "$pid"
+    done
+    exit 0
+fi
+exit 1

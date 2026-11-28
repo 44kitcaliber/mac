@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake notify-send: append title/body to the harness notification log.
+if [ -n "${LERP_FAKE_NOTIFY_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$LERP_FAKE_NOTIFY_LOG"
+fi
+exit 0
