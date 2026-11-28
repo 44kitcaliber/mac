@@ -1,0 +1,4 @@
+module QtQuick
+depends QtQml
+Timer 1.0 Timer.qml
+singleton TestClock 1.0 TestClock.qml
