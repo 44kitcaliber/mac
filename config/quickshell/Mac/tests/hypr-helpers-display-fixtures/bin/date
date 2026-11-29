@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fixed fake date for deterministic scale-fix log lines.
+set -u
+[ "$#" -ge 1 ] || exit 127
+case $1 in
+    '+%F %T') printf '%s\n' "${FAKE_DATE:?FAKE_DATE is required}" ;;
+    *) printf '%s\n' "${FAKE_DATE:?FAKE_DATE is required}" ;;
+esac

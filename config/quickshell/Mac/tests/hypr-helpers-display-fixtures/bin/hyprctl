@@ -1,0 +1,104 @@
+#!/bin/sh
+# Fake hyprctl for the B4 Hyprland action-helper harness.
+#
+# It never opens a socket and never calls a real hyprctl. Every call is logged
+# as one tab-separated line (one argv element per field) under
+# FAKE_HYPRCTL_LOG. Answers come from files below FAKE_DIR:
+#
+#   getoption/<option>.json|.rc|.stderr
+#   monitors-all.json|.rc|.stderr   (hyprctl monitors all -j)
+#   monitors.json|.rc|.stderr       (hyprctl monitors -j)
+#   <kind>.json.<n>                 (per-call JSON, n is 1-based)
+#   eval.rc|.stderr|.fail-count|.fail-at|.fail-match
+#   monitors-all.count/.fail-count/.fail-at
+#   monitors.count/.fail-count/.fail-at
+#
+# A missing answer file is an empty successful response. Unknown argv exits
+# 127 so a rewrite that changes the compositor contract is visible.
+set -u
+dir=${FAKE_DIR:?FAKE_DIR is required}
+log=${FAKE_HYPRCTL_LOG:?FAKE_HYPRCTL_LOG is required}
+
+{
+    sep=
+    for arg in "$@"; do
+        printf '%s%s' "$sep" "$arg"
+        sep='	'
+    done
+    printf '\n'
+} >> "$log"
+
+count_file() { # kind -> prints next call number and stores it
+    file="$dir/$1.count"
+    n=0
+    if [ -f "$file" ]; then n=$(cat "$file"); fi
+    n=$((n + 1))
+    printf '%s\n' "$n" > "$file"
+    printf '%s\n' "$n"
+}
+
+fail_at() { # kind current
+    file="$dir/$1.fail-at"
+    [ -f "$file" ] || return 1
+    at=$(cat "$file")
+    [ "$2" -eq "$at" ]
+}
+
+fail_first() { # kind
+    file="$dir/$1.fail-count"
+    [ -f "$file" ] || return 1
+    n=$(cat "$file")
+    [ "$n" -gt 0 ] || return 1
+    printf '%s\n' $((n - 1)) > "$file"
+    return 0
+}
+
+emit() { # kind
+    if [ -f "$dir/$1.stderr" ]; then cat "$dir/$1.stderr" >&2; fi
+    if [ -f "$dir/$1.rc" ]; then exit "$(cat "$dir/$1.rc")"; fi
+    exit 0
+}
+
+case "${1:-}" in
+    getoption)
+        [ "$#" -eq 3 ] && [ "$3" = "-j" ] || exit 127
+        base="$dir/getoption/$2"
+        if [ -f "$base.json" ]; then cat "$base.json"; fi
+        if [ -f "$base.stderr" ]; then cat "$base.stderr" >&2; fi
+        if [ -f "$base.rc" ]; then exit "$(cat "$base.rc")"; fi
+        exit 0
+        ;;
+    monitors)
+        if [ "$#" -eq 3 ] && [ "$2" = "all" ] && [ "$3" = "-j" ]; then
+            kind=monitors-all
+        elif [ "$#" -eq 2 ] && [ "$2" = "-j" ]; then
+            kind=monitors
+        else
+            exit 127
+        fi
+        call=$(count_file "$kind")
+        if fail_at "$kind" "$call" || fail_first "$kind"; then
+            if [ -f "$dir/$kind.stderr" ]; then cat "$dir/$kind.stderr" >&2; fi
+            exit 1
+        fi
+        json="$dir/$kind.json"
+        if [ -f "$dir/$kind.json.$call" ]; then json="$dir/$kind.json.$call"; fi
+        if [ -f "$json" ]; then cat "$json"; fi
+        emit "$kind"
+        ;;
+    eval)
+        [ "$#" -eq 2 ] || exit 127
+        call=$(count_file eval)
+        failed=0
+        if fail_at eval "$call" || fail_first eval; then failed=1; fi
+        if [ "$failed" -eq 0 ] && [ -f "$dir/eval.fail-match" ]; then
+            match=$(cat "$dir/eval.fail-match")
+            case "$2" in *"$match"*) failed=1 ;; esac
+        fi
+        if [ "$failed" -ne 0 ]; then exit 1; fi
+        emit eval
+        ;;
+    *)
+        exit 127
+        ;;
+esac
