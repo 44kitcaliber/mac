@@ -1,0 +1,109 @@
+#!/bin/sh
+# Fake native lerp-dev for the B4 shim harness.  It records argv, selected
+# environment, parent PID and optional stdin, then emits controlled streams.
+# No plugin verb, git, network or config write is ever performed.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/lerp-dev.count" ] && n=$(/bin/cat "$log/lerp-dev.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/lerp-dev.count"
+  printf '%s\n' "$#" >"$log/lerp-dev.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/lerp-dev.$n.arg$i"
+    i=$((i + 1))
+  done
+  printf '%s' "$0" >"$log/lerp-dev.$n.self"
+  printf '%s' "$PPID" >"$log/lerp-dev.$n.ppid"
+  for v in LERP_DIR LERP_DEV LERP_PLUGIN LERP_ROOT XDG_CONFIG_HOME HOME PATH; do
+    case "$v" in
+      LERP_DIR)
+        if [ "${LERP_DIR+x}" = x ]; then
+          printf '%s' "$LERP_DIR" >"$log/lerp-dev.$n.env.LERP_DIR"
+        else
+          : >"$log/lerp-dev.$n.env.LERP_DIR.unset"
+        fi
+        ;;
+      LERP_DEV)
+        if [ "${LERP_DEV+x}" = x ]; then
+          printf '%s' "$LERP_DEV" >"$log/lerp-dev.$n.env.LERP_DEV"
+        else
+          : >"$log/lerp-dev.$n.env.LERP_DEV.unset"
+        fi
+        ;;
+      LERP_PLUGIN)
+        if [ "${LERP_PLUGIN+x}" = x ]; then
+          printf '%s' "$LERP_PLUGIN" >"$log/lerp-dev.$n.env.LERP_PLUGIN"
+        else
+          : >"$log/lerp-dev.$n.env.LERP_PLUGIN.unset"
+        fi
+        ;;
+      LERP_ROOT)
+        if [ "${LERP_ROOT+x}" = x ]; then
+          printf '%s' "$LERP_ROOT" >"$log/lerp-dev.$n.env.LERP_ROOT"
+        else
+          : >"$log/lerp-dev.$n.env.LERP_ROOT.unset"
+        fi
+        ;;
+      XDG_CONFIG_HOME)
+        if [ "${XDG_CONFIG_HOME+x}" = x ]; then
+          printf '%s' "$XDG_CONFIG_HOME" >"$log/lerp-dev.$n.env.XDG_CONFIG_HOME"
+        else
+          : >"$log/lerp-dev.$n.env.XDG_CONFIG_HOME.unset"
+        fi
+        ;;
+      HOME)
+        if [ "${HOME+x}" = x ]; then
+          printf '%s' "$HOME" >"$log/lerp-dev.$n.env.HOME"
+        else
+          : >"$log/lerp-dev.$n.env.HOME.unset"
+        fi
+        ;;
+      PATH)
+        if [ "${PATH+x}" = x ]; then
+          printf '%s' "$PATH" >"$log/lerp-dev.$n.env.PATH"
+        else
+          : >"$log/lerp-dev.$n.env.PATH.unset"
+        fi
+        ;;
+    esac
+  done
+  [ -n "${LERP_FAKE_EVENTS:-}" ] && printf 'lerp-dev\n' >>"$LERP_FAKE_EVENTS"
+fi
+
+[ "${LERP_DEV_READ_STDIN:-0}" = 1 ] && /bin/cat >"${log:-/dev/null}/lerp-dev.stdin"
+
+if [ "${LERP_DEV_NATIVE:-0}" = 1 ]; then
+  case "${2:-}" in
+    "")
+      printf '%s\n' 'usage: lerp-plugin <command>' >&2
+      exit 2
+      ;;
+    reload)
+      printf '%s\n' 'lerp-plugin: unknown command: reload' >&2
+      exit 2
+      ;;
+    --help)
+      printf '%s\n' 'lerp-plugin: unknown command: --help' >&2
+      exit 2
+      ;;
+  esac
+fi
+
+if [ -n "${LERP_DEV_OUT_FILE:-}" ]; then
+  /bin/cat "$LERP_DEV_OUT_FILE"
+elif [ "${LERP_DEV_OUT+x}" = x ]; then
+  printf '%s' "$LERP_DEV_OUT"
+fi
+if [ -n "${LERP_DEV_ERR_FILE:-}" ]; then
+  /bin/cat "$LERP_DEV_ERR_FILE" >&2
+elif [ "${LERP_DEV_ERR+x}" = x ]; then
+  printf '%s' "$LERP_DEV_ERR" >&2
+fi
+
+if [ "${LERP_DEV_SIGNAL:-}" = TERM ]; then
+  kill -TERM $$
+fi
+exit "${LERP_DEV_STATUS:-0}"

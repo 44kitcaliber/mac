@@ -1,0 +1,79 @@
+#!/bin/sh
+# Fake Quickshell for the B4 shim harness.  Every invocation is logged as raw
+# per-argument files; QS_* variables select the answer.  It never touches a
+# real Quickshell, settings store or config file.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/qs.count" ] && n=$(/bin/cat "$log/qs.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/qs.count"
+  printf '%s\n' "$#" >"$log/qs.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/qs.$n.arg$i"
+    i=$((i + 1))
+  done
+  if [ -n "${LERP_FAKE_EVENTS:-}" ]; then
+    case " $* " in
+      *" ipc show "*) printf 'qs-show\n' >>"$LERP_FAKE_EVENTS" ;;
+      *" config set "*) printf 'qs-set\n' >>"$LERP_FAKE_EVENTS" ;;
+      *" config flush "*) printf 'qs-flush\n' >>"$LERP_FAKE_EVENTS" ;;
+      *) printf 'qs-other\n' >>"$LERP_FAKE_EVENTS" ;;
+    esac
+  fi
+fi
+
+[ "${1:-}" = "-c" ] && [ "${2:-}" = "Lerp" ] && shift 2
+[ "${1:-}" = "ipc" ] || exit "${QS_OTHER_STATUS:-1}"
+
+case "${2:-}" in
+  show)
+    if [ -n "${QS_SHOW_OUT_FILE:-}" ]; then
+      /bin/cat "$QS_SHOW_OUT_FILE"
+    elif [ -n "${QS_SHOW_OUT:-}" ]; then
+      printf '%s' "$QS_SHOW_OUT"
+    fi
+    if [ -n "${QS_SHOW_ERR:-}" ]; then
+      printf '%s' "$QS_SHOW_ERR" >&2
+    fi
+    exit "${QS_SHOW_STATUS:-0}"
+    ;;
+  call)
+    [ "${3:-}" = "config" ] || exit 1
+    case "${4:-}" in
+      set)
+        [ "${5:-}" = "bar" ] && [ "${6:-}" = "profile" ] || exit 1
+        if [ -n "${QS_SET_OUT_FILE:-}" ]; then
+          /bin/cat "$QS_SET_OUT_FILE"
+        elif [ "${QS_SET_OUT+x}" = x ]; then
+          printf '%s' "$QS_SET_OUT"
+        else
+          printf '%s' "true"
+        fi
+        if [ -n "${QS_SET_ERR:-}" ]; then
+          printf '%s' "$QS_SET_ERR" >&2
+        fi
+        exit "${QS_SET_STATUS:-0}"
+        ;;
+      flush)
+        if [ -n "${QS_FLUSH_OUT_FILE:-}" ]; then
+          /bin/cat "$QS_FLUSH_OUT_FILE"
+        elif [ -n "${QS_FLUSH_OUT:-}" ]; then
+          printf '%s' "$QS_FLUSH_OUT"
+        fi
+        if [ -n "${QS_FLUSH_ERR:-}" ]; then
+          printf '%s' "$QS_FLUSH_ERR" >&2
+        fi
+        exit "${QS_FLUSH_STATUS:-0}"
+        ;;
+      *)
+        exit 1
+        ;;
+    esac
+    ;;
+  *)
+    exit 1
+    ;;
+esac

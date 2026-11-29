@@ -1,0 +1,19 @@
+#!/bin/sh
+# Fake pkill.  The helpers under test use the kill builtin, not pkill; this
+# records any call and never signals anything.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/pkill.count" ] && n=$(/bin/cat "$log/pkill.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/pkill.count"
+  printf '%s\n' "$#" >"$log/pkill.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/pkill.$n.arg$i"
+    i=$((i + 1))
+  done
+  [ -n "${LERP_FAKE_EVENTS:-}" ] && printf 'pkill\n' >>"$LERP_FAKE_EVENTS"
+fi
+exit "${PKILL_STATUS:-1}"

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Fake id: -u reports a test UID so pgrep argv can be asserted.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/id.count" ] && n=$(/bin/cat "$log/id.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/id.count"
+  printf '%s\n' "$#" >"$log/id.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/id.$n.arg$i"
+    i=$((i + 1))
+  done
+fi
+[ "${FAKE_ID_STATUS:-0}" -eq 0 ] || exit "${FAKE_ID_STATUS:-0}"
+printf '%s\n' "${FAKE_UID:-4242}"

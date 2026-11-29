@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake lerp-start: the only observable relaunch marker.  Its stdio is
+# /dev/null by contract, so it records through an explicit log path.
+if [ -n "${FAKE_START_LOG:-}" ]; then
+  printf 'lerp-start\n' >>"$FAKE_START_LOG"
+  printf '%s\n' "$#" >>"$FAKE_START_LOG"
+  for a in "$@"; do
+    printf 'arg:%s\n' "$a" >>"$FAKE_START_LOG"
+  done
+fi
+exit "${FAKE_START_STATUS:-0}"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Fake setsid: records argv and the three stdio targets, then optionally runs
+# the launch command.  It can never start a real lerp-start: callers point
+# XDG_BIN_HOME/HOME at the test tree.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/setsid.count" ] && n=$(/bin/cat "$log/setsid.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/setsid.count"
+  printf '%s\n' "$#" >"$log/setsid.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/setsid.$n.arg$i"
+    i=$((i + 1))
+  done
+  # Address the fake shell's own fd, not the readlink process's fd (a command
+  # substitution/redirect would otherwise point at the recording file).
+  for fd in 0 1 2; do
+    /usr/bin/readlink "/proc/$$/fd/$fd" >"$log/setsid.$n.fd$fd" 2>/dev/null || true
+  done
+  [ -n "${LERP_FAKE_EVENTS:-}" ] && printf 'setsid\n' >>"$LERP_FAKE_EVENTS"
+fi
+[ -n "${FAKE_SETSID_SLEEP:-}" ] && /bin/sleep "$FAKE_SETSID_SLEEP"
+[ "${FAKE_SETSID_STATUS:-0}" -eq 0 ] || exit "${FAKE_SETSID_STATUS:-0}"
+[ "${FAKE_SETSID_EXEC:-0}" = 1 ] && exec "$@"
+exit 0

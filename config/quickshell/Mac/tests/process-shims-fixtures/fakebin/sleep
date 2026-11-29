@@ -1,0 +1,20 @@
+#!/bin/sh
+# Fake sleep: records the requested delay.  Set FAKE_SLEEP_REAL=1 to actually
+# sleep (used only by the timing check).
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/sleep.count" ] && n=$(/bin/cat "$log/sleep.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/sleep.count"
+  printf '%s\n' "$#" >"$log/sleep.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/sleep.$n.arg$i"
+    i=$((i + 1))
+  done
+  [ -n "${LERP_FAKE_EVENTS:-}" ] && printf 'sleep\n' >>"$LERP_FAKE_EVENTS"
+fi
+[ "${FAKE_SLEEP_REAL:-0}" = 1 ] && exec /bin/sleep "$@"
+exit "${FAKE_SLEEP_STATUS:-0}"

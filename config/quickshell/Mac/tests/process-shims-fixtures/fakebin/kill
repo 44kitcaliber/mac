@@ -1,0 +1,19 @@
+#!/bin/sh
+# Fake kill used only by the bash "disable the kill builtin" signal tests.
+# It records argv and signals nothing.
+log=${LERP_FAKE_LOG:-}
+if [ -n "$log" ]; then
+  /bin/mkdir -p "$log"
+  n=0
+  [ -f "$log/kill.count" ] && n=$(/bin/cat "$log/kill.count")
+  n=$((n + 1))
+  printf '%s\n' "$n" >"$log/kill.count"
+  printf '%s\n' "$#" >"$log/kill.$n.argc"
+  i=0
+  for a in "$@"; do
+    printf '%s' "$a" >"$log/kill.$n.arg$i"
+    i=$((i + 1))
+  done
+  [ -n "${LERP_FAKE_EVENTS:-}" ] && printf 'kill\n' >>"$LERP_FAKE_EVENTS"
+fi
+exit "${FAKE_KILL_STATUS:-0}"
