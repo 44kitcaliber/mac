@@ -192,7 +192,7 @@ Item {
             dark: root.dark
             cornerR: height / 2
             liquid: root.glassLiquid
-            rim: root.glassRim * 0.25
+            rim: root.glassRim * 0.70
             grain: root.glassGrain
             tint: root.glassTint
             borderTint: root.borderTint

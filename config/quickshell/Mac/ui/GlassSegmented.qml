@@ -31,7 +31,9 @@ Item {
 
     readonly property real inset: 3
     readonly property int _segCount: model && model.length !== undefined ? model.length : 0
-    readonly property int _activeIndex: _pending ? _pendingIndex : Math.max(0, Math.min(_segCount - 1, current))
+    readonly property int _activeIndex: _pending
+        ? _pendingIndex
+        : (current >= 0 && current < _segCount ? current : -1)
 
     implicitHeight: 28
     implicitWidth: segRow.width + 2 * inset
@@ -242,7 +244,7 @@ Item {
     Item {
         id: pillWrap
         z: 1
-        visible: root._segCount > 0 && width > 0
+        visible: root._segCount > 0 && root._activeIndex >= 0 && width > 0
         x: Math.min(root._pillLeft, root._pillRight)
         y: root.inset
         width: Math.max(height, Math.abs(root._pillRight - root._pillLeft))
@@ -385,7 +387,7 @@ Item {
         blurPx: 0
         strengthMul: root.lensStrength
         liquid: root.glassLiquid
-        rim: root.glassRim * 0.25
+        rim: root.glassRim * 0.70
         grain: root.glassGrain
         tint: root.glassTint
         borderTint: root.borderTint

@@ -234,8 +234,8 @@ Item {
     }
 
     readonly property real _speedAbs: Math.min(1, Math.abs(_velSpring))
-    readonly property real _knobW: (16 * knobSize + 2 * _hoverT + 10 * pressGrow * _pressT) * (1 + 0.14 * _speedAbs)
-    readonly property real _knobH: (12 * knobSize + 1.5 * _hoverT + 8 * pressGrow * _pressT) * (1 - 0.08 * _speedAbs)
+    readonly property real _knobW: (16 * knobSize + 2 * _hoverT + 12 * pressGrow * _pressT) * (1 + 0.14 * _speedAbs)
+    readonly property real _knobH: (12 * knobSize + 1.5 * _hoverT + 7 * pressGrow * _pressT) * (1 - 0.08 * _speedAbs)
 
     Item {
         id: knobWrap
@@ -247,7 +247,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: Math.min(width, height) * 0.42
+            radius: height / 2
             color: root.knobColor
             border.width: 0.75
             border.color: Qt.rgba(0, 0, 0, root.dark ? 0.25 : 0.14)
@@ -266,9 +266,9 @@ Item {
             glass: root.glass
             shaderUrl: root.shaderUrl
             dark: root.dark
-            cornerR: Math.min(width, height) * 0.42
+            cornerR: height / 2
             liquid: root.glassLiquid
-            rim: root.glassRim * 0.25
+            rim: root.glassRim * 0.70
             grain: root.glassGrain
             tint: root.glassTint
             borderTint: root.borderTint

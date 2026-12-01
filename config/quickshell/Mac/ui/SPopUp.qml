@@ -33,6 +33,7 @@ Item {
     function openMenu() {
         if (!root.model || root.model.length === 0)
             return;
+        menu.updateMaxWidth();
         menu.highlightedIndex = (root.current >= 0 && root.current < root.model.length) ? root.current : 0;
         menu.x = root.button ? 0 : Math.round(root.width - menu.width);
         menu.y = root.height + 4;
@@ -140,9 +141,20 @@ Item {
         padding: 0
 
         property int highlightedIndex: 0
+        property real maxItemWidth: 0
         readonly property int itemHeight: 26
 
-        width: Math.max(root.button ? root.width : 120, Math.min(280, listCol.implicitWidth + 8))
+        function updateMaxWidth() {
+            var widest = 0;
+            for (var i = 0; i < rep.count; i++) {
+                var it = rep.itemAt(i);
+                if (it && it.naturalWidth > widest)
+                    widest = it.naturalWidth;
+            }
+            maxItemWidth = Math.ceil(widest);
+        }
+
+        width: Math.max(root.button ? root.width : 120, Math.min(340, menu.maxItemWidth + 8))
         height: Math.min(280, listCol.implicitHeight + 8)
         transformOrigin: Item.Top
 
@@ -190,7 +202,10 @@ Item {
                 spacing: 2
 
                 Repeater {
+                    id: rep
                     model: root.model
+                    onItemAdded: menu.updateMaxWidth()
+                    onItemRemoved: menu.updateMaxWidth()
 
                     delegate: Rectangle {
                         id: row
@@ -199,10 +214,12 @@ Item {
 
                         readonly property bool isCurrent: row.index === root.current
                         readonly property bool isHighlighted: row.index === menu.highlightedIndex
+                        readonly property real naturalWidth: itemLabel.implicitWidth + 36
+                        onNaturalWidthChanged: menu.updateMaxWidth()
 
                         width: listCol.width
                         height: menu.itemHeight
-                        implicitWidth: itemLabel.implicitWidth + 36
+                        implicitWidth: row.naturalWidth
                         radius: Theme.control.buttonRadius
                         color: row.isHighlighted ? Theme.accent : "transparent"
 

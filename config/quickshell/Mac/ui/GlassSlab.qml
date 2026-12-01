@@ -16,6 +16,7 @@ Item {
     property url shaderUrl: ""
     property bool dark: true
     property real cornerR: height / 2
+    property real bezelRatio: 0.48
     property real depth: Theme.glassDepth
     property real dispersion: Theme.glassDispersion
     property real thickness: 16
@@ -83,10 +84,16 @@ Item {
                 readonly property size itemSize: Qt.size(width, height)
                 readonly property size glassSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
                 readonly property size srcSize: root.own ? Qt.size(ownBackdrop.width, ownBackdrop.height) : root.srcSize
-                readonly property point srcOffset: root.own ? Qt.point(40, 40) : root.origin
+                // ShaderEffect starts at (-pad, -pad), so subtract pad to align px + srcOffset with root's origin.
+                readonly property point srcOffset: root.own
+                    ? Qt.point(40 - pad, 40 - pad)
+                    : Qt.point(root.origin.x - pad, root.origin.y - pad)
                 readonly property real radius: Math.min(root.cornerR, Math.min(root.width, root.height) * 0.5)
-                readonly property real bezel: Math.min(Math.max(1, root.depth), Math.min(root.width, root.height) * 0.48)
-                readonly property real thickness: root.flat ? 0 : root.thickness * root.liquid * root.strengthMul * 1.6
+                readonly property real bezel: Math.min(Math.max(1, root.depth), Math.min(root.width, root.height) * root.bezelRatio)
+                // Keep refraction depth bounded by the slab's minor axis so small controls never fold across their centre.
+                readonly property real thickness: root.flat ? 0
+                    : Math.min(root.thickness * root.liquid * root.strengthMul * 1.6,
+                               Math.min(root.width, root.height) * 0.36)
                 readonly property real dispersion: root.flat ? 0 : Math.max(0, Math.min(0.5, root.dispersion)) * root.strengthMul
                 readonly property real magnify: root.flat ? 0 : 0.05 * root.liquid * root.strengthMul * 1.6
                 readonly property real rim: root.rim
