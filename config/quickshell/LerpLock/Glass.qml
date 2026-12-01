@@ -11,6 +11,7 @@ Item {
     property real strength: 1.0
     property real tint: 0.32
     property real rim: 0.5
+    property real splay: 0.55
     property real shadowAmt: 0.5
     property bool dark: true
     readonly property real pad: 10
@@ -58,9 +59,9 @@ Item {
         property vector2d srcOffset: Qt.vector2d(gg.fp.x / gg.fs.x - gg.pad, gg.fp.y / gg.fs.y - gg.pad)
         property real pad: gg.pad
         property real radius: gg.cornerR
-        property real bezel: Math.min(gg.height * 0.36, 26)
+        property real bezel: Math.min(Math.min(gg.width, gg.height) * 0.42, 36)
         property real thickness: gg.thickness * gg.strength * 1.6
-        property real dispersion: 0.06 * gg.strength * 1.3
+        property real dispersion: 0.09 * gg.strength
         property real magnify: 0.05 * gg.strength * 1.6
         property real rim: gg.rim
         property real grain: 0.006
@@ -69,5 +70,6 @@ Item {
         property real saturation: 1.25
         property real dark: gg.dark ? 1 : 0
         property real shadowAmt: gg.shadowAmt
+        property real splay: gg.splay
     }
 }

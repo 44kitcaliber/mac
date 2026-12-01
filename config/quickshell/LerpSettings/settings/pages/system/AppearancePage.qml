@@ -48,9 +48,9 @@ PageBase {
     function blendParams(k) {
         return {
             opacity: Math.round((0.08 + k * 0.70) * 100) / 100,
-            blur: Math.round(1 + k * 5 + k * k * 14),
-            liquid: Math.round((1.85 - k * 1.35) * 100) / 100,
-            rim: Math.round((0.85 - k * 0.65) * 100) / 100
+            blur: Math.round(k * 6 + k * k * 14),
+            liquid: Math.round((1.50 - k * 1.00) * 100) / 100,
+            rim: Math.round((0.80 - k * 0.60) * 100) / 100
         };
     }
     function glassNum(key, fallback) {
@@ -517,7 +517,7 @@ PageBase {
                 }
             }
             Field {
-                title: I18n.tr("Blur amount")
+                title: I18n.tr("Frost")
                 subtitle: I18n.tr("How far the backdrop is blurred.")
                 opacity: page.blurOn ? 1 : 0.45
                 Slider {
@@ -550,8 +550,8 @@ PageBase {
                 Slider {
                     width: 200
                     enabled: page.blurOn
-                    from: 0.5; to: 1.6; stepSize: 0.05
-                    leftLabel: I18n.tr("Subtle"); rightLabel: I18n.tr("Strong")
+                    from: 0; to: 1.6; stepSize: 0.05
+                    leftLabel: I18n.tr("Flat"); rightLabel: I18n.tr("Strong")
                     value: page.glassNum("liquid", 1.0)
                     onMoved: v => page.setGlass("liquid", Math.round(v * 100) / 100)
                 }

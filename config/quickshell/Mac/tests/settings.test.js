@@ -505,8 +505,8 @@ if (!/I18n\.tr\("Blur"\)/.test(appearanceGlass) || !/setGlass\("blurEnabled"/.te
 if (!/I18n\.tr\("Liquid Glass"\)/.test(appearanceGlass) || !/I18n\.tr\("Frost"\)/.test(appearanceGlass)) {
   fail('Appearance has no blur-type dropdown');
 }
-if (!/I18n\.tr\("Blur amount"\)/.test(appearanceGlass) || !/setGlass\("blur", Math\.round/.test(appearanceGlass)) {
-  fail('Appearance has no blur-amount slider');
+if (!/title:\s*I18n\.tr\("Frost"\)/.test(appearanceGlass) || !/setGlass\("blur", Math\.round/.test(appearanceGlass)) {
+  fail('Appearance has no Frost slider');
 }
 // Tint, Refraction and Edge highlight came back (2026-11-22) once native
 // Liquid made them compositor parameters; Refraction and Edge highlight

@@ -34,11 +34,14 @@ QtObject {
     property bool glassEnabled: false
     property string glassStyle: "liquid"      // "liquid" | "frost"
     property bool glassBlur: true
-    property real glassBlurPx: 12
+    property real glassBlurPx: 7
     property real glassBlurAmount: 0.11       // normalised 0..1 for MultiEffect kernels
     property url glassShaderUrl: ""
     property real glassLiquid: 1.0
+    property real glassDepth: 36
+    property real glassDispersion: 0.09
     property real glassRim: 0.45
+    property real glassSplay: 0.55
     property real glassGrain: 0.03
     property real glassTint: 0.42
     property bool glassCompositorRim: false

@@ -26,8 +26,8 @@ Item {
     readonly property real pxScale: Math.max(3, Math.ceil(lgp.dpr * 2))
     readonly property size texSize: Qt.size(Math.ceil(lgp.width * lgp.pxScale), Math.ceil(lgp.height * lgp.pxScale))
     readonly property bool useShader: lgp.blurOn && Theme.glassShaderUrl.toString() !== ""
-    readonly property real previewBlurAmt: lgp.blurOn ? Math.max(0, Math.min(1, (lgp.blurValue - 1) / 22)) : 0
-    readonly property real previewBlurPx: lgp.blurOn ? Math.max(0.4, (lgp.blurValue - 1) * 0.42) : 0
+    readonly property real previewBlurPx: lgp.blurOn ? Math.min(100, Math.max(0, 1.4 * lgp.blurValue)) : 0
+    readonly property real previewBlurAmt: lgp.blurOn ? Math.min(1, lgp.previewBlurPx / 64) : 0
     readonly property color fallbackFill: {
         var base = lgp.tintColor;
         var a = lgp.blurOn ? (0.16 + lgp.tintValue * 0.64) : 0.80;
@@ -48,8 +48,8 @@ Item {
             glass: lgp.useShader
             flat: lgp.flatMode
             blurOn: lgp.blurOn
-            flatBlurPx: lgp.previewBlurPx
-            blurPx: lgp.previewBlurPx
+            flatBlurPx: 0
+            blurPx: 0
             shaderUrl: Theme.glassShaderUrl
             dark: Theme.dark
             baseColor: lgp.fallbackFill
@@ -62,7 +62,6 @@ Item {
             tint: lgp.tintValue
             tintMul: 1.55
             shadowAmt: 0.42
-            flatInner: 0
         }
         CornerBorder {
             anchors.fill: parent
@@ -139,9 +138,9 @@ Item {
         width: lgp.width
         height: lgp.height
         source: rawPhotoTex
-        blurEnabled: true
+        blurEnabled: lgp.previewBlurAmt > 0.001
         blur: lgp.previewBlurAmt
-        blurMax: 32
+        blurMax: 64
         autoPaddingEnabled: false
         visible: false
     }

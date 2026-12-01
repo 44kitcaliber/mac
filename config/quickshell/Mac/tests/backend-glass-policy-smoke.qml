@@ -6,7 +6,7 @@
 //   LerpTestServices                   writable Settings, Paths
 //   LerpGlassPolicy                    copied real GlassPolicy.qml singleton
 //
-// Assertions are on live values, derived numbers, the exact 13-key native
+// Assertions are on live values, derived numbers, the exact 11-key native
 // table and the decoration:blur Lua expression. No compositor, socket, shell,
 // Settings store or Wayland session is used.
 import QtQuick
@@ -134,12 +134,12 @@ Item {
     }
 
     function assertMaterialKeys(values, label) {
-        var expected = ["enabled", "strength", "rim", "bezel_width", "thickness",
-                        "dispersion", "blur", "tint", "tint_color", "shape_color",
+        var expected = ["enabled", "strength", "rim", "thickness",
+                        "blur", "tint", "tint_color", "shape_color",
                         "saturation", "grain", "dark"];
         var keys = [];
         for (var k in values) keys.push(k);
-        eq(keys.length, 13, label + " must send exactly 13 keys");
+        eq(keys.length, expected.length, label + " must send exactly " + expected.length + " keys");
         for (var i = 0; i < expected.length; i++)
             check(Object.prototype.hasOwnProperty.call(values, expected[i]),
                   label + " is missing key " + expected[i]);
@@ -180,7 +180,7 @@ Item {
         close(gp.rim, 0.45, "default rim");
         close(gp.grain, 0.015, "default grain");
         close(gp.blur, 5, "default blur");
-        close(gp.glassBlurPx, 4, "default glassBlurPx");
+        close(gp.glassBlurPx, 7, "default glassBlurPx");
         close(gp.glassBlurAmount, 0.109375, "default glassBlurAmount");
         eq(gp.enabled, false, "enabled must require a ready shader");
         eq(gp.liveWindows, true, "liveWindows must default on");
@@ -191,14 +191,12 @@ Item {
         close(gp.hyprBlurAmount, 5, "unsupported hyprBlurAmount must follow blur");
         eq(gp.hyprBlurPasses, 2, "default hyprBlurPasses");
         eq(gp.hyprBlurSize, 2, "default hyprBlurSize");
-        eq(gp.nativeBezelWidth, 26, "nativeBezelWidth");
         close(gp.nativeThickness, 38.4, "default nativeThickness");
-        close(gp.nativeDispersion, 0.078, "nativeDispersion");
         close(gp.nativeSaturation, 1.0, "unsupported liquid uses frost nativeSaturation");
         close(gp.nativeTint, 0.42, "nativeTint");
         eq(gp.tintColor, "auto", "default tintColor");
         eq(gp.nativeTintColor, "rgba(f7f7f9ff)", "default light auto tint");
-        close(gp.nativeBlurPx, 8, "unsupported liquid uses the frost blur formula");
+        close(gp.nativeBlurPx, 7, "nativeBlurPx matches glassBlurPx");
         close(gp.nativeGrain, 0.003, "nativeGrain");
         eq(gp.nativeDark, false, "default nativeDark");
         eq(gp.defaults, Settings.defaults, "defaults must come from Settings.defaultGlass()");
@@ -286,10 +284,10 @@ Item {
         close(gp.liquid, 0, "explicit liquid 0 lost");
         close(gp.blur, 0, "explicit blur 0 lost");
         close(gp.windowBlur, 0, "explicit windowBlur 0 lost");
-        close(gp.glassBlurPx, 4, "glassBlurPx must stay at least 4");
+        close(gp.glassBlurPx, 0, "blur 0 must yield glassBlurPx 0");
         close(gp.glassBlurAmount, 0, "blur 0 must yield amount 0");
         close(gp.nativeThickness, 0, "liquid 0 must yield thickness 0");
-        close(gp.nativeBlurPx, 2, "unsupported frost blur 0 must floor at 2");
+        close(gp.nativeBlurPx, 0, "blur 0 must yield nativeBlurPx 0");
 
         Settings.apply({ enabled: true, opacity: null, rim: null, grain: null,
                          liquid: null, blur: null, windowBlur: null }, barWith({}));
@@ -389,12 +387,12 @@ Item {
         var gp = GlassPolicy;
         setSupported(false);
         var cases = [
-            [0, 4, 0],
-            [5, 4, 0.109375],
-            [19.9, 10.945, 0.4353125],
-            [20, 11, 0.4375],
-            [40, 22, 0.875],
-            [80, 44, 1]
+            [0, 0, 0],
+            [5, 7, 0.109375],
+            [19.9, 27.86, 0.4353125],
+            [20, 28, 0.4375],
+            [40, 56, 0.875],
+            [80, 100, 1]
         ];
         for (var i = 0; i < cases.length; i++) {
             Settings.apply({ enabled: true, style: "liquid", blur: cases[i][0] }, barWith({}));
@@ -402,7 +400,7 @@ Item {
             close(gp.glassBlurAmount, cases[i][2], "glassBlurAmount at blur " + cases[i][0]);
         }
         Settings.apply({ enabled: false, blur: 80 }, barWith({}));
-        close(gp.glassBlurPx, 44, "glassBlurPx must not be gated by blurOn");
+        close(gp.glassBlurPx, 100, "glassBlurPx must not be gated by blurOn");
         close(gp.glassBlurAmount, 0, "glassBlurAmount must be 0 when blur is off");
         Settings.apply({ enabled: true, style: "liquid", blur: 100 }, barWith({}));
         close(gp.glassBlurAmount, 1, "glassBlurAmount must clamp at 1");
@@ -490,8 +488,6 @@ Item {
         close(gp.nativeThickness, 64, "nativeThickness must cap at 64 at liquid 2.5");
         Settings.setGlass("liquid", 3);
         close(gp.nativeThickness, 64, "nativeThickness must cap at 64");
-        eq(gp.nativeBezelWidth, 26, "nativeBezelWidth");
-        close(gp.nativeDispersion, 0.078, "nativeDispersion");
         close(gp.nativeSaturation, 1.25, "nativeSaturation");
         close(gp.nativeTint, gp.opacity, "nativeTint must equal opacity");
         close(gp.nativeGrain, gp.grain * 0.2, "nativeGrain must be 0.2 * grain");
@@ -501,7 +497,7 @@ Item {
         close(gp.nativeGrain, 0, "nativeGrain must preserve grain 0");
 
         Settings.apply(glassWith({ style: "liquid", blur: 0 }), barWith({}));
-        close(gp.nativeBlurPx, 4, "native liquid blur 0 must floor at 4");
+        close(gp.nativeBlurPx, 0, "native liquid blur 0 must stay 0");
         Settings.setGlass("blur", 5);
         close(gp.nativeBlurPx, 7, "native liquid blur 5");
         Settings.setGlass("blur", 80);
@@ -509,15 +505,15 @@ Item {
 
         Settings.apply(glassWith({ style: "frost", blur: 0, liquid: 2 }), barWith({}));
         close(gp.nativeThickness, 0, "frost thickness must be 0");
-        close(gp.nativeBlurPx, 2, "native frost blur 0 must floor at 2");
+        close(gp.nativeBlurPx, 0, "native frost blur 0 must stay 0");
         Settings.setGlass("blur", 5);
-        close(gp.nativeBlurPx, 8, "native frost blur 5");
+        close(gp.nativeBlurPx, 7, "native frost blur 5");
         Settings.setGlass("blur", 80);
         close(gp.nativeBlurPx, 100, "native frost blur 80 must cap at 100");
 
         setSupported(false);
         Settings.apply(glassWith({ style: "liquid", blur: 5 }), barWith({}));
-        close(gp.nativeBlurPx, 8, "unsupported liquid must use the frost blur formula");
+        close(gp.nativeBlurPx, 7, "unsupported liquid shares the same blur scale");
     }
 
     function tintColours() {
@@ -577,9 +573,7 @@ Item {
         eq(v.enabled, "true", "native liquid enabled");
         eq(v.strength, "1", "native liquid strength");
         close(number(v.rim), 0.45, "native liquid rim");
-        close(number(v.bezel_width), 26, "native liquid bezel_width");
         close(number(v.thickness), 38.4, "native liquid thickness");
-        close(number(v.dispersion), 0.078, "native liquid dispersion");
         close(number(v.blur), 7, "native liquid blur");
         close(number(v.tint), 0.42, "native liquid tint");
         eq(unquote(v.tint_color), "rgba(f7f7f9ff)", "native liquid tint_color");
@@ -614,7 +608,7 @@ Item {
         eq(v.enabled, "true", "frost material must be enabled when blur is on");
         eq(v.strength, "0", "frost material strength");
         close(number(v.thickness), 0, "frost material thickness");
-        close(number(v.blur), 8, "frost material blur");
+        close(number(v.blur), 7, "frost material blur");
         close(number(v.tint), 0.42, "frost material tint");
 
         Settings.apply({ enabled: false }, barWith({}));

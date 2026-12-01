@@ -13,6 +13,7 @@ ShellRoot {
     readonly property bool storeGuarded: Quickshell.env("LERP_SETTINGS_READ_ONLY") === "1"
     readonly property url glassShaderUrl: Qt.resolvedUrl("liquidglass.frag.qsb")
     readonly property real glassBlur: SettingsFacade.glass.blur === undefined ? 5 : SettingsFacade.glass.blur
+    readonly property real glassBlurPx: Math.min(100, Math.max(0, 1.4 * glassBlur))
 
     function applyLanguage() {
         var lang = SettingsFacade.bar ? SettingsFacade.bar.language : "auto";
@@ -37,8 +38,8 @@ ShellRoot {
     Binding { target: Theme; property: "glassEnabled"; value: SettingsFacade.glassMode() !== "none"; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassStyle"; value: SettingsFacade.glassMode(); restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassBlur"; value: SettingsFacade.glassBlurOn(); restoreMode: Binding.RestoreNone }
-    Binding { target: Theme; property: "glassBlurPx"; value: Math.max(4, root.glassBlur * 0.55); restoreMode: Binding.RestoreNone }
-    Binding { target: Theme; property: "glassBlurAmount"; value: SettingsFacade.glassBlurOn() ? Math.min(1, root.glassBlur * 1.4 / 64) : 0; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassBlurPx"; value: root.glassBlurPx; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "glassBlurAmount"; value: SettingsFacade.glassBlurOn() ? Math.min(1, root.glassBlurPx / 64) : 0; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassShaderUrl"; value: root.glassShaderUrl; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassLiquid"; value: SettingsFacade.glass.liquid !== undefined ? SettingsFacade.glass.liquid : 1.0; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassRim"; value: SettingsFacade.glass.rim !== undefined ? SettingsFacade.glass.rim : 0.45; restoreMode: Binding.RestoreNone }

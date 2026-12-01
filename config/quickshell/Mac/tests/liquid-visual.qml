@@ -68,8 +68,8 @@ Item {
         property real shadowAmt: 0
         property real rimTint: 0
         property real ringW: 0
-        property real flatInner: 0
         property real flatMode: 0
+        property real splay: 0.4
     }
 
     Timer {
