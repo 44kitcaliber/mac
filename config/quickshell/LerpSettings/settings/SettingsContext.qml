@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import LerpCore
+import LerpCore.Paths
 import "PageHelpers.js" as Helpers
 
 // Page host passed to every Settings page: forwards live bar/dock state,

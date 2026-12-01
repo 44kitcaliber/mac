@@ -46,62 +46,70 @@ Item {
         }
     }
 
-    Item {
-        id: part
-        visible: fb.active
+    property bool _mounted: false
+    onActiveChanged: if (active) _mounted = true
+
+    // Mount once on first scroll; keep mounted and pause live capture at y=0 to avoid shader churn.
+    Loader {
         width: fb.width
         height: Math.min(fb.height, fb.stripH)
+        active: fb._mounted
+        visible: fb.active
+        sourceComponent: Component {
+            Item {
+                id: part
 
-        SmoothBand { baseColor: fb.backdropColor }
+                SmoothBand { baseColor: fb.backdropColor }
 
-        ShaderEffectSource {
-            id: src
-            sourceItem: fb.target
-            sourceRect: Qt.rect(0, 0, part.width, part.height)
-            width: part.width; height: part.height
-            hideSource: false
-            live: true
-            visible: false
-            textureSize: Qt.size(Math.max(1, Math.ceil(part.width * fb.pxScale)),
-                                 Math.max(1, Math.ceil(part.height * fb.pxScale)))
-        }
-        Item {
-            id: blurMask
-            visible: false
-            layer.enabled: true
-            width: part.width; height: part.height
-            SmoothBand { baseColor: "black" }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: src
-            autoPaddingEnabled: false
-            blurEnabled: true
-            blurMax: fb.blurMax
-            blur: Math.min(1, fb.radius * fb.radiusScale / fb.blurMax)
-            maskEnabled: true
-            maskSource: blurMask
-        }
+                ShaderEffectSource {
+                    id: src
+                    sourceItem: fb.active ? fb.target : null
+                    sourceRect: Qt.rect(0, 0, part.width, part.height)
+                    width: part.width; height: part.height
+                    hideSource: false
+                    live: fb.active
+                    visible: false
+                    textureSize: Qt.size(Math.max(1, Math.ceil(part.width * fb.pxScale)),
+                                         Math.max(1, Math.ceil(part.height * fb.pxScale)))
+                }
+                Item {
+                    id: blurMask
+                    visible: false
+                    layer.enabled: true
+                    width: part.width; height: part.height
+                    SmoothBand { baseColor: "black" }
+                }
+                MultiEffect {
+                    anchors.fill: parent
+                    source: src
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blurMax: fb.blurMax
+                    blur: Math.min(1, fb.radius * fb.radiusScale / fb.blurMax)
+                    maskEnabled: true
+                    maskSource: blurMask
+                }
 
-        Rectangle {
-            id: scrimRect
-            anchors.fill: parent
-            readonly property real scrim: (Theme.dark ? 0.34 : 0.46) * fb.topAmount
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: fb.tint(scrimRect.scrim) }
-                GradientStop { position: fb.sp0; color: fb.tint(scrimRect.scrim) }
-                GradientStop { position: fb.sp1; color: fb.tint(0) }
-                GradientStop { position: 1.0; color: fb.tint(0) }
+                Rectangle {
+                    id: scrimRect
+                    anchors.fill: parent
+                    readonly property real scrim: (Theme.dark ? 0.34 : 0.46) * fb.topAmount
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: fb.tint(scrimRect.scrim) }
+                        GradientStop { position: fb.sp0; color: fb.tint(scrimRect.scrim) }
+                        GradientStop { position: fb.sp1; color: fb.tint(0) }
+                        GradientStop { position: 1.0; color: fb.tint(0) }
+                    }
+                }
+
+                // Block clicks on scrolled-under controls while allowing wheel scrolling through.
+                MouseArea {
+                    width: parent.width
+                    height: fb.topHold
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onWheel: wheel => { wheel.accepted = false; }
+                }
             }
-        }
-
-        // Block clicks on scrolled-under controls while allowing wheel scrolling through.
-        MouseArea {
-            width: parent.width
-            height: fb.topHold
-            visible: fb.active
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onWheel: wheel => { wheel.accepted = false; }
         }
     }
 }

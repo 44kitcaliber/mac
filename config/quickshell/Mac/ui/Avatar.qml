@@ -55,41 +55,50 @@ Rectangle {
         }
     }
 
-    ShaderEffectSource {
-        id: imgSource
-        sourceItem: img
-        live: true
-        visible: false
-        textureSize: img.sourceSize
-    }
-
-    Rectangle {
-        id: circleMask
-        width: root.size
-        height: root.size
-        radius: width / 2
-        color: Theme.colors.text
-        visible: false
-    }
-
-    ShaderEffectSource {
-        id: circleMaskSource
+    Loader {
         anchors.fill: parent
-        sourceItem: circleMask
-        hideSource: true
-        live: true
-        visible: false
-        textureSize: img.sourceSize
-    }
+        active: root.hasImage
+        sourceComponent: Component {
+            Item {
+                anchors.fill: parent
 
-    MultiEffect {
-        anchors.fill: parent
-        visible: root.hasImage
-        source: imgSource
-        maskEnabled: true
-        maskSource: circleMaskSource
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 1.0
+                ShaderEffectSource {
+                    id: imgSource
+                    sourceItem: img
+                    live: true
+                    visible: false
+                    textureSize: img.sourceSize
+                }
+
+                Rectangle {
+                    id: circleMask
+                    width: root.size
+                    height: root.size
+                    radius: width / 2
+                    color: Theme.colors.text
+                    visible: false
+                }
+
+                ShaderEffectSource {
+                    id: circleMaskSource
+                    anchors.fill: parent
+                    sourceItem: circleMask
+                    hideSource: true
+                    live: true
+                    visible: false
+                    textureSize: img.sourceSize
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: imgSource
+                    maskEnabled: true
+                    maskSource: circleMaskSource
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                }
+            }
+        }
     }
 
     // Reject fully transparent images before hiding fallback text.

@@ -293,20 +293,20 @@ Window {
     }
     Timer {
         id: floatTimer
-        interval: 60
+        interval: 40
         repeat: true
-        running: prefsWindow.visible && prefsWindow.floatTries < 12
+        running: prefsWindow.visible && prefsWindow.floatTries < 6
         onTriggered: {
             // Compositor maps the window slightly after visible=true; retry briefly until applied.
             var sel = 'window = "title:^(' + prefsWindow.title + ')$"';
             Hyprland.dispatch('hl.dsp.window.float({ action = "enable", ' + sel + ' })');
             Hyprland.dispatch('hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", ' + sel + ' })');
             Hyprland.dispatch('hl.dsp.window.set_prop({ prop = "rounding", value = "' + Math.round(frame.radius * prefsWindow.uiScale) + '", ' + sel + ' })');
-            if (prefsWindow.floatTries >= 2) {
+            if (prefsWindow.floatTries >= 1) {
                 Hyprland.dispatch('hl.dsp.window.resize({ x = ' + prefsWindow.targetWidth + ', y = ' + prefsWindow.targetHeight + ', "exact", ' + sel + ' })');
                 Hyprland.dispatch('hl.dsp.window.center({ ' + sel + ' })');
             }
-            if (++prefsWindow.floatTries >= 12) stop();
+            if (++prefsWindow.floatTries >= 6) stop();
         }
     }
 

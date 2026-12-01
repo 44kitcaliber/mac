@@ -11,6 +11,9 @@ QtObject {
     property var store: null
     property var settingsWindow: null
     property var bar: null
+    property bool eagerRefresh: true
+    readonly property string activeRoute: settingsWindow && settingsWindow.routeId !== undefined
+        ? String(settingsWindow.routeId) : ""
 
     readonly property var dockData: (store && store.dock) || ({})
     readonly property var barData: (store && store.bar) || ({})
@@ -115,6 +118,7 @@ QtObject {
     readonly property var monList: displayState.monList || []
     readonly property string monitorPrimary: displayState.monitorPrimary || ""
     readonly property string pendingOut: displayState.pendingOut || ""
+    readonly property real pendingScale: Number(displayState.pendingScale) || 0
     readonly property int revertLeft: displayState.revertLeft || 0
     readonly property bool settingsOpen: facade.settingsWindow
         ? facade.settingsWindow.visible === true : false
@@ -166,39 +170,54 @@ QtObject {
     function refreshDisplays() {
         if (!displayQuery.running) displayQuery.running = true;
     }
-    function refreshMons() { facade.liveCall(["displayRefresh"]); displayRefresh.restart(); }
+    // Fast refresh surfaces pending/keep banner state immediately; settled refresh catches Hyprland's post-commit snapshot.
+    function scheduleDisplayRefresh(settled) {
+        displayRefreshFast.restart();
+        if (settled) displayRefresh.restart();
+    }
+    function refreshMons() { facade.liveCall(["displayRefresh"]); scheduleDisplayRefresh(false); }
     function tryMode(out, mode) {
         facade.liveCall(["displayTryMode", String(out), String(mode)]);
-        displayRefresh.restart();
+        scheduleDisplayRefresh(true);
     }
     function tryPosition(out, pos) {
         facade.liveCall(["displayTryPosition", String(out), String(pos)]);
-        displayRefresh.restart();
+        scheduleDisplayRefresh(true);
     }
     function tryScale(out, scale) {
         facade.liveCall(["displayTryScale", String(out), String(scale)]);
-        displayRefresh.restart();
+        scheduleDisplayRefresh(true);
     }
-    function keepMode() { facade.liveCall(["displayKeep"]); displayRefresh.restart(); }
-    function revertMode() { facade.liveCall(["displayRevert"]); displayRefresh.restart(); }
+    function setScale(out, scale) {
+        facade.liveCall(["displaySetScale", String(out), String(scale)]);
+        scheduleDisplayRefresh(true);
+    }
+    function keepMode() { facade.liveCall(["displayKeep"]); scheduleDisplayRefresh(false); }
+    function revertMode() { facade.liveCall(["displayRevert"]); scheduleDisplayRefresh(true); }
     function setPrimary(name) {
         facade.liveCall(["displaySetPrimary", String(name)]);
-        displayRefresh.restart();
+        scheduleDisplayRefresh(false);
+    }
+
+    function routeNeedsDisplays(route) {
+        return route === "displays" || route === "display-monitor" || route === "dock" || route === "dock-behavior";
+    }
+    function syncRouteRefresh() {
+        if (!facade.settingsOpen) return;
+        if (facade.eagerRefresh || routeNeedsDisplays(facade.activeRoute))
+            facade.refreshDisplays();
+        if (facade.eagerRefresh || facade.activeRoute === "apps")
+            facade.refreshPins();
     }
 
     // Poll only while open; tick at 1s during a mode-revert countdown.
-    onSettingsOpenChanged: if (facade.settingsOpen) {
-        facade.refreshDisplays();
-        facade.refreshPins();
-    }
+    onActiveRouteChanged: if (!facade.eagerRefresh) facade.syncRouteRefresh()
+    onSettingsOpenChanged: if (facade.settingsOpen) facade.syncRouteRefresh()
     property Timer displayPoll: Timer {
         interval: 7000
         repeat: true
         running: facade.settingsOpen
-        onTriggered: {
-            facade.refreshDisplays();
-            facade.refreshPins();
-        }
+        onTriggered: facade.syncRouteRefresh()
     }
     property Timer displayCountdown: Timer {
         interval: 1000
@@ -206,8 +225,12 @@ QtObject {
         running: facade.settingsOpen && facade.pendingOut !== ""
         onTriggered: facade.refreshDisplays()
     }
+    property Timer displayRefreshFast: Timer {
+        interval: 250
+        onTriggered: facade.refreshDisplays()
+    }
     property Timer displayRefresh: Timer {
-        interval: 900
+        interval: 1100
         onTriggered: facade.refreshDisplays()
     }
     property Process displayQuery: Process {
@@ -245,7 +268,9 @@ QtObject {
     }
 
     Component.onCompleted: {
-        facade.refreshDisplays();
-        facade.refreshPins();
+        if (facade.eagerRefresh) {
+            facade.refreshDisplays();
+            facade.refreshPins();
+        }
     }
 }

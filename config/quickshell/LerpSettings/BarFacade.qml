@@ -13,6 +13,13 @@ QtObject {
     property var store: null
     property var settingsWindow: null
     property bool settingsOpen: settingsWindow ? settingsWindow.visible === true : false
+    // Standalone app sets eagerBackends: false so PipeWire/NM/BlueZ and shell IPC only activate for routes that use them.
+    property bool eagerBackends: true
+    readonly property string activeRoute: settingsWindow && settingsWindow.routeId !== undefined
+        ? String(settingsWindow.routeId) : ""
+    property bool _audioLoaded: eagerBackends
+    property bool _wifiLoaded: eagerBackends
+    property bool _btLoaded: eagerBackends
 
     readonly property var barData: (store && store.bar) || ({})
 
@@ -358,33 +365,44 @@ QtObject {
         function onGenerationChanged() { facade.wpFavsLocal = null; }
     }
 
-    // Audio.
-    property PwObjectTracker sinkTracker: PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
-    property PwObjectTracker sourceTracker: PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
-    property PwObjectTracker nodesTracker: PwObjectTracker { objects: Pipewire.nodes.values }
-    readonly property var sink: Pipewire.defaultAudioSink
+    // Audio (lazy-connected on Sound route unless eagerBackends is enabled).
+    property Loader audioTrackers: Loader {
+        active: facade._audioLoaded
+        sourceComponent: Component {
+            QtObject {
+                property PwObjectTracker sinkTracker: PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+                property PwObjectTracker sourceTracker: PwObjectTracker { objects: [Pipewire.defaultAudioSource] }
+                property PwObjectTracker nodesTracker: PwObjectTracker { objects: Pipewire.nodes.values }
+            }
+        }
+    }
+    readonly property var sink: facade._audioLoaded ? Pipewire.defaultAudioSink : null
     readonly property var volume: sink && sink.audio ? sink.audio.volume : 0
     readonly property bool muted: sink && sink.audio ? sink.audio.muted === true : false
-    readonly property var micSource: Pipewire.defaultAudioSource
+    readonly property var micSource: facade._audioLoaded ? Pipewire.defaultAudioSource : null
     readonly property bool micMuted: micSource && micSource.audio ? micSource.audio.muted === true : true
     readonly property real micVolume: micSource && micSource.audio ? micSource.audio.volume : 0
 
     function setVolume(v) {
+        facade._audioLoaded = true;
         var next = Number(v);
         if (!sink || !sink.audio || !isFinite(next)) return;
         sink.audio.muted = false;
         sink.audio.volume = Math.max(0, Math.min(1, next));
     }
     function toggleMute() {
+        facade._audioLoaded = true;
         if (sink && sink.audio) sink.audio.muted = !sink.audio.muted;
     }
     function setMicVolume(v) {
+        facade._audioLoaded = true;
         var next = Number(v);
         if (!micSource || !micSource.audio || !isFinite(next)) return;
         micSource.audio.muted = false;
         micSource.audio.volume = Math.max(0, Math.min(1, next));
     }
     function toggleMicMute() {
+        facade._audioLoaded = true;
         if (micSource && micSource.audio) micSource.audio.muted = !micSource.audio.muted;
     }
 
@@ -392,6 +410,7 @@ QtObject {
         return node && node.properties ? node.properties[key] : undefined;
     }
     function audioDevices(wantOutput) {
+        if (!facade._audioLoaded) return [];
         var src = Pipewire.nodes.values;
         var out = [];
         for (var i = 0; i < src.length; i++) {
@@ -416,6 +435,7 @@ QtObject {
     property var appAudioKeys: []
     onAppAudioStreamsChanged: syncAppKeys()
     function audioApps() {
+        if (!facade._audioLoaded) return [];
         var src = Pipewire.nodes.values;
         var groups = ({});
         var order = [];
@@ -482,15 +502,16 @@ QtObject {
         }
     }
 
-    // Wi-Fi.
-    readonly property var networkDevices: Networking.devices && Networking.devices.values
+    // Wi-Fi (lazy-connected on Wi-Fi/Network routes unless eagerBackends is enabled).
+    readonly property var networkDevices: facade._wifiLoaded && Networking.devices && Networking.devices.values
         ? Networking.devices.values : []
     readonly property var wifiDevices: networkDevices.filter(d => d && d.type === DeviceType.Wifi)
     readonly property var wifiDevice: wifiDevices.length > 0 ? wifiDevices[0] : null
-    readonly property bool available: Networking.backend === NetworkBackendType.NetworkManager
-    readonly property bool wifiOn: Networking.wifiEnabled === true
+    readonly property bool available: facade._wifiLoaded && Networking.backend === NetworkBackendType.NetworkManager
+    readonly property bool wifiOn: facade._wifiLoaded && Networking.wifiEnabled === true
 
     function wifiNetworks() {
+        if (!facade._wifiLoaded) return [];
         var device = wifiDevice;
         return device && device.networks && device.networks.values ? device.networks.values : [];
     }
@@ -564,13 +585,14 @@ QtObject {
         onTriggered: facade.scanning = false
     }
 
-    // Bluetooth.
-    readonly property var btAdapter: Bluetooth.defaultAdapter
+    // Bluetooth (lazy-connected on Bluetooth routes unless eagerBackends is enabled).
+    readonly property var btAdapter: facade._btLoaded ? Bluetooth.defaultAdapter : null
     readonly property bool btOn: btAdapter ? btAdapter.enabled === true : false
     readonly property bool btScanning: btAdapter ? btAdapter.discovering === true : false
     property int btRevision: 0
     readonly property var btDevices: {
         btRevision;
+        if (!facade._btLoaded) return [];
         var src = Bluetooth.devices.values;
         var out = [];
         for (var i = 0; i < src.length; i++) {
@@ -610,6 +632,7 @@ QtObject {
         return "bluetooth";
     }
     function findBtDevice(mac) {
+        if (!facade._btLoaded) return null;
         return Bluetooth.devices.values.find(d => d && d.address === mac) || null;
     }
     function clearBtAction() {
@@ -705,15 +728,39 @@ QtObject {
         }
     }
 
+    function syncRouteBackends() {
+        if (!settingsOpen && !eagerBackends) return;
+        var r = activeRoute;
+        if (r === "sound") _audioLoaded = true;
+        else if (r === "wifi" || r === "wifi-details" || r === "network") _wifiLoaded = true;
+        else if (r === "bluetooth" || r === "bt-device") _btLoaded = true;
+
+        if (r === "displays") refreshBrightness();
+        if (r === "displays" || r === "display-monitor" || r === "wallpaper" || r === "lockscreen") {
+            if (!barData.wallpaperPath) refreshAwwwWallpaper();
+        }
+        if (r === "plugins" || r === "menubar" || r === "appearance") {
+            refreshPlugins();
+            refreshPluginThemes();
+        }
+    }
+
+    onActiveRouteChanged: syncRouteBackends()
+
     onSettingsOpenChanged: {
         if (!settingsOpen) return;
-        refreshBrightness();
-        refreshPlugins();
-        refreshPluginThemes();
+        if (eagerBackends) {
+            refreshBrightness();
+            refreshPlugins();
+            refreshPluginThemes();
+        } else {
+            syncRouteBackends();
+        }
     }
 
     Component.onCompleted: {
-        syncAppKeys();
-        refreshAwwwWallpaper();
+        if (_audioLoaded) syncAppKeys();
+        if (eagerBackends) refreshAwwwWallpaper();
+        else syncRouteBackends();
     }
 }

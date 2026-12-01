@@ -4,7 +4,8 @@ import Quickshell
 import Quickshell.Io
 import UI
 import "settings" as SettingsUI
-import LerpCore
+import LerpCore.I18n
+import LerpCore.Paths
 
 ShellRoot {
     id: root
@@ -50,6 +51,7 @@ ShellRoot {
         id: barFacade
         store: SettingsFacade
         settingsWindow: prefsWindow
+        eagerBackends: false
     }
 
     DockFacade {
@@ -57,6 +59,7 @@ ShellRoot {
         store: SettingsFacade
         bar: barFacade
         settingsWindow: prefsWindow
+        eagerRefresh: false
     }
 
     readonly property string windowStatePath: Paths.state("lerp/settings-window.json")

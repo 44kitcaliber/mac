@@ -53,6 +53,7 @@ fi
 # pull in shell-only services like Quickshell.Bluetooth.
 mkdir -p "$tmp/pages-stubs/LerpCore"
 cp "$core_qml/Paths.qml" "$tmp/pages-stubs/LerpCore/Paths.qml"
+ln -s "$core_qml/Paths" "$tmp/pages-stubs/LerpCore/Paths"
 ln -s "$core_qml/I18n" "$tmp/pages-stubs/LerpCore/I18n"
 ln -s "$core_qml/lib" "$tmp/pages-stubs/LerpCore/lib"
 cat > "$tmp/pages-stubs/LerpCore/BatteryService.qml" <<'EOF2'
