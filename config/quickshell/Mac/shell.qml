@@ -107,6 +107,10 @@ ShellRoot {
     Desktop { id: desktopIcons; hub: sharedHub }
     PolkitApp { id: polkitAgent; hub: sharedHub }
     GlobalShortcutsDialog { id: globalShortcutsDialog }
+    ScreenShareDialog { id: screenShareDialog }
+    ForceQuitDialog { id: forceQuitDialog }
+    AppChooserDialog { id: appChooserDialog }
+    VolumeUnlockDialog { id: volumeUnlockDialog }
 
     Binding { target: Variant; property: "variantsBaseUrl"; value: String(Qt.resolvedUrl("variants")).replace(/\/+$/, "") }
 

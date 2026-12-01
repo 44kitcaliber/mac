@@ -47,3 +47,9 @@ NotifBackdropWindow 1.0 NotifBackdropWindow.qml
 GlobalShortcutsDialog 1.0 GlobalShortcutsDialog.qml
 FolderPicker 1.0 FolderPicker.qml
 OsdController 1.0 OsdController.qml
+SystemModal 1.0 SystemModal.qml
+DialogButton 1.0 DialogButton.qml
+ScreenShareDialog 1.0 ScreenShareDialog.qml
+ForceQuitDialog 1.0 ForceQuitDialog.qml
+AppChooserDialog 1.0 AppChooserDialog.qml
+VolumeUnlockDialog 1.0 VolumeUnlockDialog.qml
