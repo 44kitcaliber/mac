@@ -4,4 +4,5 @@ import QtQml
 
 QtObject {
     readonly property string requestSocketPath: "/tmp/lerp-test-hyprland.sock"
+    signal rawEvent(var event)
 }

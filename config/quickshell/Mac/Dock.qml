@@ -26,6 +26,7 @@ Scope {
     readonly property var pendingOut: DisplayService.pendingOut
     readonly property var pendingPrev: DisplayService.pendingPrev
     readonly property var pendingMode: DisplayService.pendingMode
+    readonly property var pendingScale: DisplayService.pendingOut !== "" ? DisplayService.pendingScale : 0
     readonly property var revertLeft: DisplayService.revertLeft
     readonly property var monitorPrimary: DisplayService.monitorPrimary
 
@@ -36,6 +37,7 @@ Scope {
     function tryMode(out, mode) { DisplayService.tryMode(out, mode); }
     function tryPosition(out, pos) { DisplayService.tryPosition(out, pos); }
     function tryScale(out, scale) { DisplayService.tryScale(out, scale); }
+    function setScale(out, scale) { DisplayService.setScale(out, scale); }
     function keepMode() { DisplayService.keepMode(); }
     function revertMode() { DisplayService.revertMode(); }
     function applySavedModes() { DisplayService.applySavedModes(); }

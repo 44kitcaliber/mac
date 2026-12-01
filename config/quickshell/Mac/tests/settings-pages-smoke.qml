@@ -214,6 +214,7 @@ Item {
         function setAppearance() {}
         function setLook() {}
         function setPrimary() {}
+        function setScale() {}
         function togglePin() {}
         function tryMode() {}
         function tryPosition() {}

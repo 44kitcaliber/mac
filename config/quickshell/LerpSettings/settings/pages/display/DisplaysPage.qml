@@ -29,7 +29,6 @@ PageBase {
     readonly property bool displaysLoaded: !!(page.displayState && page.displayState.monList !== undefined)
     readonly property string displayQueryError: ctx && ctx.sourceDock ? (ctx.sourceDock.displayError || "") : ""
     readonly property bool displaysReading: displayWaiter.pending && !page.displaysLoaded && page.displayQueryError === ""
-    property bool showAllRes: false
 
     readonly property string primaryName: dock ? (dock.monitorPrimary || dock.monitor || "") : ""
     readonly property var activeMonitor: {
@@ -52,9 +51,44 @@ PageBase {
     readonly property string activeResKey: page.activeMonitor
         ? (page.activeMonitor.width + "x" + page.activeMonitor.height) : ""
     readonly property var activeResolutions: DisplayHelpers.resolutionsFor(page.activeModes, page.activeMonitor)
-    readonly property var shownResolutions: page.showAllRes
-        ? page.activeResolutions : page.activeResolutions.slice(0, 4)
     readonly property var activeRates: DisplayHelpers.ratesFor(page.activeModes, page.activeResKey, page.activeMonitor)
+    property real draftScale: 0
+    property string draftScaleOut: ""
+    readonly property real activePendingScale: (page.dock && page.activeMonitor
+        && page.dock.pendingOut === page.activeMonitor.name && Number(page.dock.pendingScale) > 0)
+        ? Number(page.dock.pendingScale) : 0
+    readonly property real shownScale: {
+        if (page.activePendingScale > 0) return page.activePendingScale;
+        if (page.activeMonitor && page.draftScale > 0 && page.draftScaleOut === page.activeMonitor.name)
+            return page.draftScale;
+        return 0;
+    }
+    readonly property var activeScales: DisplayHelpers.scalesFor(page.activeMonitor, page.shownScale)
+
+    Timer {
+        id: draftScaleTimer
+        interval: 1500
+        onTriggered: { page.draftScale = 0; page.draftScaleOut = ""; }
+    }
+
+    Connections {
+        target: page.dock
+        function onPendingOutChanged() {
+            if (!page.dock || page.dock.pendingOut === "") {
+                draftScaleTimer.stop();
+                page.draftScale = 0;
+                page.draftScaleOut = "";
+            }
+        }
+    }
+
+    function applyScale(scale) {
+        if (!page.dock || !page.activeMonitor) return;
+        page.draftScale = scale;
+        page.draftScaleOut = page.activeMonitor.name;
+        draftScaleTimer.restart();
+        page.dock.setScale(page.activeMonitor.name, scale);
+    }
 
     function applyRes(entry) {
         if (!page.dock || !page.activeMonitor || !entry || entry.custom) return;
@@ -108,6 +142,12 @@ PageBase {
 
     Component.onCompleted: page.refresh()
 
+    DisplayRevertBanner {
+        visible: !!(page.dock && page.dock.pendingOut !== "")
+        dock: page.dock
+        onVisibleChanged: if (visible) page.scrollToTop()
+    }
+
     DisplayHero {
         builtIn: page.activeBuiltIn
         wallpaperUrl: page.wallpaperUrl
@@ -117,11 +157,6 @@ PageBase {
     }
 
     Divider { width: parent.width }
-
-    DisplayRevertBanner {
-        visible: !!(page.dock && page.dock.pendingOut !== "")
-        dock: page.dock
-    }
 
     StatusRow {
         visible: page.displaysReading
@@ -152,24 +187,23 @@ PageBase {
     Card {
         visible: page.activeMonitor !== null
 
-        Repeater {
-            model: page.shownResolutions
-            delegate: Field {
-                required property var modelData
-                clickable: !modelData.custom
-                highlight: modelData.key === page.activeResKey
-                title: modelData.w + " × " + modelData.h
-                       + (modelData.isDefault ? I18n.tr(" (Default)") : "")
-                       + (modelData.custom ? I18n.tr(" (Current)") : "")
-                onClicked: page.applyRes(modelData)
-            }
-        }
-
         Field {
-            title: I18n.tr("Show all resolutions")
-            Toggle {
-                checked: page.showAllRes
-                onToggled: v => { page.showAllRes = v; }
+            title: I18n.tr("Resolution")
+            SPopUp {
+                model: page.activeResolutions.map(function (r) {
+                    return r.w + " × " + r.h
+                        + (r.isDefault ? I18n.tr(" (Default)") : "")
+                        + (r.custom ? I18n.tr(" (Current)") : "");
+                })
+                current: {
+                    for (var i = 0; i < page.activeResolutions.length; i++)
+                        if (page.activeResolutions[i].key === page.activeResKey) return i;
+                    return 0;
+                }
+                onPicked: i => {
+                    if (i >= 0 && i < page.activeResolutions.length)
+                        page.applyRes(page.activeResolutions[i]);
+                }
             }
         }
         Field {
@@ -187,11 +221,11 @@ PageBase {
         Field {
             title: I18n.tr("Scale")
             SPopUp {
-                model: ["100%", "125%", "150%", "175%", "200%"]
-                current: DisplayHelpers.scaleIndex(page.activeMonitor)
+                model: page.activeScales.map(DisplayHelpers.scaleLabel)
+                current: DisplayHelpers.scaleIndexFor(page.activeScales, page.activeMonitor, page.shownScale)
                 onPicked: i => {
-                    if (page.dock && page.activeMonitor)
-                        page.dock.tryScale(page.activeMonitor.name, DisplayHelpers.scaleValues[i]);
+                    if (i >= 0 && i < page.activeScales.length)
+                        page.applyScale(page.activeScales[i]);
                 }
             }
         }
@@ -282,7 +316,7 @@ PageBase {
                 }
                 title: DisplayHelpers.displayName(modelData, modelData.name)
                 subtitle: modelData.name + " · " + modelData.width + " × " + modelData.height
-                          + " @ " + Math.round(modelData.refreshRate) + I18n.tr(" Hz · Scale ") + modelData.scale
+                          + " @ " + Math.round(modelData.refreshRate) + I18n.tr(" Hz · Scale ") + DisplayHelpers.scaleLabel(modelData.scale)
                           + (modelData.disabled ? I18n.tr(" · Disabled") : "")
                 onClicked: if (page.ctx) page.ctx.push("display-monitor", { name: modelData.name })
 

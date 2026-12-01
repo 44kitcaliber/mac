@@ -875,6 +875,97 @@ QtObject {
            "a throwing monitors request replaced the previous snapshot");
     }
 
+    function checkCompositorEvents(ds) {
+        HyprlandRequest.monitors = monitorFixture;
+        FileDisk.write(filePath, JSON.stringify({
+            primary: "DP-2",
+            modes: { "DP-1": "2560x1440@144.00" },
+            geometry: { "DP-1": { pos: "0x0", scale: 1.6 } }
+        }));
+        FileDisk.reload(filePath);
+        TestClock.advance(700);
+        resetCalls();
+
+        // Reload re-applies saved rules after debounce when no preview is pending.
+        Hyprland.rawEvent({ name: "configreloaded" });
+        TestClock.advance(199);
+        eq(evalCommands().length, 0, "configreloaded fired before debounce");
+        TestClock.advance(1);
+        eq(evalCommands(),
+           ['eval hl.monitor({ output = "DP-1", mode = "2560x1440@144.00", position = "0x0", scale = 1.6 })'],
+           "configreloaded did not re-apply saved monitor scale");
+        TestClock.advance(700);
+        resetCalls();
+
+        // Monitor hotplug re-applies saved rules too.
+        Hyprland.rawEvent({ name: "monitoraddedv2" });
+        TestClock.advance(200);
+        eq(evalCommands(),
+           ['eval hl.monitor({ output = "DP-1", mode = "2560x1440@144.00", position = "0x0", scale = 1.6 })'],
+           "monitoraddedv2 did not re-apply saved monitor scale");
+        TestClock.advance(700);
+        resetCalls();
+
+        // Active preview must not be stomped by a compositor reload event.
+        ds.tryScale("DP-1", 1.25);
+        resetCalls();
+        Hyprland.rawEvent({ name: "configreloaded" });
+        TestClock.advance(200);
+        eq(evalCommands().length, 0,
+           "configreloaded stomped an active pending preview");
+        eq(refreshCalls(), 1, "configreloaded during preview did not refresh");
+        ds.revertMode();
+        TestClock.advance(700);
+        resetCalls();
+
+        // Monitor removal triggers a delayed refresh without re-emitting rules.
+        Hyprland.rawEvent({ name: "monitorremoved" });
+        TestClock.advance(700);
+        eq(evalCommands().length, 0, "monitorremoved re-emitted saved rules");
+        eq(refreshCalls(), 1, "monitorremoved did not refresh monitors");
+        resetCalls();
+
+        // Missing displays.json on load still refreshes monList, and empty monList refreshes on demand.
+        ds.monList = [];
+        FileDisk.remove(filePath);
+        FileDisk.reload(filePath);
+        eq(ds.monList.length, 3, "loadFailed did not populate monList");
+
+        ds.monList = [];
+        resetCalls();
+        ds.tryScale("DP-1", 1.25);
+        eq(ds.pendingOut, "DP-1", "tryScale with empty monList did not refresh on demand");
+        ds.revertMode();
+        TestClock.advance(700);
+        resetCalls();
+
+        // setScale applies immediately and persists without starting an auto-revert countdown.
+        ds.revertLeft = 0;
+        ds.setScale("DP-1", 2);
+        eq(evalCommands(),
+           ['eval hl.monitor({ output = "DP-1", mode = "2560x1440@143.90", position = "1920x0", scale = 2 })'],
+           "setScale did not apply the requested scale");
+        eq(ds.pendingOut, "", "setScale started an auto-revert preview");
+        eq(ds.revertLeft, 0, "setScale started a revert countdown");
+        var persisted = JSON.parse(FileDisk.read(filePath));
+        eq(persisted.geometry["DP-1"].scale, 2, "setScale did not persist scale to displays.json");
+        eq(persisted.modes["DP-1"], "2560x1440@143.90", "setScale did not persist mode to displays.json");
+        TestClock.advance(20000);
+        eq(evalCommands().length, 1, "setScale reverted after 15 seconds");
+        resetCalls();
+
+        // setScale during an active mode preview on the same output stays in preview mode.
+        ds.tryMode("DP-1", "1920x1080@60.00");
+        resetCalls();
+        ds.setScale("DP-1", 1.5);
+        eq(ds.pendingOut, "DP-1", "setScale cleared an active mode preview");
+        eq(ds.pendingScale, 1.5, "setScale did not update pendingScale during mode preview");
+        eq(evalCommands(),
+           ['eval hl.monitor({ output = "DP-1", mode = "1920x1080@60.00", position = "1920x0", scale = 1.5 })'],
+           "setScale during mode preview did not keep pending mode");
+        ds.revertMode();
+    }
+
     function finish() {
         if (failures.length > 0) {
             console.error("backend-display: FAIL " + failures.length
@@ -902,6 +993,7 @@ QtObject {
         checkSavedModes(ds);
         checkSparseSaveShape(ds);
         checkHotplug(ds);
+        checkCompositorEvents(ds);
         finish();
     }
 

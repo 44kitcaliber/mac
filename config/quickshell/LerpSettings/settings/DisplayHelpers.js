@@ -1,6 +1,7 @@
 .pragma library
 
 var scaleValues = [1, 1.25, 1.5, 1.75, 2];
+var _scaleSteps120 = [120, 144, 150, 160, 180, 192, 200, 210, 225, 240, 300, 360];
 
 var _rotationNames = [
     "Normal", "90°", "180°", "270°",
@@ -76,15 +77,59 @@ function ratesFor(modes, resKey, monitor) {
     return out;
 }
 
-function scaleIndex(monitor) {
-    var v = monitor ? Number(monitor.scale) : 1;
+function _insertScale(list, value) {
+    var v = Number(value);
+    if (!isFinite(v) || v <= 0) return;
+    for (var i = 0; i < list.length; i++) {
+        if (Math.abs(list[i] - v) < 0.005) return;
+    }
+    list.push(Math.round(v * 1e6) / 1e6);
+    list.sort(function (a, b) { return a - b; });
+}
+
+// Match Hyprland's k/120 exact integer-logical-size check so picked scales never fail or snap.
+function scalesFor(monitor, extraScale) {
+    var w = monitor ? Number(monitor.width) : 0;
+    var h = monitor ? Number(monitor.height) : 0;
+    var out = [];
+    if (w > 0 && h > 0) {
+        var maxK = Math.max(w, h) >= 3200 ? 360 : 240;
+        for (var i = 0; i < _scaleSteps120.length; i++) {
+            var k = _scaleSteps120[i];
+            if (k > maxK) continue;
+            if ((w * 120) % k === 0 && (h * 120) % k === 0)
+                out.push(Math.round((k / 120) * 1e6) / 1e6);
+        }
+    }
+    if (out.length === 0)
+        out = scaleValues.slice();
+    if (monitor && Number(monitor.scale) > 0)
+        _insertScale(out, monitor.scale);
+    if (Number(extraScale) > 0)
+        _insertScale(out, extraScale);
+    return out;
+}
+
+function scaleLabel(scale) {
+    var v = Number(scale);
+    return isFinite(v) && v > 0 ? (Math.round(v * 100) + "%") : "100%";
+}
+
+function scaleIndexFor(scales, monitor, overrideScale) {
+    var list = (scales && scales.length > 0) ? scales : scaleValues;
+    var ov = Number(overrideScale);
+    var v = (isFinite(ov) && ov > 0) ? ov : (monitor ? Number(monitor.scale) : 1);
     var best = 0;
     var dist = Infinity;
-    for (var i = 0; i < scaleValues.length; i++) {
-        var d = Math.abs(scaleValues[i] - v);
+    for (var i = 0; i < list.length; i++) {
+        var d = Math.abs(list[i] - v);
         if (d < dist) { dist = d; best = i; }
     }
     return best;
+}
+
+function scaleIndex(monitor) {
+    return scaleIndexFor(scaleValues, monitor, 0);
 }
 
 function bestHz(modes, res, hz) {

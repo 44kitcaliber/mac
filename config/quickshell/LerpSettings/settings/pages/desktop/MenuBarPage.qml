@@ -408,8 +408,8 @@ PageBase {
                 onPressedChanged: if (pressed) pend = Math.max(from, Math.min(to, ctx.bar ? ctx.bar.uiScaleManual : 1))
                 onMoved: v => {
                     var r = Math.round(v * 100) / 100;
-                    if (pressed) pend = r;
-                    else if (ctx.bar) ctx.setBar("uiScaleManual", r);
+                    pend = r;
+                    if (!pressed && ctx.bar) ctx.setBar("uiScaleManual", r);
                 }
                 onReleased: { if (ctx.bar) ctx.setBar("uiScaleManual", Math.round(pend * 100) / 100); }
             }

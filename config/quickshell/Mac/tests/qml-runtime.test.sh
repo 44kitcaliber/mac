@@ -225,6 +225,7 @@ QtObject {
     function tryMode(out, mode) {}
     function tryPosition(out, pos) {}
     function tryScale(out, scale) {}
+    function setScale(out, scale) {}
     function keepMode() {}
     function revertMode() {}
     function setPrimary(name) {}

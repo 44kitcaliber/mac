@@ -74,6 +74,41 @@ PageBase {
     readonly property var resolutions: DisplayHelpers.resolutionsFor(page.modes, page.monitor)
     readonly property var rates: DisplayHelpers.ratesFor(page.modes, page.selRes, page.monitor)
     readonly property bool pending: page.dock && page.output !== "" && page.dock.pendingOut === page.output
+    property real draftScale: 0
+    property string draftScaleOut: ""
+    readonly property real pendingScale: (page.pending && Number(page.dock.pendingScale) > 0)
+        ? Number(page.dock.pendingScale) : 0
+    readonly property real shownScale: {
+        if (page.pendingScale > 0) return page.pendingScale;
+        if (page.draftScale > 0 && page.draftScaleOut === page.output) return page.draftScale;
+        return 0;
+    }
+    readonly property var scales: DisplayHelpers.scalesFor(page.monitor, page.shownScale)
+
+    Timer {
+        id: draftScaleTimer
+        interval: 1500
+        onTriggered: { page.draftScale = 0; page.draftScaleOut = ""; }
+    }
+
+    Connections {
+        target: page.dock
+        function onPendingOutChanged() {
+            if (!page.dock || page.dock.pendingOut === "") {
+                draftScaleTimer.stop();
+                page.draftScale = 0;
+                page.draftScaleOut = "";
+            }
+        }
+    }
+
+    function applyScale(scale) {
+        if (!page.dock || !page.monitor) return;
+        page.draftScale = scale;
+        page.draftScaleOut = page.monitor.name;
+        draftScaleTimer.restart();
+        page.dock.setScale(page.monitor.name, scale);
+    }
 
     function applyMode(res, hz) {
         if (!page.dock || !page.monitor) return;
@@ -99,6 +134,12 @@ PageBase {
     // Resync selRes from the snapshot after a revert or rejected tryMode.
     onMonitorChanged: page.resyncRes()
 
+    DisplayRevertBanner {
+        visible: page.pending
+        dock: page.dock
+        onVisibleChanged: if (visible) page.scrollToTop()
+    }
+
     DisplayHero {
         builtIn: DisplayHelpers.isBuiltIn(page.output)
         wallpaperUrl: page.wallpaperUrl
@@ -123,11 +164,6 @@ PageBase {
                   ? I18n.tr("The shell's live display query did not answer. This output is unknown, not disconnected.")
                   : I18n.tr("Waiting for the shell's display snapshot.")
         Button { visible: displayWaiter.failed; text: I18n.tr("Refresh"); onClicked: page.retryDisplay() }
-    }
-
-    DisplayRevertBanner {
-        visible: page.pending
-        dock: page.dock
     }
 
     Card {
@@ -176,11 +212,11 @@ PageBase {
             visible: page.monitor !== null
             title: I18n.tr("Scale")
             SPopUp {
-                model: ["100%", "125%", "150%", "175%", "200%"]
-                current: DisplayHelpers.scaleIndex(page.monitor)
+                model: page.scales.map(DisplayHelpers.scaleLabel)
+                current: DisplayHelpers.scaleIndexFor(page.scales, page.monitor, page.shownScale)
                 onPicked: i => {
-                    if (page.dock && page.monitor)
-                        page.dock.tryScale(page.monitor.name, DisplayHelpers.scaleValues[i]);
+                    if (i >= 0 && i < page.scales.length)
+                        page.applyScale(page.scales[i]);
                 }
             }
         }

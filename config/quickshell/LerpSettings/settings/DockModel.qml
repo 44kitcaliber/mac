@@ -32,6 +32,7 @@ QtObject {
     readonly property var monitor: target ? target.monitor : undefined
     readonly property var monitorPrimary: target ? target.monitorPrimary : undefined
     readonly property var pendingOut: target ? target.pendingOut : undefined
+    readonly property var pendingScale: target ? target.pendingScale : undefined
     readonly property var revertLeft: target ? target.revertLeft : undefined
     readonly property var showIndicators: target ? target.showIndicators : undefined
     readonly property var showLabels: target ? target.showLabels : undefined
@@ -85,6 +86,10 @@ QtObject {
 
     function setPrimary() {
         return target ? target.setPrimary.apply(target, arguments) : undefined;
+    }
+
+    function setScale() {
+        return target ? target.setScale.apply(target, arguments) : undefined;
     }
 
     function togglePin() {

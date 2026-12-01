@@ -168,6 +168,7 @@ Item {
             ],
             monitorPrimary: "DP-1",
             pendingOut: "DP-1",
+            pendingScale: 1.6,
             revertLeft: 12
         };
         Quickshell.pinsReply = [{ kind: "app", key: "org.test.App.desktop", name: "Test App",
@@ -187,6 +188,7 @@ Item {
         check(dock.monList[1].transform === 1, "transform is missing");
         check(dock.monitorPrimary === "DP-1", "monitorPrimary is wrong");
         check(dock.pendingOut === "DP-1", "pendingOut is wrong");
+        check(dock.pendingScale === 1.6, "pendingScale is wrong");
         check(dock.revertLeft === 12, "revertLeft is wrong");
         dock.refreshPins();
         check(dock.items.length === 1 && dock.items[0].name === "Test App",
@@ -223,6 +225,12 @@ Item {
               ["qs", "-c", "Lerp", "ipc", "call", "live",
                "displayTryScale", "DP-1", "1.25"]),
               "tryScale does not delegate to displayTryScale");
+
+        dock.setScale("DP-1", 2);
+        check(jsonEquals(Quickshell.calls[Quickshell.calls.length - 1],
+              ["qs", "-c", "Lerp", "ipc", "call", "live",
+               "displaySetScale", "DP-1", "2"]),
+              "setScale does not delegate to displaySetScale");
 
         dock.keepMode();
         check(Quickshell.calls[Quickshell.calls.length - 1][6] === "displayKeep",
