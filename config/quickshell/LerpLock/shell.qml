@@ -405,10 +405,36 @@ ShellRoot {
     FontLoader { source: "fonts/OpenRunde-Regular.otf" }
     FontLoader { source: "fonts/OpenRunde-Semibold.otf" }
 
+    // Probe available PAM service/directory so locking works on distros without
+    // /etc/pam.d/hyprlock or with usr-merged /usr/lib/pam.d (e.g. openSUSE, Fedora).
+    property string pamConfig: "login"
+    property string pamDirectory: "/etc/pam.d"
+    Process {
+        id: pamProbe
+        running: true
+        command: [
+            "sh", "-c",
+            "for s in hyprlock login system-auth common-auth; do " +
+            "for d in /etc/pam.d /usr/lib/pam.d; do " +
+            "if [ -r \"$d/$s\" ]; then printf '%s\\t%s\\n' \"$d\" \"$s\"; exit 0; fi; " +
+            "done; done"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var line = text.trim();
+                var tab = line.indexOf("\t");
+                if (tab > 0) {
+                    shell.pamDirectory = line.substring(0, tab);
+                    shell.pamConfig = line.substring(tab + 1);
+                }
+            }
+        }
+    }
+
     PamContext {
         id: pam
-        config: "hyprlock"
-        configDirectory: "/etc/pam.d"
+        config: shell.pamConfig
+        configDirectory: shell.pamDirectory
         onPamMessage: if (pam.responseRequired) pam.respond(lockState.pass)
         onCompleted: result => {
             lockState.busy = false;

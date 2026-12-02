@@ -43,13 +43,16 @@ Scope {
     function applySavedModes() { DisplayService.applySavedModes(); }
     function setPrimary(name) { DisplayService.setPrimary(name); }
 
-    property int dockCfgGen: -1
-    property var dockCfgCache: ({})
+    readonly property var dockCfgCache: ({})
 
     function dockForScreen(name) { return dockCfgFor(name); }
 
     function dockCfgFor(name) {
-        if (root.dockCfgGen !== Settings.generation) { root.dockCfgGen = Settings.generation; root.dockCfgCache = ({}); }
+        var gen = Settings.generation;
+        if (root.dockCfgCache._gen !== gen) {
+            for (var ck in root.dockCfgCache) delete root.dockCfgCache[ck];
+            root.dockCfgCache._gen = gen;
+        }
         var key = String(name || "");
         if (root.dockCfgCache[key] === undefined) {
             var raw = Settings.forScreen("dock", key);

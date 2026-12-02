@@ -66,7 +66,7 @@ DesktopSheetBase {
         Image {
             anchors.fill: parent
             sourceSize: Qt.size(256, 256)
-            asynchronous: true; cache: true; smooth: true; mipmap: true
+            cache: true; smooth: true; mipmap: true
             fillMode: Image.PreserveAspectFit
             source: glyphSheet.app.folderBaseIcon(glyphSheet.tint, Math.round(96 * glyphSheet.k))
         }

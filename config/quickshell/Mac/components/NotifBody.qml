@@ -84,7 +84,6 @@ Item {
             id: iconImg
             anchors.fill: parent
             source: root.icon
-            asynchronous: true
             fillMode: Image.PreserveAspectFit
             sourceSize: Qt.size(96, 96)
             visible: status === Image.Ready

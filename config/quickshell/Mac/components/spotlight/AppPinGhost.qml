@@ -59,7 +59,6 @@ Item {
         source: ghost.iconSrc !== "" ? ghost.iconSrc : ghost.fallbackIconSrc
         sourceSize: Qt.size(128, 128)
         fillMode: Image.PreserveAspectFit
-        asynchronous: true
         smooth: true
         visible: source !== "" && status !== Image.Error
     }

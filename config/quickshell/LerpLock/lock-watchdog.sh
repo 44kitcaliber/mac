@@ -2,6 +2,13 @@
 # Supervises the one-shot LerpLock locker while the lock sentinel exists.
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+_bin_home=${XDG_BIN_HOME:-$HOME/.local/bin}
+case ":${PATH:-}:" in
+    *":$_bin_home:"*) ;;
+    *) PATH="$_bin_home:${PATH:-/usr/local/bin:/usr/bin:/bin}"; export PATH ;;
+esac
+QSG_DISTANCEFIELD_ANTIALIASING=${QSG_DISTANCEFIELD_ANTIALIASING:-gray}
+export QSG_DISTANCEFIELD_ANTIALIASING
 # shellcheck source=_common.sh
 . "$script_dir/_common.sh"
 

@@ -46,7 +46,6 @@ Item {
             source: cell.iconSource
             sourceSize: Qt.size(128, 128)
             fillMode: Image.PreserveAspectFit
-            asynchronous: true
             smooth: true
             visible: source !== "" && status !== Image.Error
         }

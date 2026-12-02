@@ -17,7 +17,7 @@ Rectangle {
     visible: host.barEnabled
     z: 20
     x: 0; y: 0
-    width: panel.width
+    width: parent ? parent.width : panel.width
     height: host.barH
     color: "transparent"
     MouseArea { anchors.fill: parent; onClicked: panel.pop = "" }
@@ -155,7 +155,7 @@ Rectangle {
                     Accessible.onPressAction: mt.activate()
                     function activate() {
                         if (activeApp && wsBox.visible) { panel.pop = ""; host.hlWorkspace("e+1"); return; }
-                        panel.openPop(modelData.id, mt.mapToItem(panel, 0, 0).x);
+                        panel.openPop(modelData.id, mt.mapToItem(barBg, 0, 0).x);
                     }
                     Rectangle {
                         anchors.centerIn: parent
@@ -281,7 +281,7 @@ Rectangle {
                         hoverEnabled: true
                         visible: !wsBox.visible
                         onClicked: mt.activate()
-                        onEntered: panel.hoverPop(mt.modelData.id, mt.mapToItem(panel, 0, 0).x)
+                        onEntered: panel.hoverPop(mt.modelData.id, mt.mapToItem(barBg, 0, 0).x)
                     }
                 }
             }
@@ -341,7 +341,7 @@ Rectangle {
                     Accessible.focusable: true
                     Accessible.onPressAction: tray.activate()
                     function activate() {
-                        var p = tray.mapToItem(panel, 0, 0);
+                        var p = tray.mapToItem(barBg, 0, 0);
                         if (tray.modelData.onlyMenu) panel.openTray(tray.modelData, p.x);
                         else tray.modelData.activate();
                     }
@@ -373,7 +373,7 @@ Rectangle {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         onClicked: mouse => {
-                            var p = tray.mapToItem(panel, 0, 0);
+                            var p = tray.mapToItem(barBg, 0, 0);
                             if (mouse.button === Qt.RightButton || (mouse.button === Qt.LeftButton && tray.modelData.onlyMenu))
                                 panel.openTray(tray.modelData, p.x);
                             else if (mouse.button === Qt.MiddleButton)
@@ -391,7 +391,7 @@ Rectangle {
                 btnWidth: 28
                 active: panel.pop === "bt"
                 label: I18n.tr("Bluetooth")
-                onActivated: panel.openPop("bt", btBtn.mapToItem(panel, 0, 0).x)
+                onActivated: panel.openPop("bt", btBtn.mapToItem(barBg, 0, 0).x)
                 BarGlyph { anchors.centerIn: parent; width: 16; height: 16; kind: "bluetooth"; flag: !host.btOn; color: host.btOn ? barPal.fg : barPal.fg2 }
             }
             BarBtn {
@@ -400,7 +400,7 @@ Rectangle {
                 btnWidth: 28
                 active: panel.pop === "vol"
                 label: I18n.tr("Volume")
-                onActivated: panel.openPop("vol", volBtn.mapToItem(panel, 0, 0).x + volBtn.width / 2)
+                onActivated: panel.openPop("vol", volBtn.mapToItem(barBg, 0, 0).x + volBtn.width / 2)
                 onWheeled: dy => host.setVolume(host.volume + (dy > 0 ? 0.03 : -0.03))
                 BarGlyph { anchors.centerIn: parent; width: 16; height: 16; kind: "speaker"; level: host.volLevel; color: barPal.fg }
             }
@@ -412,7 +412,7 @@ Rectangle {
                 label: I18n.tr("Keyboard layout")
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onActivated: host.cycleKeyboardLayout(1)
-                onRightActivated: panel.openPop("kb", kbBtn.mapToItem(panel, 0, 0).x + kbBtn.width / 2)
+                onRightActivated: panel.openPop("kb", kbBtn.mapToItem(barBg, 0, 0).x + kbBtn.width / 2)
                 onWheeled: dy => host.cycleKeyboardLayout(dy > 0 ? -1 : 1)
                 Text {
                     anchors.centerIn: parent
@@ -494,7 +494,7 @@ Rectangle {
                 btnWidth: 30
                 active: panel.pop === "wifi"
                 label: I18n.tr("Wi-Fi and network")
-                onActivated: panel.openPop("wifi", wifiBtn.mapToItem(panel, 0, 0).x)
+                onActivated: panel.openPop("wifi", wifiBtn.mapToItem(barBg, 0, 0).x)
                 BarGlyph { anchors.centerIn: parent; width: 17; height: 17; kind: host.showEthernet ? "ethernet" : "wifi"; level: host.wifiOn ? (host.wifiLevel || 1) : 3; flag: !host.wifiOn && !host.showEthernet; color: (host.wifiOn || host.showEthernet) ? barPal.fg : barPal.fg2 }
             }
             BarBtn {

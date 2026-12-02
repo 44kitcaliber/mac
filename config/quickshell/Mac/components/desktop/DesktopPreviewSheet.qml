@@ -81,7 +81,7 @@ DesktopSheet {
             Image {
                 id: pvIcon
                 anchors.fill: parent
-                asynchronous: true; smooth: true; mipmap: true
+                smooth: true; mipmap: true
                 fillMode: previewSheet.item && previewSheet.item.kind === "Image" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                 sourceSize: Qt.size(256, 256)
                 source: previewSheet.item ? previewSheet.app.iconSourceFor(previewSheet.item) : ""

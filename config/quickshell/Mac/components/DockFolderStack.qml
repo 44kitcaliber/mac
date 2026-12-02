@@ -141,7 +141,6 @@ Item {
                 Image {
                     anchors.fill: parent
                     anchors.margins: fanItem.isImg ? 2 : 4
-                    asynchronous: true
                     cache: true
                     sourceSize: Qt.size(80, 80)
                     fillMode: fanItem.isImg ? Image.PreserveAspectCrop : Image.PreserveAspectFit

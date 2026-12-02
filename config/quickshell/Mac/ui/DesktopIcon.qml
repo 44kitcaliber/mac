@@ -83,7 +83,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 3 + ic.pad
         width: ic.iconSize; height: ic.iconH
-        asynchronous: true; cache: true; smooth: true; mipmap: true
+        cache: true; smooth: true; mipmap: true
         fillMode: ic.isPicture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         sourceSize: Qt.size(ic.sourcePx, ic.sourcePx)
         source: ic.source

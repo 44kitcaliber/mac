@@ -92,7 +92,6 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: magPhysPx > restPhysPx * 1.85
-        asynchronous: true
     }
 
     MultiEffect {
@@ -128,7 +127,7 @@ Item {
             want: (vis.host.hub && (!vis.host.hub.windowCapture || !vis.windowCapture))
                   ? null : ((!vis.tucked && vis.windowVisible) ? vis.heldTl : null)
             graceMs: 400
-            wantLive: vis.windowVisible && !vis.tucked && !vis.host.previewHold && !vis.closingWin
+            wantLive: false
             readonly property real ar: (implicitWidth > 0 && implicitHeight > 0)
                                        ? implicitWidth / implicitHeight : 4 / 3
             width: Math.min(th.width, th.height * ar)
@@ -159,7 +158,7 @@ Item {
     }
 
     Rectangle {
-        visible: !vis.isSep && vis.cellData.running && vis.showIndicators
+        visible: !vis.isSep && !!vis.cellData.running && vis.showIndicators
         width: 4; height: 4; radius: 2
         color: vis.host.dockDark ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.6)
         anchors.horizontalCenter: parent.horizontalCenter
