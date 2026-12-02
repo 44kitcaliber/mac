@@ -714,9 +714,9 @@ Scope {
         eq(HyprlandRequest.calls.length, 1,
            "a temperature change did not send exactly one live request");
         eq(HyprlandRequest.calls[0].socket,
-           "/tmp/lerp-desktop-tools-hyprland.sock",
+           "/tmp/.hyprsunset.sock",
            "the live request used the wrong socket path");
-        eq(HyprlandRequest.calls[0].command, "hyprsunset temperature 5000",
+        eq(HyprlandRequest.calls[0].command, "temperature 5000",
            "the live request did not carry the latest temperature");
         eq(p.starts, starts, "a temperature change restarted the hyprsunset process");
 
@@ -730,7 +730,7 @@ Scope {
         TestClock.advance(1);
         eq(HyprlandRequest.calls.length, 1,
            "rapid temperature changes produced more than one request");
-        eq(HyprlandRequest.calls[0].command, "hyprsunset temperature 5500",
+        eq(HyprlandRequest.calls[0].command, "temperature 5500",
            "the coalesced request did not use the latest temperature");
 
         DesktopToolsService.setNightOn(false);
