@@ -52,9 +52,21 @@ PanelWindow {
     }
     Timer { interval: 260; running: spotWin.entering; onTriggered: spotWin.entering = false }
 
-    // Drop the full-screen input mask during close fade so clicks reach the newly launched window.
-    mask: Region { item: panel.pop === "spot" ? spotRoot : spotNoInput }
-    Item { id: spotNoInput; width: 0; height: 0 }
+    // Drop input mask on close fade so clicks pass through; scope to active panels while open.
+    Item {
+        id: spotMask
+        readonly property real sw: spot.width * spot.uiS
+        readonly property real sh: spot.height * spot.uiS
+        x: Math.round(spot.x + (spot.width - sw) / 2)
+        y: Math.round(spot.y)
+        width: spot.visible ? Math.ceil(sw) : 0
+        height: spot.visible ? Math.ceil(sh) : 0
+    }
+    mask: Region {
+        Region { item: panel.pop === "spot" ? spotMask : null }
+        Region { item: (panel.pop === "spot" && clipGhost.visible) ? clipGhost : null }
+        Region { item: (panel.pop === "spot" && appPinGhost.visible) ? appPinGhost : null }
+    }
 
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
@@ -109,12 +121,6 @@ PanelWindow {
             }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onPressed: panel.pop = ""
-        }
-
         GlassCtx {
             id: spg
             dark: host.panelDarkMode
@@ -126,8 +132,8 @@ PanelWindow {
         Item {
             id: spot
             z: 10
-            readonly property int homeW: 640
-            readonly property int appsGridW: 792
+            readonly property int homeW: Math.min(640, Math.max(360, Math.floor((spotRoot.width - 48) / Math.max(0.5, spot.uiS))))
+            readonly property int appsGridW: Math.min(792, Math.max(homeW, Math.floor((spotRoot.width - 48) / Math.max(0.5, spot.uiS))))
             property bool appsListView: false
             property string appsCat: ""
             property string appsHoverName: ""
@@ -154,12 +160,14 @@ PanelWindow {
                 return false;
             }
 
+            readonly property real maxPanelH: Math.max(240, (spotRoot.height - host.barH - 48) / Math.max(0.5, spot.uiS))
             readonly property real targetPanelH: {
-                if (panel.spMode === "apps") return appsBody.preferredHeight;
-                if (panel.spMode === "actions") return actionsBody.preferredHeight;
-                if (panel.spMode === "clip") return clipBody.preferredHeight;
-                if (panel.spMode === "emoji") return emojiBody.preferredHeight;
-                return spRow.height;
+                var raw = spRow.height;
+                if (panel.spMode === "apps") raw = appsBody.preferredHeight;
+                else if (panel.spMode === "actions") raw = actionsBody.preferredHeight;
+                else if (panel.spMode === "clip") raw = clipBody.preferredHeight;
+                else if (panel.spMode === "emoji") raw = emojiBody.preferredHeight;
+                return Math.min(maxPanelH, raw);
             }
             width: (panel.spMode === "apps" && !appsListView) ? appsGridW : homeW
             Behavior on width {
@@ -167,8 +175,13 @@ PanelWindow {
                 NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
             }
             height: panel.spFull ? fullCard.height : (resPanel.visible ? resPanel.y + resPanel.height : spRow.height)
+            readonly property real openH: panel.spFull ? targetPanelH : (resPanel.visible ? resPanel.y + resPanel.height : spRow.height)
             x: Math.round((spotRoot.width - width) / 2)
-            y: Math.round(spotRoot.height * 0.24)
+            y: Math.max(host.barH + 16, Math.min(Math.round(spotRoot.height * 0.24), Math.round((spotRoot.height - openH * uiS) / 2)))
+            Behavior on y {
+                enabled: spot.vis > 0.99
+                NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
+            }
 
             property real vis: 0
             onVisChanged: if (vis <= 0.001 && panel.pop !== "spot") { stopSplitMorph(true); panel.spResetClosed(); }
@@ -449,7 +462,7 @@ PanelWindow {
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
                 readonly property int maxRows: /^(file|find)\s+/i.test(panel.spQuery) ? 5 : 99
-                height: listTop + Math.min(items.length > 0 ? items.length : keep, maxRows) * 46 + pad
+                height: Math.min(spot.maxPanelH, listTop + Math.min(items.length > 0 ? items.length : keep, maxRows) * 46 + pad)
                 Behavior on height { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
                 GGlass { anchors.fill: parent; gx: spg; cornerR: 28 }
                 MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: 28; dark: host.panelDarkMode; tint: host.menuBorderColor }
@@ -512,7 +525,6 @@ PanelWindow {
                                             source: host.iconSrc(rr.ico, 30)
                                             sourceSize: Qt.size(64, 64)
                                             fillMode: Image.PreserveAspectFit
-                                            asynchronous: true
                                             smooth: true
                                         }
                                         BarGlyph {
@@ -784,6 +796,7 @@ PanelWindow {
                             return arr;
                         }
 
+                        readonly property bool appsActive: spotWin.openish && panel.spMode === "apps"
                         readonly property bool searching: panel.spQuery.trim() !== ""
                         readonly property bool showHomeLayout: !spot.appsListView && spot.appsCat === "" && !searching
                         readonly property var suggestions: (host.appSections && host.appSections.length > 0 && host.appSections[0].apps)
@@ -929,7 +942,7 @@ PanelWindow {
                                     width: parent.width
                                     columns: 7
                                     Repeater {
-                                        model: appsBody.showHomeLayout ? appsBody.suggestions : []
+                                        model: appsBody.appsActive && !spot.appsListView && appsBody.showHomeLayout ? appsBody.suggestions : []
                                         delegate: SpotAppCell {
                                             required property var modelData
                                             e: modelData
@@ -952,7 +965,7 @@ PanelWindow {
                                     width: parent.width
                                     columns: 7
                                     Repeater {
-                                        model: appsBody.filteredApps
+                                        model: appsBody.appsActive && !spot.appsListView ? appsBody.filteredApps : []
                                         delegate: SpotAppCell {
                                             required property var modelData
                                             e: modelData.entry
@@ -991,7 +1004,7 @@ PanelWindow {
                             height: Math.max(0, parent.height - y - 8)
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
-                            model: appsBody.filteredApps
+                            model: appsBody.appsActive && spot.appsListView ? appsBody.filteredApps : []
                             delegate: Item {
                                 id: alr
                                 required property var modelData
@@ -1014,7 +1027,7 @@ PanelWindow {
                                     source: host.iconSrc(alr.e.icon, 26)
                                     sourceSize: Qt.size(64, 64)
                                     fillMode: Image.PreserveAspectFit
-                                    asynchronous: true; smooth: true
+                                    smooth: true
                                 }
                                 Text {
                                     x: 48; anchors.verticalCenter: parent.verticalCenter

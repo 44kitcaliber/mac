@@ -16,17 +16,17 @@ PanelWindow {
 
     screen: screenInfo
     anchors {
-        left: true
-        right: true
-        top: true
         bottom: true
     }
+    implicitWidth: 288
+    implicitHeight: 96
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
 
     WlrLayershell.namespace: "lerp-osd"
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.margins.bottom: Math.max(16, Math.round((screenInfo && screenInfo.height > 0 ? screenInfo.height : 720) * 0.22 - implicitHeight / 2))
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     visible: panel.toastScreen && (host.osdVisible || capsule.opacity > 0)
@@ -40,8 +40,7 @@ PanelWindow {
             z: 1000
             width: 256
             height: 67
-            x: Math.round((osdRoot.width - width) / 2)
-            y: Math.round(osdRoot.height * 0.78 - height / 2)
+            anchors.centerIn: parent
 
             opacity: osdWin.host.osdVisible ? 1 : 0
             scale: osdWin.host.osdVisible ? 1.0 : 0.94

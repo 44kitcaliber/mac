@@ -24,6 +24,7 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
+    mask: Region { item: swWin.shown ? dockPanel : null }
 
     WlrLayershell.namespace: "lerp-switcher"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -71,11 +72,6 @@ PanelWindow {
                 swWin.host.swCommit();
                 event.accepted = true;
             }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: swWin.host.swCancel()
         }
 
         Item {

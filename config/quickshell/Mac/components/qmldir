@@ -37,6 +37,7 @@ WorkspaceTip 1.0 WorkspaceTip.qml
 ScreenBar 1.0 ScreenBar.qml
 BarWindow 1.0 BarWindow.qml
 BarStripWindow 1.0 BarStripWindow.qml
+DismissWindow 1.0 DismissWindow.qml
 DockFolderStack 1.0 DockFolderStack.qml
 BarGlass 1.0 BarGlass.qml
 BarPalettes 1.0 BarPalettes.qml

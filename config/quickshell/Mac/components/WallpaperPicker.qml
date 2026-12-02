@@ -17,6 +17,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
+    mask: Region { item: (host.wpOpen && panel.toastScreen) ? modal : null }
     visible: (host.wpOpen && panel.toastScreen) || modal.opacity > 0
 
     WlrLayershell.namespace: "lerp-wallpaper"
@@ -65,8 +66,6 @@ PanelWindow {
                 grid.currentIndex = 0; grid.positionViewAtBeginning();
             }
         }
-
-        MouseArea { anchors.fill: parent; onClicked: WallpaperService.wpOpen = false }
 
         Item {
             id: modal

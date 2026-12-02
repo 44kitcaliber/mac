@@ -706,6 +706,13 @@ Scope {
                 }
             }
 
+            DismissWindow {
+                screenInfo: perScreen.modelData
+                panel: barWin.panelRef
+                layerNamespace: "lerp-bar-dismiss"
+                active: barWin.panelRef.pop !== "" && barWin.panelRef.pop !== "spot"
+            }
+
             BarWindow {
                 id: barWin
                 host: root
@@ -729,11 +736,27 @@ Scope {
                 panel: barWin.panelRef
             }
 
+            DismissWindow {
+                screenInfo: perScreen.modelData
+                layerNamespace: "lerp-switcher-dismiss"
+                ignoreExclusion: true
+                active: Boolean(root.swOpen && barWin.panelRef.toastScreen)
+                onDismissed: root.swCancel()
+            }
+
             SwitcherWindow {
                 host: root
                 panel: barWin.panelRef
                 screenInfo: perScreen.modelData
                 barPal: root.popPalette
+            }
+
+            DismissWindow {
+                screenInfo: perScreen.modelData
+                layerNamespace: "lerp-wallpaper-dismiss"
+                ignoreExclusion: true
+                active: Boolean(root.wpOpen && barWin.panelRef.toastScreen)
+                onDismissed: WallpaperService.wpOpen = false
             }
 
             WallpaperPicker {
@@ -753,6 +776,14 @@ Scope {
             ScreenshotStatus {
                 host: root
                 screenInfo: perScreen.modelData
+            }
+
+            DismissWindow {
+                screenInfo: perScreen.modelData
+                panel: barWin.panelRef
+                layerNamespace: "lerp-spotlight-dismiss"
+                ignoreExclusion: true
+                active: root.spotlightEnabled && barWin.panelRef.pop === "spot"
             }
 
             SpotlightWindow {

@@ -16,8 +16,10 @@ PanelWindow {
     screen: screenInfo
 
     anchors { left: true; right: true; top: true }
-    implicitHeight: host.barH + host.popRoom
+    implicitWidth: screenInfo ? screenInfo.width : 0
+    implicitHeight: Math.min(host.barH + host.popRoom, screenInfo && screenInfo.height > 0 ? screenInfo.height : host.barH + host.popRoom)
     color: "transparent"
+    visible: (ui.pop !== "" && ui.pop !== "spot") || (ui.toastsShown && host.notificationsEnabled) || ui.anyVisible
 
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
@@ -39,8 +41,6 @@ PanelWindow {
         Region { item: volPop.visible ? volPop : null }
         Region { item: kbPop.visible ? kbPop : null }
     }
-
-    IdleInhibitor { window: win; enabled: DesktopToolsService.keepAwake }
 
     Item {
         id: ui
@@ -383,22 +383,14 @@ PanelWindow {
         }
         readonly property var calData: { host.currentDate; return calCells(); }
 
-        MouseArea {
-            anchors.fill: parent
-            z: 5
-            visible: ui.pop !== "" && ui.pop !== "spot"
-            acceptedButtons: Qt.AllButtons
-            onPressed: ui.pop = ""
-        }
-
         VolumePopover { id: volPop; host: win.host; panel: ui; barPal: pal }
         KeyboardPopover { id: kbPop; host: win.host; panel: ui; barPal: pal }
 
         Item {
             id: toastMask
             x: toastArea.x; y: toastArea.y
-            width: ui.toastsShown ? toastArea.width : 0
-            height: ui.toastsShown ? toastArea.height : 0
+            width: toastArea.visible ? toastArea.width : 0
+            height: toastArea.visible ? toastArea.height : 0
         }
         NotificationToasts { id: toastArea; host: win.host; panel: ui; barPal: pal }
         NotificationCenter { id: notifPop; host: win.host; panel: ui; barPal: pal }
