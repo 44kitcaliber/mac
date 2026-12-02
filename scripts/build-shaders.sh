@@ -49,6 +49,7 @@ fi
 roots=(
     "$ROOT/config/quickshell/Mac"
     "$ROOT/config/quickshell/LerpLock"
+    "$ROOT/config/quickshell/LerpGreeter"
 )
 count=0
 for dir in "${roots[@]}"; do

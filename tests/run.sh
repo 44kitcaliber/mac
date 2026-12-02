@@ -51,6 +51,7 @@ sh tests/lock-ipc.test.sh
 sh tests/lock-watchdog.test.sh
 sh tests/hypridle-hook.test.sh
 sh tests/dialogs.test.sh
+sh tests/greeter-ui.test.sh
 sh tests/liquid-visual.test.sh
 
 echo "mac tests: ok"

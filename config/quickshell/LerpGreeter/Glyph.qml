@@ -1,0 +1,125 @@
+import QtQuick
+
+Canvas {
+    id: gl
+    property string kind: ""
+    property color color: "white"
+    property real level: 3
+    property bool flag: false
+    width: 18
+    height: 18
+    antialiasing: true
+
+    onKindChanged: requestPaint()
+    onColorChanged: requestPaint()
+    onLevelChanged: requestPaint()
+    onFlagChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+
+    onPaint: {
+        var ctx = getContext("2d");
+        ctx.reset();
+        var s = Math.min(width, height) / 18;
+        ctx.scale(s, s);
+        ctx.strokeStyle = gl.color;
+        ctx.fillStyle = gl.color;
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        var PI = Math.PI;
+        function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, PI * 2); }
+        function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+        switch (gl.kind) {
+        case "ethernet":
+            ctx.beginPath();
+            ctx.moveTo(5.2, 4.6); ctx.lineTo(1.6, 9); ctx.lineTo(5.2, 13.4);
+            ctx.moveTo(12.8, 4.6); ctx.lineTo(16.4, 9); ctx.lineTo(12.8, 13.4);
+            ctx.stroke();
+            circ(6.5, 9, 1.1); ctx.fill();
+            circ(9.0, 9, 1.1); ctx.fill();
+            circ(11.5, 9, 1.1); ctx.fill();
+            break;
+
+        case "wifi":
+            var radii = [3.8, 7.2, 10.6];
+            for (var i = 0; i < 3; i++) {
+                ctx.globalAlpha = i < gl.level ? 1 : 0.3;
+                ctx.beginPath();
+                ctx.arc(9, 14.6, radii[i], -PI * 0.75, -PI * 0.25);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            circ(9, 14.6, 1.3); ctx.fill();
+            if (gl.flag) line(2.5, 2.5, 15.5, 15.5);
+            break;
+
+        case "keyboard":
+            ctx.beginPath();
+            ctx.roundedRect(2.0, 4.4, 14.0, 9.2, 2.0, 2.0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(5.0, 7.6); ctx.lineTo(6.0, 7.6);
+            ctx.moveTo(8.5, 7.6); ctx.lineTo(9.5, 7.6);
+            ctx.moveTo(12.0, 7.6); ctx.lineTo(13.0, 7.6);
+            ctx.moveTo(5.5, 10.6); ctx.lineTo(12.5, 10.6);
+            ctx.stroke();
+            break;
+
+        case "sleep":
+            ctx.beginPath();
+            ctx.arc(9.8, 9, 5.6, 0.35 * PI, 1.68 * PI, false);
+            ctx.arc(12.2, 7.6, 4.4, 1.52 * PI, 0.56 * PI, true);
+            ctx.closePath();
+            ctx.stroke();
+            break;
+
+        case "restart":
+            ctx.beginPath();
+            ctx.arc(9, 9.2, 5.3, -0.35 * PI, 1.4 * PI, false);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(11.3, 3.0); ctx.lineTo(14.5, 4.3); ctx.lineTo(13.2, 7.3);
+            ctx.stroke();
+            break;
+
+        case "shutdown":
+            ctx.beginPath();
+            ctx.arc(9, 9.6, 5.3, -0.28 * PI, 1.28 * PI, false);
+            ctx.stroke();
+            line(9, 2.8, 9, 8.8);
+            break;
+
+        case "check":
+            ctx.beginPath();
+            ctx.moveTo(3.8, 9.5); ctx.lineTo(7.4, 13.0); ctx.lineTo(14.4, 5.4);
+            ctx.stroke();
+            break;
+
+        case "user":
+            circ(9, 6.2, 2.9); ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(9, 15.4, 5.4, 1.15 * PI, 1.85 * PI);
+            ctx.stroke();
+            break;
+
+        case "capslock":
+            ctx.beginPath();
+            ctx.moveTo(9, 2.2); ctx.lineTo(15.6, 9.2); ctx.lineTo(12, 9.2); ctx.lineTo(12, 12.4);
+            ctx.lineTo(6, 12.4); ctx.lineTo(6, 9.2); ctx.lineTo(2.4, 9.2);
+            ctx.closePath();
+            ctx.stroke();
+            line(6, 15.4, 12, 15.4);
+            break;
+
+        case "arrow":
+            line(5.0, 9.0, 13.0, 9.0);
+            ctx.beginPath();
+            ctx.moveTo(9.5, 5.6); ctx.lineTo(13.0, 9.0); ctx.lineTo(9.5, 12.4);
+            ctx.stroke();
+            break;
+        }
+    }
+}
