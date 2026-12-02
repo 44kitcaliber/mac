@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import LerpCore
 
 PanelWindow {
     id: stripWin
@@ -9,11 +10,10 @@ PanelWindow {
     required property var pluginHost
     required property var bpal
     required property var panel
-    readonly property bool popOpen: panel.pop !== "" && panel.pop !== "spot"
 
     screen: screenInfo
     anchors { left: true; right: true; top: true }
-    implicitHeight: host.barH + host.popRoom
+    implicitHeight: host.barH
     color: "transparent"
     visible: host.barEnabled
 
@@ -25,6 +25,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     mask: Region { item: stripMask }
+
+    IdleInhibitor { window: stripWin; enabled: DesktopToolsService.keepAwake }
 
     Item {
         id: stripRoot
@@ -47,21 +49,11 @@ PanelWindow {
                 onHoveredChanged: if (stripWin.panel) stripWin.panel.barStripHovered = hovered
             }
         }
-
-        MouseArea {
-            x: 0
-            y: stripWin.host.barH
-            width: stripWin.width
-            height: Math.max(0, stripWin.height - stripWin.host.barH)
-            visible: stripWin.popOpen
-            acceptedButtons: Qt.AllButtons
-            onPressed: stripWin.panel.pop = ""
-        }
     }
 
     Item {
         id: stripMask
         width: stripWin.width
-        height: stripWin.popOpen ? stripWin.height : stripWin.host.barH
+        height: stripWin.host.barH
     }
 }
