@@ -252,7 +252,7 @@ PageBase {
             }
             Field {
                 title: I18n.tr("Automatic Lerp UI scaling")
-                subtitle: I18n.tr("Adapts shell scale on screens smaller than 1920\u00d71080.")
+                subtitle: I18n.tr("Adapts shell scale on screens smaller than 1024\u00d7600.")
                 Toggle {
                     label: I18n.tr("Automatic Lerp UI scaling")
                     checked: page.uiScaleAuto

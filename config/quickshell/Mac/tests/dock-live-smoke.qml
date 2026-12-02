@@ -72,11 +72,15 @@ Item {
         var dock = host.dock;
         check(dock.monitor === "DP-1", "Dock monitor preference was not read from the store");
 
-        // Quickshell.screens drives DockFacade.autoUiScale; the fake's smallest
-        // screen is 1280x720, so the automatic scale clamps to 0.7 and the empty
-        // bar section leaves uiS there.
-        check(dock.autoUiScale === 0.7, "screens did not drive autoUiScale");
-        check(dock.uiS === 0.7, "uiS did not follow the automatic scale");
+        // Quickshell.screens drives DockFacade.autoUiScale; 1280x720 logical
+        // (e.g. 1080p at 1.5x HiDPI) stays at crisp 1.0, while sub-1024x600
+        // screens clamp down to 0.7.
+        check(dock.autoUiScale === 1, "1280x720 logical screen should not auto-shrink below 1.0");
+        check(dock.uiS === 1, "uiS did not follow the automatic scale");
+        Quickshell.screens = Quickshell.screens.concat([{ name: "DSI-1", width: 700, height: 400 }]);
+        check(dock.autoUiScale === 0.7, "sub-1024x600 screen did not drive autoUiScale to 0.7");
+        check(dock.uiS === 0.7, "uiS did not follow clamped autoUiScale");
+        Quickshell.screens = Quickshell.screens.slice(0, 3);
 
         // The fixture SettingsCore module must resolve to its singleton.
         check(SettingsStore.schemaVersion === 4, "SettingsCore stub schemaVersion is wrong");

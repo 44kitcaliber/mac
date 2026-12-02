@@ -22,7 +22,19 @@ PanelWindow {
         host: win.host
         screenCfg: win.sd
     }
-    readonly property int dIconSize: metrics.iconSize
+    readonly property int dIconSize: {
+        var base = metrics.iconSize;
+        var sw = (screenInfo && screenInfo.width > 0) ? screenInfo.width : 0;
+        var count = win.localAppCount + (host.hasDockPlugins ? host.dockPluginItems.length : 0);
+        if (sw <= 0 || count <= 0) return base;
+        var fixedW = host.hPad * 2
+                     + Math.max(0, win.localAppCount + win.localSepCount - 1) * metrics.spacing
+                     + win.localSepCount * host.sepWidth
+                     + (host.hasDockPlugins ? metrics.spacing + Math.max(0, host.dockPluginItems.length - 1) * Math.max(2, Math.round(metrics.spacing / 2)) : 0);
+        var avail = sw - 24 - fixedW;
+        if (avail <= 0) return Math.min(base, 28);
+        return Math.max(24, Math.min(base, Math.floor(avail / count)));
+    }
     readonly property real dMagnification: metrics.magnification
     readonly property int dSpacing: metrics.spacing
     readonly property int dMargin: metrics.margin
@@ -37,9 +49,10 @@ PanelWindow {
     readonly property string dIconTintColor: metrics.iconTintColor
     readonly property real dIconTintStrength: metrics.iconTintStrength
     readonly property real dEffMag: metrics.effMag
-    readonly property int dBgHeight: metrics.bgHeight
-    readonly property real dMagRadius: metrics.magRadius
-    readonly property int dWindowHeight: metrics.windowHeight
+    readonly property int dBgHeight: dIconSize + host.topPad + host.bottomPad
+    readonly property real dMagRadius: (dIconSize + dSpacing) * 2.6
+    readonly property int dWindowHeight: Math.min(metrics.windowHeight, screenInfo && screenInfo.height > 0 ? screenInfo.height : metrics.windowHeight)
+    readonly property int dCompactHeight: Math.min(win.dWindowHeight, Math.ceil((win.dMargin + win.dBgHeight + win.dIconSize * (win.dEffMag - 1) + 72) / 4) * 4)
     // Single animated gap value drives glass width (+pinGap), row center (-pinGap/2), and right-side cell shift (+pinGap).
     readonly property bool pinHere: host.pinDragActive && host.pinDragScreen === screenInfo.name
     property bool gapWanted: false
@@ -260,7 +273,7 @@ PanelWindow {
     }
 
     anchors { left: true; right: true; bottom: true }
-    implicitHeight: win.dWindowHeight
+    implicitHeight: (ui.menuOpen || menu.visible || ui.stackItem !== null || folderStack.visible) ? win.dWindowHeight : win.dCompactHeight
     color: "transparent"
 
     exclusionMode: ExclusionMode.Normal
@@ -745,6 +758,7 @@ PanelWindow {
             }
         }
         DockFolderStack {
+            id: folderStack
             host: win.host
             metrics: win.metrics
             panel: ui

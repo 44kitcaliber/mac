@@ -384,7 +384,7 @@ PageBase {
         }
         Field {
             title: I18n.tr("Automatic scaling")
-            subtitle: I18n.tr("Shrinks the menu bar, Spotlight, Control Centre and Settings on screens smaller than 1920\u00d71080")
+            subtitle: I18n.tr("Shrinks the menu bar, Spotlight, Control Centre and Settings on screens smaller than 1024\u00d7600")
             Toggle {
                 checked: ctx.bar ? ctx.bar.uiScaleAuto : true
                 onToggled: v => { if (ctx.bar) ctx.setBar("uiScaleAuto", v); }

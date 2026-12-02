@@ -220,10 +220,10 @@ Window {
     }
     readonly property real screenHeight: screenDim("height", 1080)
     readonly property real screenWidth: screenDim("width", 1920)
-    readonly property real screenComfort: 1.09
+    readonly property real screenComfort: 1.0
     readonly property real uiScale: (dock ? dock.uiS : 1) * screenComfort
     readonly property int preferredWidth: Math.min(Math.round(screenWidth * 0.86), Math.round(860 * uiScale))
-    readonly property int preferredHeight: Math.min(Math.round(screenHeight * 0.82), Math.round(640 * uiScale))
+    readonly property int preferredHeight: Math.min(Math.round(screenHeight * 0.78), Math.round(640 * uiScale))
     readonly property int targetWidth: userWidth > 0
         ? Math.min(Math.round(screenWidth * 0.96), Math.max(minimumWidth, userWidth))
         : preferredWidth

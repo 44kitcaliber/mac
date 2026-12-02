@@ -24,7 +24,7 @@ MenuPopoverBase {
 
     shown: panel.pop === "tray"
     anchorX: panel.trayX
-    height: Math.min(menuCol.height + 14, host.popRoom - 20)
+    height: Math.min(menuCol.height + 14, Math.max(120, Math.min(panel.height - host.barH - 20, host.popRoom - 20)))
     gradientTop: host.panelDarkMode ? Qt.rgba(0.12, 0.13, 0.16, 0.55) : Qt.rgba(0.98, 0.98, 0.99, 0.72)
     gradientBottom: host.panelDarkMode ? Qt.rgba(0.08, 0.09, 0.11, 0.65) : Qt.rgba(0.94, 0.95, 0.97, 0.78)
     overlayBorder: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)

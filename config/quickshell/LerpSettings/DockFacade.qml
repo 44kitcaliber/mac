@@ -28,7 +28,7 @@ QtObject {
             if (s.width * s.height < smallest.width * smallest.height)
                 smallest = s;
         }
-        return Math.max(0.7, Math.min(1, Math.min(smallest.width / 1920, smallest.height / 1080)));
+        return Math.max(0.7, Math.min(1, Math.min(smallest.width / 1024, smallest.height / 600)));
     }
     readonly property real uiS: Math.max(0.5, Math.min(1.25,
         (barData.uiScaleAuto !== false ? autoUiScale : 1)
