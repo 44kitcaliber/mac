@@ -55,8 +55,15 @@ PageBase {
 
     function runSystemUpdate() {
         var cmds = [];
-        if (page.pkgCount > 0 && page.pkgMgr === "pacman") {
-            cmds.push("if command -v paru >/dev/null 2>&1; then paru -Syu; elif command -v yay >/dev/null 2>&1; then yay -Syu; else sudo pacman -Syu; fi");
+        if (page.pkgCount > 0) {
+            if (page.pkgMgr === "pacman")
+                cmds.push("if command -v paru >/dev/null 2>&1; then paru -Syu; elif command -v yay >/dev/null 2>&1; then yay -Syu; else sudo pacman -Syu; fi");
+            else if (page.pkgMgr === "dnf")
+                cmds.push("sudo dnf upgrade");
+            else if (page.pkgMgr === "apt")
+                cmds.push("sudo apt-get update && sudo apt-get upgrade");
+            else if (page.pkgMgr === "zypper")
+                cmds.push("sudo zypper dup");
         }
         if (page.flatpakCount > 0) cmds.push("flatpak update");
         if (cmds.length === 0 || !page.ctx) return;

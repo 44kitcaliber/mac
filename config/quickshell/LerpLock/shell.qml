@@ -414,7 +414,7 @@ ShellRoot {
         running: true
         command: [
             "sh", "-c",
-            "for s in hyprlock login system-auth common-auth; do " +
+            "for s in lerp-lock hyprlock login system-auth common-auth; do " +
             "for d in /etc/pam.d /usr/lib/pam.d; do " +
             "if [ -r \"$d/$s\" ]; then printf '%s\\t%s\\n' \"$d\" \"$s\"; exit 0; fi; " +
             "done; done"
