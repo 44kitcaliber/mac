@@ -4,6 +4,16 @@ The macOS-inspired desktop shell for Lerp on Hyprland and Quickshell, built on [
 
 `mac` ships the Liquid Glass menu bar, Dock, Spotlight, Control Center, standalone Settings app, and isolated lock screen. All shared services, plugin runtime, settings schema, C++ `SettingsCore` modules, and core CLI helpers live in `core`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/desktop-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="assets/desktop-light.webp">
+  <img alt="mac desktop shell" src="assets/desktop-dark.webp">
+</picture>
+
+<p align="center">
+  <sub><a href="assets/desktop-dark.webp">Dark</a> · <a href="assets/desktop-light.webp">Light</a></sub>
+</p>
+
 ## Directory layout
 
 | Path | Contents |
