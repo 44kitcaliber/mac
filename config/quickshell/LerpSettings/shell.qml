@@ -162,4 +162,11 @@ ShellRoot {
         function toggle(): void { if (prefsWindow.visible) close(); else open(); }
         function pane(id: string): void { prefsWindow.openRoute(id); open(); }
     }
+
+    // Exit after 60s hidden to free RAM while keeping quick re-opens instant via IPC.
+    Timer {
+        interval: 60000
+        running: !prefsWindow.visible && !Quickshell.env("LERP_SETTINGS_CAPTURE")
+        onTriggered: Qt.quit()
+    }
 }
