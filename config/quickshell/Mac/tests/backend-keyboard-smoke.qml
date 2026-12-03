@@ -332,14 +332,10 @@ QtObject {
         TestClock.advance(200);
         clearCalls();
 
-        TestClock.advance(1600);
-        eq(refreshCount(), 1, "the 1600 ms poll did not run with two layouts");
+        TestClock.advance(3200);
+        eq(refreshCount(), 0, "idle keyboard layouts must not poll j/devices");
 
         s.enabled = false;
-        clearCalls();
-        TestClock.advance(1600);
-        eq(refreshCount(), 0, "the poll kept running while disabled");
-
         s.refresh();
         eq(refreshCount(), 1, "refresh is not callable while disabled");
 
@@ -350,16 +346,6 @@ QtObject {
         eq(refreshCount(), 2, "the post-switch refresh did not run while disabled");
 
         s.enabled = true;
-        clearCalls();
-        TestClock.advance(1600);
-        eq(refreshCount(), 1, "the poll did not resume when enabled");
-
-        // One layout disables the poll even while enabled.
-        apply(s, [kb("k", "us", "English (US)", 0, true)]);
-        TestClock.advance(200);
-        clearCalls();
-        TestClock.advance(3200);
-        eq(refreshCount(), 0, "the poll ran with only one layout");
     }
 
     function checkFailures(s) {

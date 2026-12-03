@@ -49,10 +49,6 @@ Item {
         }
         return -1;
     }
-    function alignAfterRetry() {
-        var due = retryDue();
-        if (due > FakeClock.now) FakeClock.advance(due - FakeClock.now + 1);
-    }
     function hiddenPath() { return Paths.config("lerp/titlebars-hidden"); }
     function forcedPath() { return Paths.config("lerp/titlebars-forced"); }
     function setLists(hidden, forced) { Settings.titlebars = { hidden: hidden, forced: forced }; }
@@ -112,22 +108,21 @@ Item {
     }
 
     function checkStyleAndEscaping(tb) {
-        alignAfterRetry();
+        eq(retryDue(), -1, "retry timer stays stopped while in sync");
         var before = calls().length;
         Settings.appearance = { trafficLights: "flat" };
         eq(tb.buttonsStyle(), 1, "flat traffic lights map to style 1");
-        advance(80);
-        eq(calls().length, before, "style-only change has no dedicated 80 ms trigger");
-        advance(5000);
-        eq(calls().length, before + 3, "style change is picked up by the retry timer");
+        advance(79);
+        eq(calls().length, before, "style change waits for the 80 ms coalescer");
+        advance(1);
+        eq(calls().length, before + 3, "style change pushes via the 80 ms coalescer");
         eq(command(before), hiddenFor("c"), "hidden list unchanged by a style push");
         eq(command(before + 1), forcedFor(""), "forced list unchanged by a style push");
         eq(command(before + 2), styleFor(1), "flat style pushed live");
 
-        alignAfterRetry();
         Settings.appearance = null;
         eq(tb.buttonsStyle(), 0, "missing appearance falls back to liquid");
-        advance(5000);
+        advance(80);
 
         before = calls().length;
         setLists(['foo"bar'], ['a"b']);
