@@ -53,20 +53,24 @@ Scope {
         NumberAnimation { target: card; property: "shakeOffset"; to: 0; duration: Theme.fast; easing.type: Easing.OutQuad }
     }
 
+    property var latchedScreen: null
+    function pickScreen() {
+        var focused = Hyprland.focusedMonitor;
+        if (focused) {
+            var all = Quickshell.screens;
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].name === focused.name) return all[i];
+            }
+        }
+        return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
+    }
+    onOpenChanged: if (open) latchedScreen = pickScreen()
+
     PanelWindow {
         id: overlay
 
         visible: root.open || dimBackdrop.opacity > 0.01 || card.opacity > 0.01
-        screen: {
-            var focused = Hyprland.focusedMonitor;
-            if (focused) {
-                var all = Quickshell.screens;
-                for (var i = 0; i < all.length; i++) {
-                    if (all[i].name === focused.name) return all[i];
-                }
-            }
-            return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
-        }
+        screen: root.latchedScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
@@ -111,6 +115,7 @@ Scope {
                 color: Qt.rgba(0, 0, 0, Theme.dark ? 0.50 : 0.22)
                 opacity: card.opacity
                 scale: card.scale
+                cached: false
             }
 
             Rectangle {

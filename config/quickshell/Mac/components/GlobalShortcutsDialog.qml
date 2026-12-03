@@ -284,6 +284,7 @@ Scope {
                     color: Qt.rgba(0, 0, 0, root.dark ? 0.50 : 0.22)
                     opacity: card.opacity
                     scale: card.scale
+                    cached: false
                 }
 
                 Rectangle {

@@ -52,7 +52,6 @@ PanelWindow {
     readonly property int dBgHeight: dIconSize + host.topPad + host.bottomPad
     readonly property real dMagRadius: (dIconSize + dSpacing) * 2.6
     readonly property int dWindowHeight: Math.min(metrics.windowHeight, screenInfo && screenInfo.height > 0 ? screenInfo.height : metrics.windowHeight)
-    readonly property int dCompactHeight: Math.min(win.dWindowHeight, Math.ceil((win.dMargin + win.dBgHeight + win.dIconSize * (win.dEffMag - 1) + 72) / 4) * 4)
     // Single animated gap value drives glass width (+pinGap), row center (-pinGap/2), and right-side cell shift (+pinGap).
     readonly property bool pinHere: host.pinDragActive && host.pinDragScreen === screenInfo.name
     property bool gapWanted: false
@@ -273,7 +272,8 @@ PanelWindow {
     }
 
     anchors { left: true; right: true; bottom: true }
-    implicitHeight: (ui.menuOpen || menu.visible || ui.stackItem !== null || folderStack.visible) ? win.dWindowHeight : win.dCompactHeight
+    // Keep surface height constant so opening menus or folder stacks never reallocates the Wayland buffer; maskItem clips input.
+    implicitHeight: win.dWindowHeight
     color: "transparent"
 
     exclusionMode: ExclusionMode.Normal
@@ -453,11 +453,12 @@ PanelWindow {
 
         Item {
             id: maskItem
+            readonly property bool fullInput: ui.menuOpen || ui.stackItem !== null || folderStack.visible
             // Quantize mask width to 64 px steps on hover to avoid updating the Wayland input region every frame.
             readonly property real maskW: hh.hovered ? Math.min(ui.width, Math.ceil((dock.width + 8) / 64) * 64) : dock.width
-            x: ui.menuOpen ? 0 : (ui.width - maskW) / 2
-            width: ui.menuOpen ? ui.width : maskW
-            y: ui.menuOpen ? 0 : (ui.tucked ? ui.height - 3 : ((hh.hovered || ui.fileDrag) ? ui.activeTop : dock.y))
+            x: fullInput ? 0 : (ui.width - maskW) / 2
+            width: fullInput ? ui.width : maskW
+            y: fullInput ? 0 : (ui.tucked ? ui.height - 3 : ((hh.hovered || ui.fileDrag) ? ui.activeTop : dock.y))
             height: ui.height - y
         }
 

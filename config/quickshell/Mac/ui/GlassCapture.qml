@@ -168,15 +168,4 @@ Item {
             }
         }
     }
-
-    Timer {
-        id: keepT
-        interval: 1000
-        repeat: true
-        running: root._keepLast && root.glassOn && root.hasContent && !root._fading && !root.settling
-        onTriggered: {
-            if (root._keepLast && root.hasContent && !root._fading)
-                lastFrame.scheduleUpdate();
-        }
-    }
 }

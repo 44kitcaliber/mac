@@ -66,6 +66,7 @@ Popup {
             blur: root.shadowBlur
             spread: 0
             color: Qt.rgba(0, 0, 0, root.shadowAlpha)
+            cached: false
         }
         Rectangle {
             id: card

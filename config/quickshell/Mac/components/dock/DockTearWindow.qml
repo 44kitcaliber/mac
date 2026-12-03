@@ -171,7 +171,7 @@ PanelWindow {
         visible: shown && opacity > 0.01
         opacity: 0
         transformOrigin: Item.Center
-        RectangularShadow { anchors.fill: parent; radius: 10; blur: 30; offset.y: 8; color: Qt.rgba(0, 0, 0, 0.30) }
+        RectangularShadow { anchors.fill: parent; radius: 10; blur: 30; offset.y: 8; color: Qt.rgba(0, 0, 0, 0.30); cached: false }
         Rectangle { anchors.fill: parent; radius: 10; color: Qt.rgba(0.09, 0.08, 0.09, 0.88) }
         ScreencopyView {
             id: oldSv
@@ -220,6 +220,7 @@ PanelWindow {
             anchors.fill: parent; radius: 10
             offset.y: 6 + 14 * tearGhost.lift; blur: 18 + 32 * tearGhost.lift; spread: 0
             color: Qt.rgba(0, 0, 0, 0.30 + 0.15 * tearGhost.lift)
+            cached: false
         }
         // Dark backing so translucent terminals remain readable while dragged outside compositor blur.
         Rectangle {

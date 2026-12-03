@@ -1322,7 +1322,7 @@ PanelWindow {
                                             sourceSize: Qt.size(72, 72)
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
-                                            layer.enabled: true
+                                            layer.enabled: cr.modelData.kind === "image"
                                             layer.effect: MultiEffect {
                                                 maskEnabled: true
                                                 maskSource: thMask

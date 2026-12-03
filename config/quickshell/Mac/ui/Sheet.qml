@@ -53,7 +53,7 @@ QQC.Popup {
     }
 
     background: Item {
-        RectangularShadow { anchors.fill: parent; radius: 24; blur: 40; offset.y: 12; color: Qt.rgba(0, 0, 0, 0.45) }
+        RectangularShadow { anchors.fill: parent; radius: 24; blur: 40; offset.y: 12; color: Qt.rgba(0, 0, 0, 0.45); cached: false }
         Rectangle {
             anchors.fill: parent
             radius: 24

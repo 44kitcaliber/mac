@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Window
 import ".."
 
 CCTile {
@@ -46,10 +49,12 @@ CCTile {
             anchors.fill: parent
             fillMode: Image.PreserveAspectCrop
             source: np.source
+            sourceSize: Qt.size(Math.ceil(width * Math.max(1, Screen.devicePixelRatio)),
+                                Math.ceil(height * Math.max(1, Screen.devicePixelRatio)))
             retainWhileLoading: np.retainWhileLoading
             asynchronous: true
             smooth: true
-            layer.enabled: true
+            layer.enabled: npArt.status === Image.Ready
             layer.smooth: true
             layer.effect: MultiEffect {
                 maskEnabled: true
