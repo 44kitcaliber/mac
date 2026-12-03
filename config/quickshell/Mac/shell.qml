@@ -68,6 +68,8 @@ ShellRoot {
         id: globalShortcuts
         onSpotlightRequested: shellBar.search()
         onSpotlightPanelRequested: function(mode) { shellBar.spotOpen(mode); }
+        onAppsGridCloseRequested: shellBar.spotCloseApps()
+        onNotificationsToggleRequested: shellBar.notifPopToggle()
     }
 
     Instantiator {
@@ -121,6 +123,7 @@ ShellRoot {
         void HyprConfigService.windowPlacementSupported;
         void WorkspaceService.wsIds;
         void SwitcherService.swOpen;
+        void OverviewService.open;
         console.log("[theme] tokens ready:", Theme.dark ? "dark" : "light", Theme.base + "ms", "accent", Theme.accent)
         Plugins.commandHost = pluginCommands;
         Plugins.searchHost = pluginSearchProviders;

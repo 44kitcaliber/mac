@@ -19,6 +19,7 @@ PageBase {
     property int mouseMaxSpeed: 10
 
     readonly property bool tpDwt: page.ctx && page.ctx.bar ? page.ctx.bar.tpDwt === true : true
+    readonly property bool tpDisableOnMouse: page.ctx && page.ctx.bar ? page.ctx.bar.tpDisableOnMouse === true : false
     // Slider runs Slow (0 -> 1000 ms) to Fast (800 -> 200 ms).
     readonly property real doubleClickSliderVal: Math.max(0, Math.min(800, 1000 - page.doubleClickMs))
 
@@ -65,16 +66,14 @@ PageBase {
         }
         Field {
             title: I18n.tr("Ignore built-in trackpad when mouse is present")
-            subtitle: !page.gsettingsAvailable && page.statusChecked
-                      ? I18n.tr("Requires GSettings (org.gnome.desktop.peripherals.touchpad).")
-                      : ""
+            subtitle: I18n.tr("Automatically disables the laptop touchpad while an external mouse is connected.")
             Toggle {
                 label: I18n.tr("Ignore built-in trackpad when mouse is present")
-                enabled: page.gsettingsAvailable
-                checked: page.ignoreTrackpad
+                checked: page.tpDisableOnMouse
                 onToggled: v => {
-                    page.ignoreTrackpad = v;
-                    gs.set("org.gnome.desktop.peripherals.touchpad", "send-events", v ? "'disabled-on-external-mouse'" : "'enabled'");
+                    if (page.ctx) page.ctx.setBar("tpDisableOnMouse", v);
+                    if (page.gsettingsAvailable)
+                        gs.set("org.gnome.desktop.peripherals.touchpad", "send-events", v ? "'disabled-on-external-mouse'" : "'enabled'");
                 }
             }
         }

@@ -280,7 +280,7 @@ PanelWindow {
     exclusiveZone: win.dHideMode === "never" ? win.dBgHeight + win.dMargin : 0
 
     WlrLayershell.namespace: "lerp-dock"
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: (OverviewService.open || OverviewService.nativeOpen) ? WlrLayer.Overlay : WlrLayer.Top
 
     mask: Region { item: maskItem }
 

@@ -104,6 +104,22 @@ Item {
         property bool tpNatural: true
         property real tpScroll: 0.7
         property bool tpDwt: true
+        property bool tpClickfinger: true
+        property bool tpTapAndDrag: true
+        property int tpDragLock: 0
+        property bool tpThreeFingerDrag: false
+        property bool tpDisableOnMouse: false
+        property int tpSwipeDistance: 700
+        property bool tpSwipeInvert: false
+        property string tpThreeFingerTap: "middle"
+        property bool tpGestureSpaces: true
+        property bool tpGestureMissionControl: true
+        property bool tpGestureAppExpose: true
+        property bool tpGestureSwitcher: true
+        property bool tpGestureVolume: true
+        property bool tpGestureAppsGrid: true
+        property bool tpGestureShowDesktop: true
+        property bool tpGestureNotifications: true
 
         property string lockClockDate: "long"
         property string lockClockFont: "rounded"

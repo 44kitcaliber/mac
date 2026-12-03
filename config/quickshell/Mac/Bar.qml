@@ -141,6 +141,8 @@ Scope {
     property string spotWant: "home"
     signal ccRequest(bool open)
     signal spotQueryRequested(string query)
+    signal spotCloseAppsRequested()
+    signal notifPopToggleRequested()
     function search() {
         if (!spotlightEnabled && launcher === "") return;
         spotWant = "home";
@@ -148,6 +150,8 @@ Scope {
         else spotRequest++;
     }
     function spotOpen(mode) { if (!spotlightEnabled) return; spotWant = mode; spotRequest++; }
+    function spotCloseApps() { spotCloseAppsRequested(); }
+    function notifPopToggle() { notifPopToggleRequested(); }
     function spotQuery(q) { if (!spotlightEnabled) return; spotQueryRequested(String(q)); }
 
     readonly property var defaultBarWidgets: ["systemMenu", "appMenus", "workspaces", "volume", "keyboard", "notifications", "wifi", "bluetooth", "privacy", "controlCenter"]
@@ -754,6 +758,16 @@ Scope {
                     panel: barWin.panelRef
                     screenInfo: perScreen.modelData
                     barPal: root.popPalette
+                }
+            }
+
+            DeferredLoader {
+                wantOpen: Boolean(OverviewService.open && barWin.panelRef.toastScreen)
+                unloadMs: 15000
+                OverviewWindow {
+                    host: root
+                    panel: barWin.panelRef
+                    screenInfo: perScreen.modelData
                 }
             }
 

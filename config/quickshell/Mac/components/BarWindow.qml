@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import LerpCore
+import LerpSystem
 
 PanelWindow {
     id: win
@@ -118,6 +119,12 @@ PanelWindow {
         // Poll PipeWire graph only while the volume popover is open; triggeredOnStart avoids a stale first frame.
         Timer { interval: 1500; repeat: true; triggeredOnStart: true; running: ui.pop === "vol"; onTriggered: AudioService.audioTick++ }
         readonly property bool toastScreen: Quickshell.screens.length === 1 || (Hyprland.focusedMonitor !== null && Hyprland.focusedMonitor.name === screenInfo.name)
+        readonly property bool appsGridShown: ui.toastScreen && ui.pop === "spot" && ui.spMode === "apps"
+        onAppsGridShownChanged: {
+            if (!ui.toastScreen) return;
+            HyprlandRequest.request(Hyprland.requestSocketPath,
+                "eval _G.lerp_apps_grid_open = " + (appsGridShown ? "true" : "false"));
+        }
         readonly property bool menuKeys: pop === "system" || pop === "app" || pop === "tray"
         readonly property bool toastsShown: toastScreen && host.notifToasts.count > 0
 
@@ -154,6 +161,15 @@ PanelWindow {
             function onNotifPopRequest(open) {
                 if (!ui.toastScreen) return;
                 if (open) ui.openPop("notif", ui.width - 60); else if (ui.pop === "notif") ui.pop = "";
+            }
+            function onNotifPopToggleRequested() {
+                if (!ui.toastScreen) return;
+                if (ui.pop === "notif") ui.pop = "";
+                else ui.openPop("notif", ui.width - 60);
+            }
+            function onSpotCloseAppsRequested() {
+                if (!ui.toastScreen) return;
+                if (ui.pop === "spot" && ui.spMode === "apps") ui.pop = "";
             }
             function onWifiJoinRequested(ssid) {
                 if (!ui.toastScreen) return;

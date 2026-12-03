@@ -3,6 +3,12 @@ import QtQuick
 Item {
     id: preview
     property int tab: 0    // 0: Point & Click | 1: Scroll & Zoom | 2: More Gestures
+    property string gestureHint: ""
+    property int coreFingers: 3
+    readonly property int gestureFingers: (gestureHint === "switcher" || gestureHint === "volume" || gestureHint === "apps" || gestureHint === "desktop" || gestureHint === "notif") ? 4 : coreFingers
+    readonly property bool gestureVertical: gestureHint === "mission" || gestureHint === "expose" || gestureHint === "volume"
+    readonly property bool gesturePinch: gestureHint === "apps" || gestureHint === "desktop"
+    readonly property bool gestureTap: gestureHint === "notif"
     implicitWidth: 468
     implicitHeight: 146
     width: parent ? parent.width : implicitWidth
@@ -79,11 +85,11 @@ Item {
                 spacing: 6
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
+                    spacing: preview.gesturePinch ? (preview.gestureHint === "desktop" ? 9 : 4) : 5
                     Repeater {
-                        model: 3
+                        model: preview.gestureFingers
                         delegate: Rectangle {
-                            width: 10; height: 10; radius: 5
+                            width: 9; height: 9; radius: 4.5
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
                             border.width: 1.5
                             border.color: Theme.accent
@@ -91,9 +97,24 @@ Item {
                     }
                 }
                 Rectangle {
+                    visible: !preview.gestureVertical && !preview.gestureTap
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 44; height: 2; radius: 1
+                    width: preview.gesturePinch ? 28 : 44; height: 2; radius: 1
                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                }
+                Rectangle {
+                    visible: preview.gestureVertical
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 2; height: 18; radius: 1
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+                }
+                Rectangle {
+                    visible: preview.gestureTap
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 20; height: 20; radius: 10
+                    color: "transparent"
+                    border.width: 1.2
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
                 }
             }
         }

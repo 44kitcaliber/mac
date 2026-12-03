@@ -12,6 +12,7 @@ OsdWindow 1.0 OsdWindow.qml
 SpotlightWindow 1.0 SpotlightWindow.qml
 ControlCenter 1.0 ControlCenter.qml
 SwitcherWindow 1.0 SwitcherWindow.qml
+OverviewWindow 1.0 OverviewWindow.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 NotificationCenter 1.0 NotificationCenter.qml
 PSwitch 1.0 PSwitch.qml

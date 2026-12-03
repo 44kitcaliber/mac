@@ -77,6 +77,22 @@ QtObject {
     readonly property var tpNatural: target ? target.tpNatural : undefined
     readonly property var tpScroll: target ? target.tpScroll : undefined
     readonly property var tpDwt: target ? target.tpDwt : undefined
+    readonly property var tpClickfinger: target ? target.tpClickfinger : undefined
+    readonly property var tpTapAndDrag: target ? target.tpTapAndDrag : undefined
+    readonly property var tpDragLock: target ? target.tpDragLock : undefined
+    readonly property var tpThreeFingerDrag: target ? target.tpThreeFingerDrag : undefined
+    readonly property var tpDisableOnMouse: target ? target.tpDisableOnMouse : undefined
+    readonly property var tpSwipeDistance: target ? target.tpSwipeDistance : undefined
+    readonly property var tpSwipeInvert: target ? target.tpSwipeInvert : undefined
+    readonly property var tpThreeFingerTap: target ? target.tpThreeFingerTap : undefined
+    readonly property var tpGestureSpaces: target ? target.tpGestureSpaces : undefined
+    readonly property var tpGestureMissionControl: target ? target.tpGestureMissionControl : undefined
+    readonly property var tpGestureAppExpose: target ? target.tpGestureAppExpose : undefined
+    readonly property var tpGestureSwitcher: target ? target.tpGestureSwitcher : undefined
+    readonly property var tpGestureVolume: target ? target.tpGestureVolume : undefined
+    readonly property var tpGestureAppsGrid: target ? target.tpGestureAppsGrid : undefined
+    readonly property var tpGestureShowDesktop: target ? target.tpGestureShowDesktop : undefined
+    readonly property var tpGestureNotifications: target ? target.tpGestureNotifications : undefined
 
     readonly property var lockClockDate: target ? target.lockClockDate : undefined
     readonly property var lockClockFont: target ? target.lockClockFont : undefined

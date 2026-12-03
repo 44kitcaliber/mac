@@ -101,6 +101,22 @@ QtObject {
     readonly property bool tpTap: barData.tpTap !== false
     readonly property bool tpDwt: barData.tpDwt !== false
     readonly property real tpScroll: barData.tpScroll !== undefined ? barData.tpScroll : 0.7
+    readonly property bool tpClickfinger: barData.tpClickfinger !== false
+    readonly property bool tpTapAndDrag: barData.tpTapAndDrag !== false
+    readonly property int tpDragLock: barData.tpDragLock !== undefined ? barData.tpDragLock : 0
+    readonly property bool tpThreeFingerDrag: barData.tpThreeFingerDrag === true
+    readonly property bool tpDisableOnMouse: barData.tpDisableOnMouse === true
+    readonly property int tpSwipeDistance: barData.tpSwipeDistance !== undefined ? barData.tpSwipeDistance : 700
+    readonly property bool tpSwipeInvert: barData.tpSwipeInvert === true
+    readonly property string tpThreeFingerTap: barData.tpThreeFingerTap || "middle"
+    readonly property bool tpGestureSpaces: barData.tpGestureSpaces !== false
+    readonly property bool tpGestureMissionControl: barData.tpGestureMissionControl !== false
+    readonly property bool tpGestureAppExpose: barData.tpGestureAppExpose !== false
+    readonly property bool tpGestureSwitcher: barData.tpGestureSwitcher !== false
+    readonly property bool tpGestureVolume: barData.tpGestureVolume !== false
+    readonly property bool tpGestureAppsGrid: barData.tpGestureAppsGrid !== false
+    readonly property bool tpGestureShowDesktop: barData.tpGestureShowDesktop !== false
+    readonly property bool tpGestureNotifications: barData.tpGestureNotifications !== false
     readonly property string keyboardLayout: ""
 
     readonly property var ccCatalog: [

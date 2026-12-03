@@ -392,7 +392,13 @@ Scope {
             lockClockMaterial: "glass", lockClockIntensity: 0.6, lockClockDate: "long",
             gamingMode: false, gamingAuto: true,
             kbRepeatRate: 35, kbRepeatDelay: 250, mouseSens: 0, mouseNatural: false,
-            tpNatural: true, tpTap: true, tpDwt: true, tpScroll: 0.7
+            tpNatural: true, tpTap: true, tpDwt: true, tpScroll: 0.7,
+            tpClickfinger: true, tpTapAndDrag: true, tpDragLock: 0,
+            tpThreeFingerDrag: false, tpDisableOnMouse: false,
+            tpSwipeDistance: 700, tpSwipeInvert: false, tpThreeFingerTap: "middle",
+            tpGestureSpaces: true, tpGestureMissionControl: true, tpGestureAppExpose: true,
+            tpGestureSwitcher: true, tpGestureVolume: true, tpGestureAppsGrid: true,
+            tpGestureShowDesktop: true, tpGestureNotifications: true
         });
         Quickshell.execDetached(["rm", "-f", Paths.config("lerp/lock/settings.json")]);
         Settings.reset("glass");
