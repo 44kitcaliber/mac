@@ -9,8 +9,22 @@ case ":${PATH:-}:" in
 esac
 QSG_DISTANCEFIELD_ANTIALIASING=${QSG_DISTANCEFIELD_ANTIALIASING:-gray}
 export QSG_DISTANCEFIELD_ANTIALIASING
+QSG_RENDER_LOOP=${QSG_RENDER_LOOP:-threaded}
+export QSG_RENDER_LOOP
 MALLOC_CONF=${MALLOC_CONF:-narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000}
 export MALLOC_CONF
+_qml_root=${XDG_DATA_HOME:-$HOME/.local/share}/lerp/qml
+case ":${QML_IMPORT_PATH:-}:" in
+    *":$_qml_root:"*) ;;
+    *) QML_IMPORT_PATH="$_qml_root${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" ;;
+esac
+if [ -d /opt/lerp/current/qml ]; then
+    case ":$QML_IMPORT_PATH:" in
+        *":/opt/lerp/current/qml:"*) ;;
+        *) QML_IMPORT_PATH="$QML_IMPORT_PATH:/opt/lerp/current/qml" ;;
+    esac
+fi
+export QML_IMPORT_PATH
 # shellcheck source=_common.sh
 . "$script_dir/_common.sh"
 

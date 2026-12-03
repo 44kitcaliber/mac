@@ -53,6 +53,8 @@ ShellRoot {
     property bool probeDone: false
     property bool lockSoundDone: false
     property var sentinelWritten: null
+    property var nativeCaps: null
+    property var nativeNet: null
 
     readonly property string runtimeFuncs: [
         'uid=$(id -u)',
@@ -117,28 +119,38 @@ ShellRoot {
     // Prints the 12 lines expected by LockSettings.parseSettings, in order.
     readonly property string settingsScript: [
         'cfg=$1; rt=$2; conf=$cfg/lerp/config.json',
-        'cfgval() { v=$(jq -r "$1" "$conf" 2>/dev/null); case $v in ""|null) printf "%s\\n" "$2" ;; *) printf "%s\\n" "$v" ;; esac; }',
-        'jqobj() { v=$(jq -c "$1" "$2" 2>/dev/null); [ -n "$v" ] && printf "%s\\n" "$v" || printf "%s\\n" "{}"; }',
         'name=$(getent passwd "$USER" 2>/dev/null | cut -d: -f5 | cut -d, -f1)',
         'printf "%s\\n" "${name:-$USER}"',
         'avatar=',
         'for f in "$HOME/.face" "$HOME/.face.icon" "/var/lib/AccountsService/icons/$USER"; do [ -f "$f" ] && { avatar=$f; break; }; done',
         'printf "%s\\n" "$avatar"',
-        'wifi=-1',
-        'if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then',
-        '    wifi=$(nmcli -t -f ACTIVE,SIGNAL dev wifi 2>/dev/null | sed -n "s/^yes://p" | head -n 1)',
-        '    [ -n "$wifi" ] || wifi=0',
+        'if [ "${3:-0}" = 1 ]; then',
+        '    printf "%s\\n%s\\n" "-1" "-"',
+        'else',
+        '    wifi=-1',
+        '    if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then',
+        '        wifi=$(nmcli -t -f ACTIVE,SIGNAL dev wifi 2>/dev/null | sed -n "s/^yes://p" | head -n 1)',
+        '        [ -n "$wifi" ] || wifi=0',
+        '    fi',
+        '    printf "%s\\n" "$wifi"',
+        '    nmcli -t -f TYPE,STATE device 2>/dev/null | grep -qx "ethernet:connected" && printf "%s\\n" eth || printf "%s\\n" -',
         'fi',
-        'printf "%s\\n" "$wifi"',
-        'nmcli -t -f TYPE,STATE device 2>/dev/null | grep -qx "ethernet:connected" && printf "%s\\n" eth || printf "%s\\n" -',
         'case $(jq -r .mediaSlot "$cfg/lerp/lock/settings.json" 2>/dev/null) in bottom) printf "%s\\n" bottom ;; *) printf "%s\\n" top ;; esac',
-        'if [ "$(jq -r .bar.uiSounds "$conf" 2>/dev/null)" != false ] && { [ -z "$rt" ] || [ ! -e "$rt/lerp-gaming.state" ]; }; then printf "%s\\n" snd; else printf "%s\\n" -; fi',
-        'cfgval .bar.lockArtBackground true',
-        'cfgval .bar.use24h true',
-        'cfgval .bar.language auto',
-        'jqobj "{f: .bar.lockClockFont, w: .bar.lockClockWeight, m: .bar.lockClockMaterial, d: .bar.lockClockDate, i: .bar.lockClockIntensity, c: .bar.lockClockTint} | with_entries(select(.value != null))" "$conf"',
-        'cfgval .appearance.variant classic',
-        'jqobj . "$cfg/quickshell/Mac/variants/classic/tokens.json"'
+        'conf_out=$(jq -r \'[',
+        '    (if .bar.uiSounds == false then "false" else "true" end),',
+        '    (if .bar.lockArtBackground == null then "true" else (.bar.lockArtBackground | tostring) end),',
+        '    (if .bar.use24h == null then "true" else (.bar.use24h | tostring) end),',
+        '    (if (.bar.language // "") == "" then "auto" else (.bar.language | tostring) end),',
+        '    ({f: .bar.lockClockFont, w: .bar.lockClockWeight, m: .bar.lockClockMaterial,',
+        '      d: .bar.lockClockDate, i: .bar.lockClockIntensity, c: .bar.lockClockTint}',
+        '     | with_entries(select(.value != null)) | tojson),',
+        '    (if (.appearance.variant // "") == "" then "classic" else (.appearance.variant | tostring) end)',
+        '] | join("\\n")\' "$conf" 2>/dev/null) || conf_out=',
+        '[ -n "$conf_out" ] || conf_out=$(printf "true\\ntrue\\ntrue\\nauto\\n{}\\nclassic")',
+        'ui_snd=$(printf "%s\\n" "$conf_out" | sed -n "1p")',
+        'if [ "$ui_snd" != false ] && { [ -z "$rt" ] || [ ! -e "$rt/lerp-gaming.state" ]; }; then printf "%s\\n" snd; else printf "%s\\n" -; fi',
+        'printf "%s\\n" "$conf_out" | sed -n "2,6p"',
+        'tok=$(jq -c . "$cfg/quickshell/Mac/variants/classic/tokens.json" 2>/dev/null); [ -n "$tok" ] && printf "%s\\n" "$tok" || printf "%s\\n" "{}"'
     ].join("\n")
 
     readonly property string capsScript: 'hyprctl devices -j 2>/dev/null | jq -r "[.keyboards[] | select(.main == true)][0].capsLock"'
@@ -195,6 +207,10 @@ ShellRoot {
         }
 
         function checkCaps() {
+            if (shell.nativeCaps) {
+                capsLock = shell.nativeCaps.active;
+                return;
+            }
             if (!capsProc.running) capsProc.running = true;
         }
 
@@ -283,9 +299,59 @@ ShellRoot {
         if (!daemon && !preview) requestLock();
     }
 
+    // Optional QML bridges: standalone/recovery launches still lock when a module is absent.
+    function createOptionalBridge(qmlSource, name) {
+        try {
+            var bridge = Qt.createQmlObject(qmlSource, shell, name);
+            if (bridge && bridge.available) return bridge;
+            if (bridge) bridge.destroy();
+        } catch (e) {}
+        return null;
+    }
+
+    function syncNativeNet() {
+        if (!nativeNet) return;
+        lockState.wifiLevel = LockSettings.wifiLevel(String(nativeNet.wifiSignal));
+        lockState.ethernet = nativeNet.ethernet === true;
+    }
+
+    function initNativeBridges() {
+        nativeCaps = createOptionalBridge(
+            'import QtQml; import LerpSystem; QtObject { readonly property bool available: CapsLock.available; readonly property bool active: CapsLock.active }',
+            "capsLockBridge");
+        if (nativeCaps) lockState.capsLock = nativeCaps.active;
+
+        nativeNet = createOptionalBridge([
+            'import QtQml',
+            'import Quickshell.Networking',
+            'QtObject {',
+            '    readonly property bool available: Networking.backend === NetworkBackendType.NetworkManager',
+            '    readonly property var devices: Networking.devices && Networking.devices.values ? Networking.devices.values : []',
+            '    readonly property bool ethernet: devices.some(function(d) { return d && d.type === DeviceType.Wired && d.connected === true; })',
+            '    readonly property int wifiSignal: {',
+            '        if (Networking.wifiEnabled !== true) return -1;',
+            '        for (var i = 0; i < devices.length; i++) {',
+            '            var d = devices[i];',
+            '            if (!d || d.type !== DeviceType.Wifi || !d.networks || !d.networks.values) continue;',
+            '            var nets = d.networks.values;',
+            '            for (var j = 0; j < nets.length; j++) {',
+            '                if (nets[j] && nets[j].connected === true) {',
+            '                    var raw = Number(nets[j].signalStrength);',
+            '                    return isFinite(raw) ? Math.max(0, Math.round(raw * 100)) : 0;',
+            '                }',
+            '            }',
+            '        }',
+            '        return 0;',
+            '    }',
+            '}'
+        ].join("\n"), "netBridge");
+        syncNativeNet();
+    }
+
     Component.onCompleted: {
         if ("watchFiles" in Quickshell) Quickshell.watchFiles = false;
         logIgnoredEnv();
+        initNativeBridges();
         pickPrimary();
         bootProc.running = true;
     }
@@ -313,15 +379,17 @@ ShellRoot {
 
     Process {
         id: settingsProc
-        command: ["sh", "-c", shell.settingsScript, "lerp-lock-settings", shell.configHome, shell.runtimeDir]
+        command: ["sh", "-c", shell.settingsScript, "lerp-lock-settings", shell.configHome, shell.runtimeDir, shell.nativeNet ? "1" : "0"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var text = this.text;
                 var s = LockSettings.parseSettings(text);
                 if (s.userName !== "") lockState.userName = s.userName;
                 lockState.avatar = s.avatar;
-                lockState.wifiLevel = s.wifiLevel;
-                lockState.ethernet = s.ethernet;
+                if (!shell.nativeNet) {
+                    lockState.wifiLevel = s.wifiLevel;
+                    lockState.ethernet = s.ethernet;
+                }
                 lockState.mediaSlot = s.mediaSlot;
                 lockState.sounds = s.sounds;
                 lockState.artBg = s.artBg;
@@ -355,11 +423,22 @@ ShellRoot {
         }
     }
 
+    Connections {
+        target: shell.nativeNet
+        function onWifiSignalChanged() { shell.syncNativeNet(); }
+        function onEthernetChanged() { shell.syncNativeNet(); }
+    }
+
+    Connections {
+        target: shell.nativeCaps
+        function onActiveChanged() { lockState.capsLock = shell.nativeCaps.active; }
+    }
+
     Timer {
         id: capsTimer
         interval: 700
         repeat: true
-        running: shell.booted
+        running: shell.booted && !shell.nativeCaps
         onTriggered: lockState.checkCaps()
     }
 
