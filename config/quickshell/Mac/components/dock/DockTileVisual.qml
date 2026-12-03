@@ -130,8 +130,8 @@ Item {
             wantLive: false
             readonly property real ar: (implicitWidth > 0 && implicitHeight > 0)
                                        ? implicitWidth / implicitHeight : 4 / 3
-            width: Math.min(th.width, th.height * ar)
-            height: width / ar
+            width: vis.useThumb ? Math.min(th.width, th.height * ar) : 0
+            height: vis.useThumb ? width / ar : 0
         }
         Rectangle {
             anchors.fill: sv
@@ -145,11 +145,11 @@ Item {
     Image {
         id: badge
         visible: vis.thumbReady
-        width: img.width * 0.46
+        width: vis.thumbReady ? img.width * 0.46 : 0
         height: width
-        x: img.x + img.width - width + 3
-        y: img.y + img.height - height + 3
-        source: img.source
+        x: vis.thumbReady ? (img.x + img.width - width + 3) : 0
+        y: vis.thumbReady ? (img.y + img.height - height + 3) : 0
+        source: vis.thumbReady ? img.source : ""
         sourceSize: Qt.size(Math.ceil(vis.iconSize * vis.magnification * 0.6),
                             Math.ceil(vis.iconSize * vis.magnification * 0.6))
         fillMode: Image.PreserveAspectFit

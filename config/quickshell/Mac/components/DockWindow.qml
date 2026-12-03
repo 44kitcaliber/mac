@@ -304,12 +304,45 @@ PanelWindow {
         id: ui
         anchors.fill: parent
 
-        // Copy rawMx into mx once per frame to throttle high-poll mice without easing lag.
+        // Throttle raw pointer x into mx once per frame without per-event QML signals.
         property real mx: 0
-        property real rawMx: 0
+        readonly property var ptr: ({ x: 0, y: 0 })
+        property bool pointerInBand: false
+        property Item pendingTipCell: null
+        property Item tipCell: null
+        property var tipCellData: ({ kind: "sep", name: "" })
+        property real tipAnchorX: 0
+        property real tipAnchorY: 0
+        readonly property bool tipOn: win.dShowLabels && tipCell !== null && !ui.menuOpen && !ui.dragging && !ui.tucked
+        function clearTip(c) {
+            if (pendingTipCell === c) { pendingTipCell = null; tipDwell.stop(); }
+            if (tipCell === c) tipCell = null;
+        }
+        function syncTipAnchor() {
+            var c = ui.tipCell;
+            if (!c || !c.iconImg) return;
+            ui.tipAnchorX = row.x + c.x + c.width / 2;
+            ui.tipAnchorY = row.y + c.height - c.iconImg.height - c.iconImg.lift;
+        }
+        Timer {
+            id: tipDwell
+            interval: 90
+            onTriggered: {
+                if (ui.pendingTipCell && !ui.pendingTipCell.isSep) {
+                    ui.tipCell = ui.pendingTipCell;
+                    ui.tipCellData = ui.pendingTipCell.cellData;
+                    ui.syncTipAnchor();
+                }
+            }
+        }
         FrameAnimation {
-            running: hh.hovered && !ui.dragging
-            onTriggered: if (ui.mx !== ui.rawMx && (!ui.menuOpen || hh.point.position.y > ui.activeTop)) ui.mx = ui.rawMx
+            running: (hh.hovered && !ui.dragging) || ui.tipOn
+            onTriggered: {
+                if (hh.hovered && !ui.dragging && ui.mx !== ui.ptr.x && (!ui.menuOpen || ui.ptr.y > ui.activeTop))
+                    ui.mx = ui.ptr.x;
+                if (ui.tipOn)
+                    ui.syncTipAnchor();
+            }
         }
         property bool revealed: false
         property var stackItem: null
@@ -433,7 +466,7 @@ PanelWindow {
         readonly property real refLeft: (width - win.localTotalW0 - win.dDockPluginsRoom) / 2
         readonly property real activeTop: height - win.dMargin - win.dBgHeight
                                           - win.dIconSize * (win.dEffMag - 1) - 12
-        readonly property bool active: dragging || (hh.hovered && !tucked && (hh.point.position.y > activeTop || (menuOpen && hh.point.position.y > menu.y)))
+        readonly property bool active: dragging || (hh.hovered && !tucked && pointerInBand)
         property real strength: active ? 1 : 0
         Behavior on strength { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 
@@ -441,12 +474,16 @@ PanelWindow {
             id: hh
             onPointChanged: {
                 if (!hovered || ui.dragging) return;
-                ui.rawMx = point.position.x;
-                if (ui.strength < 0.02) ui.mx = ui.rawMx;
+                var pt = point.position;
+                ui.ptr.x = pt.x;
+                ui.ptr.y = pt.y;
+                var inBand = pt.y > ui.activeTop || (ui.menuOpen && pt.y > menu.y);
+                if (inBand !== ui.pointerInBand) ui.pointerInBand = inBand;
+                if (ui.strength < 0.02) ui.mx = pt.x;
             }
             onHoveredChanged: {
                 if (hovered) { hideTimer.stop(); ui.revealed = true; }
-                else hideTimer.restart();
+                else { ui.pointerInBand = false; ui.clearTip(ui.pendingTipCell); ui.tipCell = null; hideTimer.restart(); }
             }
         }
         Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging) ui.revealed = false }
@@ -454,11 +491,15 @@ PanelWindow {
         Item {
             id: maskItem
             readonly property bool fullInput: ui.menuOpen || ui.stackItem !== null || folderStack.visible
-            // Quantize mask width to 64 px steps on hover to avoid updating the Wayland input region every frame.
-            readonly property real maskW: hh.hovered ? Math.min(ui.width, Math.ceil((dock.width + 8) / 64) * 64) : dock.width
+            readonly property real dockRestY: ui.height - win.dMargin - win.dBgHeight
+            readonly property real restDockW: win.localTotalW0 + host.hPad * 2 + win.dDockPluginsRoom + win.pinGap
+            // Keep one fixed hover mask width so the input region and SDF buffer stay stable mid-sweep.
+            readonly property real hoverMaskW: Math.min(ui.width, Math.ceil((restDockW + (win.dEffMag - 1) * win.dIconSize * 3.2 + 16) / 64) * 64)
+            readonly property real maskW: (hh.hovered || ui.strength > 0.01) ? hoverMaskW : restDockW
+            readonly property bool dockVisible: dock.y < ui.height - 3
             x: fullInput ? 0 : (ui.width - maskW) / 2
             width: fullInput ? ui.width : maskW
-            y: fullInput ? 0 : (ui.tucked ? ui.height - 3 : ((hh.hovered || ui.fileDrag) ? ui.activeTop : dock.y))
+            y: fullInput ? 0 : (ui.tucked ? (dockVisible ? dockRestY : ui.height - 3) : ((hh.hovered || ui.fileDrag || ui.strength > 0.01) ? ui.activeTop : dockRestY))
             height: ui.height - y
         }
 
@@ -573,7 +614,7 @@ PanelWindow {
                                                    + cellData.nS * (host.sepWidth + win.dSpacing)
                                                    + (isSep ? host.sepWidth : win.dIconSize) / 2
                         readonly property real s: {
-                            if (isSep) return 1;
+                            if (isSep || ui.strength <= 0.001) return 1;
                             var dist = Math.abs(ui.mx - ui.refLeft - cell.c0);
                             var R = win.dMagRadius;
                             var f = dist < R ? 0.5 * (1 + Math.cos(Math.PI * dist / R)) : 0;
@@ -604,32 +645,23 @@ PanelWindow {
                             iconTint: win.dIconTint
                             iconTintColor: win.dIconTintColor
                             iconTintStrength: win.dIconTintStrength
-                            surfaceX: dock.x + row.x + cell.x
-                            surfaceY: dock.y + row.y
+                            surfaceX: ui.strength <= 0.01 ? (dock.x + row.x + cell.x) : 0
+                            surfaceY: ui.strength <= 0.01 ? (dock.y + row.y) : 0
                         }
 
-                        // Dwell 90 ms before building the hover glass bubble so fast pointer sweeps do not hitch.
-                        property bool hoverSettled: false
-                        Timer { id: tipDwell; interval: 90; running: ma.containsMouse && !cell.isSep; onTriggered: cell.hoverSettled = true }
-                        Connections { target: ma; function onContainsMouseChanged() { if (!ma.containsMouse) cell.hoverSettled = false; } }
-                        readonly property bool tipOn: win.dShowLabels && !cell.isSep && cell.hoverSettled && ma.containsMouse && !ma.pressed && !ui.menuOpen && !ui.dragging
-                        Loader {
-                            id: tip
-                            z: 10
-                            opacity: cell.tipOn ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                            active: cell.tipOn || opacity > 0
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: cell.height - tileVisual.iconHeight - tileVisual.lift - height - Math.round(9 * host.labelK)
-                            sourceComponent: DockHoverLabel {
-                                host: win.host
-                                cellData: cell.cellData
-                                isSep: cell.isSep
-                                // Keep shadow below the 0.21 dock layer ignore_alpha threshold.
-                                shadowDark: 0.20
-                                shadowLight: 0.18
+                        Connections {
+                            target: ma
+                            function onContainsMouseChanged() {
+                                if (ma.containsMouse && !cell.isSep && !ma.pressed) {
+                                    ui.pendingTipCell = cell;
+                                    tipDwell.restart();
+                                } else {
+                                    ui.clearTip(cell);
+                                }
                             }
+                            function onPressedChanged() { if (ma.pressed) ui.clearTip(cell); }
                         }
+                        Component.onDestruction: ui.clearTip(cell)
 
                         MouseArea {
                             id: ma
@@ -718,6 +750,22 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            DockHoverLabel {
+                id: sharedTip
+                z: 20
+                visible: opacity > 0.001
+                opacity: ui.tipOn ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                host: win.host
+                cellData: ui.tipCell ? ui.tipCell.cellData : ui.tipCellData
+                isSep: !cellData || cellData.kind === "sep"
+                // Keep shadow below the 0.21 dock layer ignore_alpha threshold.
+                shadowDark: 0.20
+                shadowLight: 0.18
+                x: Math.round(ui.tipAnchorX - width / 2)
+                y: Math.round(ui.tipAnchorY - height - Math.round(9 * host.labelK))
             }
 
             Row {

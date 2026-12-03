@@ -32,14 +32,17 @@ Item {
         x: -pad; y: -pad
         width: gp.width + 2 * pad
         height: gp.height + 2 * pad
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        Component.onCompleted: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+        Component.onCompleted: if (visible) requestPaint()
     }
 
     onShapeKeyChanged: {
-        shadowCv.requestPaint();
-        skin.requestPaint();
+        if (!gp.nativeLiquidSkin) {
+            shadowCv.requestPaint();
+            skin.requestPaint();
+        }
     }
 
     ShapeCanvas {
@@ -79,7 +82,7 @@ Item {
             strokeColor: "transparent"
             strokeWidth: -1
             PathSvg {
-                path: (gp.width >= 2 && gp.bodyH >= 2)
+                path: (gp.nativeLiquidSkin && gp.width >= 2 && gp.bodyH >= 2)
                       ? GS.svg(0, 0, gp.width, gp.bodyH, gp.radius, gp.tailX, gp.tailW, gp.tailH, gp.tailTipR)
                       : ""
             }
