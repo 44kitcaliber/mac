@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import UI
 import LerpCore
@@ -10,15 +12,17 @@ Item {
     required property var barPal
 
     readonly property bool open: panel.pop === "cal"
+    property bool mounted: false
+    Component.onCompleted: Qt.callLater(function () { root.mounted = true; })
 
     z: 10
     width: 310
     height: bodyCol.height + 28
     x: Math.max(6, panel.width - width - 8)
     y: host.barH + 6
-    opacity: open ? 1 : 0
+    opacity: mounted && open ? 1 : 0
     visible: opacity > 0
-    scale: host.barPopupScale * (open ? 1 : 0.96)
+    scale: host.barPopupScale * (mounted && open ? 1 : 0.96)
     transformOrigin: Item.TopRight
 
     Behavior on opacity {

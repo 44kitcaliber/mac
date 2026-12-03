@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import UI
 
@@ -9,8 +11,10 @@ Item {
     required property var barPal
 
     readonly property bool open: panel.pop === "kb"
+    property bool mounted: false
     // Latch anchor X on open so closing animations stay put if another popover moves panel.menuX.
     property real anchorX: panel.menuX
+    Component.onCompleted: Qt.callLater(function () { root.mounted = true; })
 
     onOpenChanged: {
         if (open)
@@ -22,9 +26,9 @@ Item {
     height: layoutList.height + 16
     x: Math.max(6, Math.min(panel.width - width * host.barPopupScale - 8, anchorX - width / 2))
     y: host.barH + 6
-    opacity: open ? 1 : 0
+    opacity: mounted && open ? 1 : 0
     visible: opacity > 0
-    scale: host.barPopupScale * (open ? 1 : 0.96)
+    scale: host.barPopupScale * (mounted && open ? 1 : 0.96)
     transformOrigin: Item.Top
 
     Behavior on opacity {

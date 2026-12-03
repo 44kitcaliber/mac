@@ -95,7 +95,12 @@ Item {
     readonly property bool merging: panel.toastsShown
     readonly property bool opening: panel.pop === "notif"
     property real openT: 0
-    Component.onCompleted: if (opening) openT = 1
+    Component.onCompleted: {
+        if (!opening) return;
+        forceActiveFocus();
+        if (merging || Theme.reduceMotion) openT = 1;
+        else openAnim.restart();
+    }
     NumberAnimation { id: openAnim; target: notifPop; property: "openT"; to: 1; duration: 460; easing.type: Easing.OutExpo }
     NumberAnimation { id: closeAnim; target: notifPop; property: "openT"; to: 0; duration: Theme.slow; easing.type: Easing.OutQuint }
     readonly property real t: Math.max(0, Math.min(1, openT))

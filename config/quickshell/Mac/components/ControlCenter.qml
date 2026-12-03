@@ -25,9 +25,10 @@ Item {
     readonly property real groupedFrostTintMin: 0.15
 
     readonly property bool opening: panel.pop === "cc"
+    property bool mounted: false
     property int openSeq: 0
     property int pluginTileTick: 0
-    property real openT: opening ? 1 : 0
+    property real openT: mounted && opening ? 1 : 0
 
     property string activePage: ""
     property real srcX: 0
@@ -57,6 +58,14 @@ Item {
             duration: cc.opening ? Theme.slow : Theme.fast
             easing.type: cc.opening ? Easing.OutExpo : Easing.OutCubic
         }
+    }
+
+    Component.onCompleted: {
+        if (opening) {
+            openSeq += 1;
+            forceActiveFocus();
+        }
+        Qt.callLater(function () { cc.mounted = true; });
     }
 
     onOpeningChanged: {

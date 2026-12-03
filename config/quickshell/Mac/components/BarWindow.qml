@@ -31,20 +31,48 @@ PanelWindow {
 
     mask: Region {
         Region { item: menuPop.visible ? menuPop : null }
-        Region { item: cc.visible ? cc : null }
-        Region { item: cal.visible ? cal : null }
+        Region { item: ui.cc && ui.cc.visible ? ui.cc : null }
+        Region { item: ui.cal && ui.cal.visible ? ui.cal : null }
         Region { item: wifiPop.visible ? wifiPop : null }
         Region { item: btPop.visible ? btPop : null }
         Region { item: trayPop.visible ? trayPop : null }
-        Region { item: notifPop.visible ? notifPop : null }
+        Region { item: ui.notifPop && ui.notifPop.visible ? ui.notifPop : null }
         Region { item: toastMask }
         Region { item: volPop.visible ? volPop : null }
-        Region { item: kbPop.visible ? kbPop : null }
+        Region { item: ui.kbPop && ui.kbPop.visible ? ui.kbPop : null }
+    }
+
+    // Loads a visual popover on demand and keeps it mounted long enough for its close transition.
+    component PopoverLoader: Loader {
+        id: popLoader
+        property bool wantOpen: false
+        property int unloadMs: 420
+        property bool keepAlive: false
+        z: 10
+        active: wantOpen || keepAlive
+        onWantOpenChanged: {
+            if (wantOpen) {
+                unloadTimer.stop();
+                keepAlive = true;
+            } else if (keepAlive) {
+                unloadTimer.restart();
+            }
+        }
+        Timer {
+            id: unloadTimer
+            interval: popLoader.unloadMs
+            onTriggered: popLoader.keepAlive = false
+        }
     }
 
     Item {
         id: ui
         anchors.fill: parent
+
+        readonly property var cc: ccLoader.item
+        readonly property var cal: calLoader.item
+        readonly property var notifPop: notifPopLoader.item
+        readonly property var kbPop: kbPopLoader.item
 
         ScreenBar {
             id: screenBar
@@ -56,8 +84,8 @@ PanelWindow {
 
         property string pop: ""
         property bool barStripHovered: false
-        readonly property real notifBackdropT: notifPop.merging ? notifPop.chromeM : notifPop.t
-        readonly property real notifFullH: notifPop.fullH
+        readonly property real notifBackdropT: notifPop ? (notifPop.merging ? notifPop.chromeM : notifPop.t) : 0
+        readonly property real notifFullH: notifPop ? notifPop.fullH : 0
         property real menuX: 0
         // Latched per popover family so opening another popover cannot shift one still fading out.
         property real menuDropX: 0
@@ -315,7 +343,7 @@ PanelWindow {
             return false;
         }
         readonly property bool isMenu: ["system", "app"].indexOf(pop) >= 0
-        readonly property bool anyVisible: menuPop.visible || cc.visible || cal.visible || wifiPop.visible || btPop.visible || trayPop.visible || notifPop.visible || toastArea.visible || volPop.visible || kbPop.visible
+        readonly property bool anyVisible: menuPop.visible || (cc && cc.visible) || (cal && cal.visible) || wifiPop.visible || btPop.visible || trayPop.visible || (notifPop && notifPop.visible) || toastArea.visible || volPop.visible || (kbPop && kbPop.visible)
         // Bottom edge of any open popover overlapping the toast column so toasts slide beneath it.
         readonly property real toastPopBottom: {
             if (pop === "" || pop === "spot") return 0;
@@ -361,6 +389,7 @@ PanelWindow {
             if (["system", "app"].indexOf(name) >= 0) host.refreshActive();
             if (["system", "app"].indexOf(name) >= 0) menuModel = host.menuModelFor(name);
             if (name === "cal") { var d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
+            if (name === "kb") KeyboardLayoutService.refresh();
             pop = name;
         }
         function hoverPop(name, x) {
@@ -384,10 +413,15 @@ PanelWindow {
             var d = new Date(calYear, calMonth + delta, 1);
             calYear = d.getFullYear(); calMonth = d.getMonth();
         }
-        readonly property var calData: { host.currentDate; return calCells(); }
+        readonly property var calData: { host.currentDate; return calLoader.active ? calCells() : []; }
 
         VolumePopover { id: volPop; host: win.host; panel: ui; barPal: pal }
-        KeyboardPopover { id: kbPop; host: win.host; panel: ui; barPal: pal }
+        PopoverLoader {
+            id: kbPopLoader
+            wantOpen: ui.pop === "kb"
+            unloadMs: 300
+            sourceComponent: Component { KeyboardPopover { host: win.host; panel: ui; barPal: pal } }
+        }
 
         Item {
             id: toastMask
@@ -396,12 +430,27 @@ PanelWindow {
             height: toastArea.visible ? toastArea.height : 0
         }
         NotificationToasts { id: toastArea; host: win.host; panel: ui; barPal: pal }
-        NotificationCenter { id: notifPop; host: win.host; panel: ui; barPal: pal }
+        PopoverLoader {
+            id: notifPopLoader
+            wantOpen: ui.pop === "notif"
+            unloadMs: 650
+            sourceComponent: Component { NotificationCenter { host: win.host; panel: ui; barPal: pal } }
+        }
         MenuPopover { id: menuPop; host: win.host; panel: ui; barPal: panelPal }
         TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
         WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }
         BluetoothPopover { id: btPop; host: win.host; panel: ui; barPal: pal }
-        CalendarPopover { id: cal; host: win.host; panel: ui; barPal: pal }
-        ControlCenter { id: cc; host: win.host; panel: ui; barPal: ccPal }
+        PopoverLoader {
+            id: calLoader
+            wantOpen: ui.pop === "cal"
+            unloadMs: 300
+            sourceComponent: Component { CalendarPopover { host: win.host; panel: ui; barPal: pal } }
+        }
+        PopoverLoader {
+            id: ccLoader
+            wantOpen: ui.pop === "cc"
+            unloadMs: 450
+            sourceComponent: Component { ControlCenter { host: win.host; panel: ui; barPal: ccPal } }
+        }
     }
 }
