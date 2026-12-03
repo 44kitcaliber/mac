@@ -36,7 +36,11 @@ if grep -Eq '^[[:space:]]*listener[[:space:]]*\{' "$conf" 2>/dev/null; then
     echo "LerpLock: $conf still has Hypridle listener blocks; the shell's Idle service also handles idle lock/DPMS. Remove old listeners if they double-fire." >&2
 fi
 
-if command -v hypridle >/dev/null 2>&1; then
+if command -v systemctl >/dev/null 2>&1 \
+   && (systemctl --user is-active --quiet hypridle.service 2>/dev/null \
+       || systemctl --user is-enabled --quiet hypridle.service 2>/dev/null); then
+    systemctl --user restart hypridle.service >/dev/null 2>&1 || true
+elif command -v hypridle >/dev/null 2>&1; then
     pkill -x hypridle >/dev/null 2>&1 || true
     (hypridle >/dev/null 2>&1 &)
 fi

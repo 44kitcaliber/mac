@@ -9,6 +9,8 @@ case ":${PATH:-}:" in
 esac
 QSG_DISTANCEFIELD_ANTIALIASING=${QSG_DISTANCEFIELD_ANTIALIASING:-gray}
 export QSG_DISTANCEFIELD_ANTIALIASING
+MALLOC_CONF=${MALLOC_CONF:-narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000}
+export MALLOC_CONF
 # shellcheck source=_common.sh
 . "$script_dir/_common.sh"
 
