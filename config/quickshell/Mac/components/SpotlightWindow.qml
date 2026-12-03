@@ -30,22 +30,31 @@ PanelWindow {
     readonly property int spStepMs: 12
     readonly property int spStepCap: 7
     property bool entering: false
+    function syncOpenState() {
+        // Toggle so reopening within the fade window still restarts the row entrance.
+        spotWin.entering = false;
+        spotWin.entering = panel.pop === "spot" && !host.reduceMotion && !panel.spCalm;
+        if (panel.pop === "spot") {
+            if (!host.reduceMotion && !panel.spCalm && !panel.spFull && panel.spQuery === "")
+                spot.startSplitMorph(true);
+            else
+                spot.stopSplitMorph(true);
+        } else {
+            // Freeze current morph frame while fading out; onVisChanged resets once hidden.
+            spot.stopSplitMorph(false);
+        }
+    }
+    Component.onCompleted: {
+        if (panel.pop === "spot") {
+            var q = panel.spQueryPending || panel.spQuery || "";
+            if (q !== "" && spInput.text !== q) spInput.text = q;
+            syncOpenState();
+            spFocusTimer.restart();
+        }
+    }
     Connections {
         target: panel
-        function onPopChanged() {
-            // Toggle so reopening within the fade window still restarts the row entrance.
-            spotWin.entering = false;
-            spotWin.entering = panel.pop === "spot" && !host.reduceMotion && !panel.spCalm;
-            if (panel.pop === "spot") {
-                if (!host.reduceMotion && !panel.spCalm && !panel.spFull && panel.spQuery === "")
-                    spot.startSplitMorph(true);
-                else
-                    spot.stopSplitMorph(true);
-            } else {
-                // Freeze current morph frame while fading out; onVisChanged resets once hidden.
-                spot.stopSplitMorph(false);
-            }
-        }
+        function onPopChanged() { spotWin.syncOpenState(); }
         function onSpFullChanged() {
             if (panel.spFull) spot.stopSplitMorph(true);
         }

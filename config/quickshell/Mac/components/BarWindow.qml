@@ -118,7 +118,7 @@ PanelWindow {
                 if (fm && fm.name !== screenInfo.name && Quickshell.screens.length > 1) return;
                 if (ui.pop !== "spot") { ui.spReqCalm = false; ui.openPop("spot", 0); }
                 ui.spMode = "home";
-                spotWin.setText(q);
+                if (spotWin) spotWin.setText(q);
                 ui.spSetQuery(q);
                 ui.spFlushQuery();
                 ui.spSel = 0;
@@ -230,24 +230,25 @@ PanelWindow {
         }
         function spSetMode(m) {
             spQueryTimer.stop(); spMode = m; spQuery = ""; spQueryPending = ""; spHoverLabel = ""; spSel = 0; armed = ""; clipMenu = false;
-            spotWin.clearInputs();
+            if (spotWin) spotWin.clearInputs();
             if (m === "clip") host.clipRefresh();
             if (m === "emoji") {
                 host.emojiEnsure();
                 emCat = host.emojiRecent.length > 0 ? 0 : 1;
             }
-            spotWin.restartFocus();
+            if (spotWin) spotWin.restartFocus();
         }
         // Reset after Spotlight finishes closing without grabbing focus, so the next open starts in home layout.
         function spResetClosed() {
-            if (spMode === "home" && spQuery === "" && spQueryPending === "" && spotWin.inputText === "" && !clipMenu && armed === "" && spHoverLabel === "") return;
+            var curText = spotWin ? spotWin.inputText : "";
+            if (spMode === "home" && spQuery === "" && spQueryPending === "" && curText === "" && !clipMenu && armed === "" && spHoverLabel === "") return;
             spQueryTimer.stop(); spMode = "home"; spQuery = ""; spQueryPending = ""; spHoverLabel = ""; spSel = 0; spExpanded = ({}); armed = ""; clipMenu = false;
-            spotWin.clearInputs();
+            if (spotWin) spotWin.clearInputs();
         }
         function spEscape() {
             if (clipMenu) clipMenu = false;
-            else if (spotWin.dismissModeOverlay()) return;
-            else if (spQuery !== "" || spQueryPending !== "") { spotWin.clearInputs(); spQueryTimer.stop(); spQuery = ""; spQueryPending = ""; }
+            else if (spotWin && spotWin.dismissModeOverlay()) return;
+            else if (spQuery !== "" || spQueryPending !== "") { if (spotWin) spotWin.clearInputs(); spQueryTimer.stop(); spQuery = ""; spQueryPending = ""; }
             else if (spMode === "emoji") pop = "";
             else if (spMode !== "home") spSetMode("home");
             else pop = "";
@@ -342,8 +343,10 @@ PanelWindow {
             if (pop !== "wifi" && !(pop === "cc" && ccPage === "wifi")) host.stopWifiScan();
             if (pop === "spot") {
                 spQueryTimer.stop(); spMode = "home"; spQuery = ""; spQueryPending = ""; spSel = 0; spExpanded = ({}); clipMenu = false;
-                spotWin.clearInputs();
-                spotWin.restartFocus();
+                if (spotWin) {
+                    spotWin.clearInputs();
+                    spotWin.restartFocus();
+                }
             }
         }
         function openPop(name, x) {

@@ -234,6 +234,7 @@ Scope {
                                     Image {
                                         anchors.fill: parent
                                         source: WallpaperService.wallPath ? Paths.fileUrl(WallpaperService.wallPath) : ""
+                                        sourceSize.width: 420
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         visible: status === Image.Ready

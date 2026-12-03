@@ -722,10 +722,13 @@ Scope {
                 ccPal: root.controlCenterPalette
             }
 
-            NotifBackdropWindow {
-                host: root
-                screenInfo: perScreen.modelData
-                panel: barWin.panelRef
+            LazyLoader {
+                active: GlassPolicy.blurOn && !root.gaming && barWin.panelRef.notifBackdropT > 0.002
+                NotifBackdropWindow {
+                    host: root
+                    screenInfo: perScreen.modelData
+                    panel: barWin.panelRef
+                }
             }
 
             BarStripWindow {
@@ -744,11 +747,14 @@ Scope {
                 onDismissed: root.swCancel()
             }
 
-            SwitcherWindow {
-                host: root
-                panel: barWin.panelRef
-                screenInfo: perScreen.modelData
-                barPal: root.popPalette
+            DeferredLoader {
+                wantOpen: Boolean(root.swOpen && barWin.panelRef.toastScreen)
+                SwitcherWindow {
+                    host: root
+                    panel: barWin.panelRef
+                    screenInfo: perScreen.modelData
+                    barPal: root.popPalette
+                }
             }
 
             DismissWindow {
@@ -759,23 +765,32 @@ Scope {
                 onDismissed: WallpaperService.wpOpen = false
             }
 
-            WallpaperPicker {
-                host: root
-                panel: barWin.panelRef
-                screenInfo: perScreen.modelData
-                barPal: root.popPalette
+            DeferredLoader {
+                wantOpen: Boolean(root.wpOpen && barWin.panelRef.toastScreen)
+                WallpaperPicker {
+                    host: root
+                    panel: barWin.panelRef
+                    screenInfo: perScreen.modelData
+                    barPal: root.popPalette
+                }
             }
 
             // Overlay layer stays above fullscreen windows without promoting the bar itself.
-            OsdWindow {
-                host: root
-                panel: barWin.panelRef
-                screenInfo: perScreen.modelData
+            DeferredLoader {
+                wantOpen: Boolean(barWin.panelRef.toastScreen && root.osdVisible)
+                OsdWindow {
+                    host: root
+                    panel: barWin.panelRef
+                    screenInfo: perScreen.modelData
+                }
             }
 
-            ScreenshotStatus {
-                host: root
-                screenInfo: perScreen.modelData
+            LazyLoader {
+                active: root.shotErrorVisible && root.shotError !== ""
+                ScreenshotStatus {
+                    host: root
+                    screenInfo: perScreen.modelData
+                }
             }
 
             DismissWindow {
@@ -786,12 +801,16 @@ Scope {
                 active: root.spotlightEnabled && barWin.panelRef.pop === "spot"
             }
 
-            SpotlightWindow {
-                id: spotWin
-                host: root
-                panel: barWin.panelRef
-                screenInfo: perScreen.modelData
-                barPal: root.panelPalette
+            readonly property var spotWin: spotWinLoader.item
+            DeferredLoader {
+                id: spotWinLoader
+                wantOpen: root.spotlightEnabled && barWin.panelRef.pop === "spot"
+                SpotlightWindow {
+                    host: root
+                    panel: barWin.panelRef
+                    screenInfo: perScreen.modelData
+                    barPal: root.panelPalette
+                }
             }
         }
     }

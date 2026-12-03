@@ -193,7 +193,7 @@ Scope {
             promptShortcuts = items;
         }
         asking = true;
-        keyCatcher.forceActiveFocus();
+        if (dialogLoader.item) dialogLoader.item.focusInput();
     }
 
     Connections {
@@ -209,365 +209,372 @@ Scope {
         }
     }
 
-    PanelWindow {
-        id: dialogWin
-        visible: root.asking || dimBackdrop.opacity > 0.01
+    DeferredLoader {
+        id: dialogLoader
+        wantOpen: root.asking
 
-        screen: {
-            var focused = Hyprland.focusedMonitor;
-            if (focused) {
-                var all = Quickshell.screens;
-                for (var i = 0; i < all.length; i++) {
-                    if (all[i].name === focused.name) return all[i];
+        PanelWindow {
+            id: dialogWin
+            function focusInput() { keyCatcher.forceActiveFocus(); }
+            Component.onCompleted: if (root.asking) keyCatcher.forceActiveFocus()
+            visible: root.asking || dimBackdrop.opacity > 0.01
+
+            screen: {
+                var focused = Hyprland.focusedMonitor;
+                if (focused) {
+                    var all = Quickshell.screens;
+                    for (var i = 0; i < all.length; i++) {
+                        if (all[i].name === focused.name) return all[i];
+                    }
                 }
-            }
-            return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
-        }
-
-        anchors { top: true; bottom: true; left: true; right: true }
-        exclusionMode: ExclusionMode.Ignore
-        color: "transparent"
-
-        WlrLayershell.namespace: "lerp-globalshortcuts"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-        FocusScope {
-            id: keyCatcher
-            anchors.fill: parent
-            focus: root.asking
-
-            Keys.onPressed: event => {
-                if (root.recordingIndex >= 0) {
-                    if (root.handleCapturedKey(event)) event.accepted = true;
-                    return;
-                }
-                if (event.key === Qt.Key_Escape) {
-                    root.finishPrompt(false);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    root.finishPrompt(true);
-                    event.accepted = true;
-                }
+                return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
             }
 
-            Rectangle {
-                id: dimBackdrop
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+
+            WlrLayershell.namespace: "lerp-globalshortcuts"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: root.asking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+            FocusScope {
+                id: keyCatcher
                 anchors.fill: parent
-                color: "black"
-                opacity: root.asking ? 0.35 : 0
+                focus: root.asking
 
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        if (root.recordingIndex >= 0) root.recordingIndex = -1;
-                        else root.finishPrompt(false);
+                Keys.onPressed: event => {
+                    if (root.recordingIndex >= 0) {
+                        if (root.handleCapturedKey(event)) event.accepted = true;
+                        return;
                     }
-                }
-            }
-
-            RectangularShadow {
-                anchors.fill: card
-                radius: card.radius
-                offset.y: 10
-                blur: 32
-                color: Qt.rgba(0, 0, 0, root.dark ? 0.50 : 0.22)
-                opacity: card.opacity
-                scale: card.scale
-            }
-
-            Rectangle {
-                id: card
-                anchors.centerIn: parent
-                width: 460
-                height: Math.min(parent.height - 96, cardColumn.implicitHeight + 44)
-                radius: 22
-                color: root.dark ? Qt.rgba(0.14, 0.14, 0.16, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96)
-                border.width: 1
-                border.color: root.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
-                opacity: root.asking ? 1 : 0
-                scale: root.asking ? 1.0 : (Theme.reduceMotion ? 1.0 : 0.94)
-
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
-                }
-                Behavior on scale {
-                    NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        if (root.recordingIndex >= 0) root.recordingIndex = -1;
+                    if (event.key === Qt.Key_Escape) {
+                        root.finishPrompt(false);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        root.finishPrompt(true);
+                        event.accepted = true;
                     }
                 }
 
-                Column {
-                    id: cardColumn
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: 24
-                    anchors.rightMargin: 24
-                    spacing: 14
+                Rectangle {
+                    id: dimBackdrop
+                    anchors.fill: parent
+                    color: "black"
+                    opacity: root.asking ? 0.35 : 0
 
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 56
-                        height: 56
-                        radius: 14
-                        color: root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
-                        border.width: 1
-                        border.color: root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+                    }
 
-                        Image {
-                            id: appIconImg
-                            anchors.centerIn: parent
-                            width: 36
-                            height: 36
-                            sourceSize: Qt.size(72, 72)
-                            smooth: true
-                            source: root.promptIcon !== "" ? Quickshell.iconPath(root.promptIcon, true) : ""
-                            visible: status === Image.Ready
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.recordingIndex >= 0) root.recordingIndex = -1;
+                            else root.finishPrompt(false);
                         }
+                    }
+                }
 
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !appIconImg.visible
-                            text: "⌘"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 26
-                            font.weight: Font.Medium
-                            color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.78)
+                RectangularShadow {
+                    anchors.fill: card
+                    radius: card.radius
+                    offset.y: 10
+                    blur: 32
+                    color: Qt.rgba(0, 0, 0, root.dark ? 0.50 : 0.22)
+                    opacity: card.opacity
+                    scale: card.scale
+                }
+
+                Rectangle {
+                    id: card
+                    anchors.centerIn: parent
+                    width: 460
+                    height: Math.min(parent.height - 96, cardColumn.implicitHeight + 44)
+                    radius: 22
+                    color: root.dark ? Qt.rgba(0.14, 0.14, 0.16, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96)
+                    border.width: 1
+                    border.color: root.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
+                    opacity: root.asking ? 1 : 0
+                    scale: root.asking ? 1.0 : (Theme.reduceMotion ? 1.0 : 0.94)
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on scale {
+                        NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            if (root.recordingIndex >= 0) root.recordingIndex = -1;
                         }
                     }
 
                     Column {
-                        width: parent.width
-                        spacing: 5
-
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            text: root.promptMode === "remote"
-                                ? root.promptAppName + " " + I18n.tr("wants to control your keyboard")
-                                : root.promptAppName + " " + I18n.tr("wants to configure global shortcuts")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                            color: root.dark ? Qt.rgba(1, 1, 1, 0.94) : Qt.rgba(0, 0, 0, 0.88)
-                        }
-
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            text: root.promptMode === "remote"
-                                ? I18n.tr("Allow this application to type or send keyboard shortcuts on your behalf.")
-                                : I18n.tr("Click a shortcut and press a key combination to bind it, or leave blank to keep unbound.")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 12
-                            color: root.dark ? Qt.rgba(1, 1, 1, 0.56) : Qt.rgba(0, 0, 0, 0.54)
-                        }
-                    }
-
-                    Rectangle {
-                        width: parent.width
-                        height: 40
-                        radius: 12
-                        visible: root.promptMode === "remote" && root.remoteCanRemember
-                        color: root.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
-                        border.width: 1
-                        border.color: root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: I18n.tr("Remember this permission")
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 13
-                            color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.84)
-                        }
+                        id: cardColumn
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 24
+                        anchors.rightMargin: 24
+                        spacing: 14
 
                         Rectangle {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 38
-                            height: 22
-                            radius: 11
-                            color: root.remoteRemember
-                                ? Theme.accent
-                                : (root.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.18))
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 56
+                            height: 56
+                            radius: 14
+                            color: root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
+                            border.width: 1
+                            border.color: root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
 
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                            Image {
+                                id: appIconImg
+                                anchors.centerIn: parent
+                                width: 36
+                                height: 36
+                                sourceSize: Qt.size(72, 72)
+                                smooth: true
+                                source: root.promptIcon !== "" ? Quickshell.iconPath(root.promptIcon, true) : ""
+                                visible: status === Image.Ready
+                            }
 
-                            Rectangle {
-                                width: 18
-                                height: 18
-                                radius: 9
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: root.remoteRemember ? parent.width - width - 2 : 2
-                                color: "white"
-
-                                Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: !appIconImg.visible
+                                text: "⌘"
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 26
+                                font.weight: Font.Medium
+                                color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.78)
                             }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.remoteRemember = !root.remoteRemember
-                        }
-                    }
-
-                    Flickable {
-                        id: listFlick
-                        visible: root.promptMode === "shortcuts"
-                        width: parent.width
-                        height: visible ? Math.min(300, rowsCol.implicitHeight) : 0
-                        contentHeight: rowsCol.implicitHeight
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-
                         Column {
-                            id: rowsCol
-                            width: listFlick.width
-                            spacing: 8
+                            width: parent.width
+                            spacing: 5
 
-                            Repeater {
-                                model: root.promptShortcuts
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                text: root.promptMode === "remote"
+                                    ? root.promptAppName + " " + I18n.tr("wants to control your keyboard")
+                                    : root.promptAppName + " " + I18n.tr("wants to configure global shortcuts")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                color: root.dark ? Qt.rgba(1, 1, 1, 0.94) : Qt.rgba(0, 0, 0, 0.88)
+                            }
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                text: root.promptMode === "remote"
+                                    ? I18n.tr("Allow this application to type or send keyboard shortcuts on your behalf.")
+                                    : I18n.tr("Click a shortcut and press a key combination to bind it, or leave blank to keep unbound.")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                                color: root.dark ? Qt.rgba(1, 1, 1, 0.56) : Qt.rgba(0, 0, 0, 0.54)
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 40
+                            radius: 12
+                            visible: root.promptMode === "remote" && root.remoteCanRemember
+                            color: root.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
+                            border.width: 1
+                            border.color: root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: I18n.tr("Remember this permission")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 13
+                                color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.84)
+                            }
+
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 38
+                                height: 22
+                                radius: 11
+                                color: root.remoteRemember
+                                    ? Theme.accent
+                                    : (root.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.18))
+
+                                Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                                 Rectangle {
-                                    id: rowBox
-                                    required property var modelData
-                                    required property int index
+                                    width: 18
+                                    height: 18
+                                    radius: 9
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.remoteRemember ? parent.width - width - 2 : 2
+                                    color: "white"
 
-                                    readonly property bool isRec: root.recordingIndex === index
-                                    readonly property string disp: root.formatDisplay(modelData.trigger)
+                                    Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+                                }
+                            }
 
-                                    width: rowsCol.width
-                                    height: Math.max(48, labelCol.implicitHeight + 18)
-                                    radius: 12
-                                    color: root.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
-                                    border.width: 1
-                                    border.color: isRec
-                                        ? Theme.accent
-                                        : (root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07))
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.remoteRemember = !root.remoteRemember
+                            }
+                        }
 
-                                    Column {
-                                        id: labelCol
-                                        anchors.left: parent.left
-                                        anchors.right: controlsRow.left
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 10
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 2
+                        Flickable {
+                            id: listFlick
+                            visible: root.promptMode === "shortcuts"
+                            width: parent.width
+                            height: visible ? Math.min(300, rowsCol.implicitHeight) : 0
+                            contentHeight: rowsCol.implicitHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
 
-                                        Text {
-                                            width: parent.width
-                                            text: rowBox.modelData.description
-                                            elide: Text.ElideRight
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 13
-                                            font.weight: Font.Medium
-                                            color: root.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
-                                        }
+                            Column {
+                                id: rowsCol
+                                width: listFlick.width
+                                spacing: 8
 
-                                        Text {
-                                            width: parent.width
-                                            visible: rowBox.modelData.id !== "" && rowBox.modelData.id !== rowBox.modelData.description
-                                            text: rowBox.modelData.id
-                                            elide: Text.ElideRight
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
-                                            color: root.dark ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(0, 0, 0, 0.42)
-                                        }
-                                    }
+                                Repeater {
+                                    model: root.promptShortcuts
 
-                                    Row {
-                                        id: controlsRow
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 10
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 6
+                                    Rectangle {
+                                        id: rowBox
+                                        required property var modelData
+                                        required property int index
 
-                                        Rectangle {
-                                            width: Math.max(92, keyText.implicitWidth + 22)
-                                            height: 28
-                                            radius: 8
-                                            color: rowBox.isRec
-                                                ? Theme.accent
-                                                : (pillMouse.containsMouse
-                                                    ? (root.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.11))
-                                                    : (root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07)))
-                                            border.width: 1
-                                            border.color: rowBox.isRec
-                                                ? Qt.rgba(1, 1, 1, 0.30)
-                                                : (root.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09))
+                                        readonly property bool isRec: root.recordingIndex === index
+                                        readonly property string disp: root.formatDisplay(modelData.trigger)
 
-                                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                                        width: rowsCol.width
+                                        height: Math.max(48, labelCol.implicitHeight + 18)
+                                        radius: 12
+                                        color: root.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
+                                        border.width: 1
+                                        border.color: isRec
+                                            ? Theme.accent
+                                            : (root.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07))
+
+                                        Column {
+                                            id: labelCol
+                                            anchors.left: parent.left
+                                            anchors.right: controlsRow.left
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 10
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 2
 
                                             Text {
-                                                id: keyText
-                                                anchors.centerIn: parent
-                                                text: rowBox.isRec
-                                                    ? I18n.tr("Press keys…")
-                                                    : (rowBox.disp !== "" ? rowBox.disp : I18n.tr("Not Set"))
+                                                width: parent.width
+                                                text: rowBox.modelData.description
+                                                elide: Text.ElideRight
                                                 font.family: Theme.fontFamily
-                                                font.pixelSize: 12
-                                                font.weight: rowBox.isRec || rowBox.disp !== "" ? Font.Medium : Font.Normal
-                                                color: rowBox.isRec
-                                                    ? "white"
-                                                    : (rowBox.disp !== ""
-                                                        ? (root.dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.85))
-                                                        : (root.dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.42)))
+                                                font.pixelSize: 13
+                                                font.weight: Font.Medium
+                                                color: root.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
                                             }
 
-                                            MouseArea {
-                                                id: pillMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.recordingIndex = rowBox.isRec ? -1 : rowBox.index;
-                                                    keyCatcher.forceActiveFocus();
+                                            Text {
+                                                width: parent.width
+                                                visible: rowBox.modelData.id !== "" && rowBox.modelData.id !== rowBox.modelData.description
+                                                text: rowBox.modelData.id
+                                                elide: Text.ElideRight
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: 10
+                                                color: root.dark ? Qt.rgba(1, 1, 1, 0.42) : Qt.rgba(0, 0, 0, 0.42)
+                                            }
+                                        }
+
+                                        Row {
+                                            id: controlsRow
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: 10
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 6
+
+                                            Rectangle {
+                                                width: Math.max(92, keyText.implicitWidth + 22)
+                                                height: 28
+                                                radius: 8
+                                                color: rowBox.isRec
+                                                    ? Theme.accent
+                                                    : (pillMouse.containsMouse
+                                                        ? (root.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.11))
+                                                        : (root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07)))
+                                                border.width: 1
+                                                border.color: rowBox.isRec
+                                                    ? Qt.rgba(1, 1, 1, 0.30)
+                                                    : (root.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09))
+
+                                                Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                                                Text {
+                                                    id: keyText
+                                                    anchors.centerIn: parent
+                                                    text: rowBox.isRec
+                                                        ? I18n.tr("Press keys…")
+                                                        : (rowBox.disp !== "" ? rowBox.disp : I18n.tr("Not Set"))
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: rowBox.isRec || rowBox.disp !== "" ? Font.Medium : Font.Normal
+                                                    color: rowBox.isRec
+                                                        ? "white"
+                                                        : (rowBox.disp !== ""
+                                                            ? (root.dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.85))
+                                                            : (root.dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.42)))
+                                                }
+
+                                                MouseArea {
+                                                    id: pillMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.recordingIndex = rowBox.isRec ? -1 : rowBox.index;
+                                                        keyCatcher.forceActiveFocus();
+                                                    }
                                                 }
                                             }
-                                        }
 
-                                        Rectangle {
-                                            width: 24
-                                            height: 24
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            radius: 12
-                                            visible: !rowBox.isRec && rowBox.disp !== ""
-                                            color: clearMouse.containsMouse
-                                                ? (root.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12))
-                                                : "transparent"
+                                            Rectangle {
+                                                width: 24
+                                                height: 24
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                radius: 12
+                                                visible: !rowBox.isRec && rowBox.disp !== ""
+                                                color: clearMouse.containsMouse
+                                                    ? (root.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12))
+                                                    : "transparent"
 
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "×"
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: 14
-                                                color: root.dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.55)
-                                            }
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "×"
+                                                    font.family: Theme.fontFamily
+                                                    font.pixelSize: 14
+                                                    color: root.dark ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.55)
+                                                }
 
-                                            MouseArea {
-                                                id: clearMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.updateShortcutTrigger(rowBox.index, "");
-                                                    keyCatcher.forceActiveFocus();
+                                                MouseArea {
+                                                    id: clearMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.updateShortcutTrigger(rowBox.index, "");
+                                                        keyCatcher.forceActiveFocus();
+                                                    }
                                                 }
                                             }
                                         }
@@ -575,75 +582,75 @@ Scope {
                                 }
                             }
                         }
-                    }
 
-                    Text {
-                        width: parent.width
-                        visible: root.promptMode === "shortcuts" && root.hasDuplicateTrigger
-                        horizontalAlignment: Text.AlignHCenter
-                        text: I18n.tr("Two shortcuts use the same key combination.")
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 11
-                        color: "#FF9F0A"
-                    }
-
-                    Row {
-                        width: parent.width
-                        spacing: 10
-
-                        Rectangle {
-                            width: (parent.width - 10) / 2
-                            height: 36
-                            radius: 10
-                            color: cancelMouse.containsMouse
-                                ? (root.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10))
-                                : (root.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06))
-                            border.width: 1
-                            border.color: root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
-
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.promptMode === "remote" ? I18n.tr("Deny") : I18n.tr("Cancel")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.Medium
-                                color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.82)
-                            }
-
-                            MouseArea {
-                                id: cancelMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.finishPrompt(false)
-                            }
+                        Text {
+                            width: parent.width
+                            visible: root.promptMode === "shortcuts" && root.hasDuplicateTrigger
+                            horizontalAlignment: Text.AlignHCenter
+                            text: I18n.tr("Two shortcuts use the same key combination.")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            color: "#FF9F0A"
                         }
 
-                        Rectangle {
-                            width: (parent.width - 10) / 2
-                            height: 36
-                            radius: 10
-                            color: saveMouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
+                        Row {
+                            width: parent.width
+                            spacing: 10
 
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
+                            Rectangle {
+                                width: (parent.width - 10) / 2
+                                height: 36
+                                radius: 10
+                                color: cancelMouse.containsMouse
+                                    ? (root.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10))
+                                    : (root.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06))
+                                border.width: 1
+                                border.color: root.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
 
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.promptMode === "remote" ? I18n.tr("Allow") : I18n.tr("Save")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                color: "white"
+                                Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.promptMode === "remote" ? I18n.tr("Deny") : I18n.tr("Cancel")
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    color: root.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.82)
+                                }
+
+                                MouseArea {
+                                    id: cancelMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.finishPrompt(false)
+                                }
                             }
 
-                            MouseArea {
-                                id: saveMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.finishPrompt(true)
+                            Rectangle {
+                                width: (parent.width - 10) / 2
+                                height: 36
+                                radius: 10
+                                color: saveMouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
+
+                                Behavior on color { ColorAnimation { duration: Theme.fast } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.promptMode === "remote" ? I18n.tr("Allow") : I18n.tr("Save")
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    color: "white"
+                                }
+
+                                MouseArea {
+                                    id: saveMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.finishPrompt(true)
+                                }
                             }
                         }
                     }
