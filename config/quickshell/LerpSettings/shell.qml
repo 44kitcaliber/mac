@@ -1,4 +1,5 @@
 //@ pragma AppId org.lerp.Settings
+//@ pragma DropExpensiveFonts
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -161,6 +162,11 @@ ShellRoot {
         function close(): void { prefsWindow.visible = false; }
         function toggle(): void { if (prefsWindow.visible) close(); else open(); }
         function pane(id: string): void { prefsWindow.openRoute(id); open(); }
+    }
+
+    Component.onCompleted: {
+        if ("watchFiles" in Quickshell && Quickshell.env("LERP_DEV_WATCH") !== "1")
+            Quickshell.watchFiles = false;
     }
 
     // Exit after 60s hidden to free RAM while keeping quick re-opens instant via IPC.

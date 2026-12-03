@@ -13,6 +13,8 @@ QSG_RENDER_LOOP=${QSG_RENDER_LOOP:-threaded}
 export QSG_RENDER_LOOP
 MALLOC_CONF=${MALLOC_CONF:-narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:1000}
 export MALLOC_CONF
+QSG_NO_DEPTH_BUFFER=${QSG_NO_DEPTH_BUFFER-1}
+export QSG_NO_DEPTH_BUFFER
 _qml_root=${XDG_DATA_HOME:-$HOME/.local/share}/lerp/qml
 case ":${QML_IMPORT_PATH:-}:" in
     *":$_qml_root:"*) ;;

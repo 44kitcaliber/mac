@@ -1,3 +1,4 @@
+//@ pragma DropExpensiveFonts
 // macOS-inspired visual frontend for Lerp's greetd greeter.
 // All authentication, session discovery, and system state live in LerpGreeterBackend.
 import QtQuick
@@ -9,6 +10,10 @@ ShellRoot {
     id: shell
 
     property string primaryScreenName: ""
+
+    Component.onCompleted: {
+        if ("watchFiles" in Quickshell) Quickshell.watchFiles = false;
+    }
 
     FontLoader { source: Qt.resolvedUrl("fonts/OpenRunde-Regular.otf") }
     FontLoader { source: Qt.resolvedUrl("fonts/OpenRunde-Semibold.otf") }

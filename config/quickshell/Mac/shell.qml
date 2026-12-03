@@ -1,3 +1,4 @@
+//@ pragma DropExpensiveFonts
 import QtQuick
 import Quickshell
 import UI
@@ -117,6 +118,8 @@ ShellRoot {
     Binding { target: Variant; property: "variantsBaseUrl"; value: String(Qt.resolvedUrl("variants")).replace(/\/+$/, "") }
 
     Component.onCompleted: {
+        if ("watchFiles" in Quickshell && Quickshell.env("LERP_DEV_WATCH") !== "1")
+            Quickshell.watchFiles = false;
         void AppearanceService.darkMode;
         void BrightnessService.brightness;
         void GamingService.gaming;
