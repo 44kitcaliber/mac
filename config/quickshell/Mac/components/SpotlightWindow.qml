@@ -24,7 +24,8 @@ PanelWindow {
     screen: screenInfo
     // Mapped only while open on Overlay: Hyprland ignores layer changes on already-mapped surfaces.
     visible: host.spotlightEnabled && openish
-    readonly property bool openish: panel.pop === "spot" || spot.vis > 0
+    readonly property bool openish: panel.pop === "spot" || spot.vis > 0.001
+    property bool ready: false
 
     // Open-only stagger for initial result rows; calm opens and reduced motion skip it.
     readonly property int spStepMs: 12
@@ -45,6 +46,7 @@ PanelWindow {
         }
     }
     Component.onCompleted: {
+        ready = true;
         if (panel.pop === "spot") {
             var q = panel.spQueryPending || panel.spQuery || "";
             if (q !== "" && spInput.text !== q) spInput.text = q;
@@ -198,34 +200,19 @@ PanelWindow {
                 NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
             }
 
-            property real vis: 0
+            readonly property bool spotOpen: spotWin.ready && panel.pop === "spot"
+            readonly property int visMs: host.reduceMotion ? 0 : (spotOpen ? Theme.base : 160)
+            readonly property int visEase: spotOpen ? Easing.OutCubic : Easing.InCubic
+            // Behaviors avoid State/Transition dipping vis to 0 and briefly unmapping the window on close.
+            property real vis: spotOpen ? 1 : 0
+            Behavior on vis { NumberAnimation { duration: spot.visMs; easing.type: spot.visEase } }
             onVisChanged: if (vis <= 0.001 && panel.pop !== "spot") { stopSplitMorph(true); panel.spResetClosed(); }
             opacity: vis
             visible: vis > 0.001
             readonly property real uiS: host.barPopupScale
-            scale: uiS * (panel.spCalm ? 0.98 : 0.97)
+            scale: spotOpen ? uiS : uiS * (panel.spCalm ? 0.98 : 0.97)
+            Behavior on scale { NumberAnimation { duration: spot.visMs; easing.type: spot.visEase } }
             transformOrigin: Item.Top
-            states: State {
-                name: "open"
-                when: panel.pop === "spot"
-                PropertyChanges { target: spot; vis: 1; scale: spot.uiS }
-            }
-            transitions: [
-                Transition {
-                    from: ""; to: "open"
-                    ParallelAnimation {
-                        NumberAnimation { property: "vis"; duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic }
-                        NumberAnimation { property: "scale"; duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic }
-                    }
-                },
-                Transition {
-                    from: "open"; to: ""
-                    ParallelAnimation {
-                        NumberAnimation { property: "vis"; duration: host.reduceMotion ? 0 : 160; easing.type: Easing.InCubic }
-                        NumberAnimation { property: "scale"; to: spot.uiS * 0.98; duration: host.reduceMotion ? 0 : 160; easing.type: Easing.InCubic }
-                    }
-                }
-            ]
 
             readonly property bool joined: !panel.spFull && resPanel.items.length > 0
             onJoinedChanged: {
