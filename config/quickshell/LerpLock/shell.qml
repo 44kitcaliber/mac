@@ -117,7 +117,7 @@ ShellRoot {
         'printf "%s\\n%s\\n" "$wall" "$video"'
     ].join("\n")
 
-    // Prints the 12 lines expected by LockSettings.parseSettings, in order.
+    // Prints the 14 lines expected by LockSettings.parseSettings, in order.
     readonly property string settingsScript: [
         'cfg=$1; rt=$2; conf=$cfg/lerp/config.json',
         'name=$(getent passwd "$USER" 2>/dev/null | cut -d: -f5 | cut -d, -f1)',
@@ -145,13 +145,16 @@ ShellRoot {
         '    ({f: .bar.lockClockFont, w: .bar.lockClockWeight, m: .bar.lockClockMaterial,',
         '      d: .bar.lockClockDate, i: .bar.lockClockIntensity, c: .bar.lockClockTint}',
         '     | with_entries(select(.value != null)) | tojson),',
-        '    (if (.appearance.variant // "") == "" then "classic" else (.appearance.variant | tostring) end)',
+        '    (if (.appearance.variant // "") == "" then "classic" else (.appearance.variant | tostring) end),',
+        '    (if .bar.uiScaleAuto == false then "false" else "true" end),',
+        '    (if (.bar.uiScaleManual | type) == "number" then (.bar.uiScaleManual | tostring) else "1" end)',
         '] | join("\\n")\' "$conf" 2>/dev/null) || conf_out=',
-        '[ -n "$conf_out" ] || conf_out=$(printf "true\\ntrue\\ntrue\\nauto\\n{}\\nclassic")',
+        '[ -n "$conf_out" ] || conf_out=$(printf "true\\ntrue\\ntrue\\nauto\\n{}\\nclassic\\ntrue\\n1")',
         'ui_snd=$(printf "%s\\n" "$conf_out" | sed -n "1p")',
         'if [ "$ui_snd" != false ] && { [ -z "$rt" ] || [ ! -e "$rt/lerp-gaming.state" ]; }; then printf "%s\\n" snd; else printf "%s\\n" -; fi',
         'printf "%s\\n" "$conf_out" | sed -n "2,6p"',
-        'tok=$(jq -c . "$cfg/quickshell/Mac/variants/classic/tokens.json" 2>/dev/null); [ -n "$tok" ] && printf "%s\\n" "$tok" || printf "%s\\n" "{}"'
+        'tok=$(jq -c . "$cfg/quickshell/Mac/variants/classic/tokens.json" 2>/dev/null); [ -n "$tok" ] && printf "%s\\n" "$tok" || printf "%s\\n" "{}"',
+        'printf "%s\\n" "$conf_out" | sed -n "7,8p"'
     ].join("\n")
 
     readonly property string capsScript: 'hyprctl devices -j 2>/dev/null | jq -r "[.keyboards[] | select(.main == true)][0].capsLock"'
@@ -184,6 +187,8 @@ ShellRoot {
         property bool artBg: true
         property bool sounds: false
         property string npMode: shell.npMode
+        property bool uiScaleAuto: true
+        property real uiScaleManual: 1.0
 
         function poke() {
             engaged = true;
@@ -397,6 +402,8 @@ ShellRoot {
                 lockState.use24h = s.use24h;
                 Qt.uiLanguage = s.uiLanguage;
                 if (!shell.clockOverride) lockState.clockCfg = s.clockCfg;
+                lockState.uiScaleAuto = s.uiScaleAuto;
+                lockState.uiScaleManual = s.uiScaleManual;
                 appearance.requestedId = s.variant;
                 appearance.tokens = s.tokens;
                 shell.probeDone = true;
@@ -592,6 +599,7 @@ ShellRoot {
             LockScreen {
                 anchors.fill: parent
                 st: lockState
+                appearance: appearance
                 isPrimary: shell.isPrimaryScreen(win.screen)
             }
         }

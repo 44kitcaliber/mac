@@ -20,7 +20,13 @@ Item {
     property bool powerMenuOpen: false
     property string activeField: st.customUserMode ? "username" : "password"
 
-    readonly property real u: Math.max(0.6, height / 1200)
+    readonly property real u: {
+        var w = width > 0 ? width : 1920;
+        var h = height > 0 ? height : 1080;
+        return Math.max(0.7, Math.min(1.0, Math.min(w / 1024, h / 600)));
+    }
+    readonly property real clockTopY: Math.round(Math.max(42 * u, Math.min(124 * u, (height > 0 ? height : 1080) * 0.075)))
+    readonly property real loginBottomMargin: Math.round(Math.max(22 * u, Math.min(64 * u, (height > 0 ? height : 1080) * 0.05)))
     readonly property string fam: "Open Runde"
     readonly property bool leaving: st.leaving
     readonly property bool animOn: !st.reduceMotion
@@ -28,7 +34,7 @@ Item {
     readonly property int animFast: animOn ? 220 : 1
 
     readonly property var ck: st.clockCfg || ({})
-    readonly property real clockPx: (ck.size ? ck.size : 138) * u
+    readonly property real clockPx: Math.max(56 * u, Math.min((ck.size ? ck.size : 138) * u, (height > 0 ? height : 1080) * 0.175, (width > 0 ? width : 1920) * 0.26))
     readonly property bool ckGlass: ck.material !== "solid" && !st.highContrast
     readonly property real ckIntensity: ck.intensity !== undefined ? ck.intensity : 0.72
     readonly property bool ckShortDate: ck.shortDate !== false
@@ -97,7 +103,7 @@ Item {
             asynchronous: true
             cache: true
             smooth: true
-            sourceSize.width: Math.max(1, Math.min(gs.width * 1.15, 2560))
+            sourceSize.width: Math.max(1, Math.min(Math.round(gs.width * (Screen.devicePixelRatio || 1) * 1.09), 3840))
             scale: gs.leaving ? 1.05 : (gs.shown ? 1.0 : 1.06)
             Behavior on scale { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
         }
@@ -264,14 +270,14 @@ Item {
                 height: parent.height
                 radius: 3.5 * gs.u
                 color: "transparent"
-                border.width: 1.2
+                border.width: Math.max(1, 1.2 * gs.u)
                 border.color: Qt.rgba(1, 1, 1, 0.72)
 
                 Rectangle {
                     x: 2 * gs.u
                     y: 2 * gs.u
                     height: parent.height - 4 * gs.u
-                    width: Math.max(2, (parent.width - 4 * gs.u) * batItem.pct / 100)
+                    width: Math.max(2 * gs.u, (parent.width - 4 * gs.u) * batItem.pct / 100)
                     radius: 1.8 * gs.u
                     color: batItem.charging ? "#34c759" : (batItem.pct <= 20 ? "#ff453a" : "white")
                 }
@@ -281,7 +287,7 @@ Item {
                 anchors.verticalCenter: batBody.verticalCenter
                 width: 1.5 * gs.u
                 height: 4 * gs.u
-                radius: 1
+                radius: Math.max(1, gs.u)
                 color: Qt.rgba(1, 1, 1, 0.72)
             }
         }
@@ -356,7 +362,7 @@ Item {
     Item {
         id: clockBlock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (gs.shown && !gs.leaving ? 0.08 : 0.045) * gs.height
+        y: gs.shown && !gs.leaving ? gs.clockTopY : Math.round(gs.clockTopY * 0.56)
         width: Math.max(dateTxt.implicitWidth, timeItem.width)
         height: dateTxt.implicitHeight + timeItem.height
         Behavior on y { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
@@ -380,7 +386,7 @@ Item {
             anchors.top: dateTxt.bottom
             anchors.topMargin: -12 * gs.u
             anchors.horizontalCenter: parent.horizontalCenter
-            width: timeTxt.implicitWidth + 40
+            width: timeTxt.implicitWidth + 40 * gs.u
             height: timeTxt.implicitHeight
             readonly property real mp: Math.max(48 * gs.u, gs.clockPx * 0.45)
 
@@ -511,7 +517,7 @@ Item {
         visible: gs.isPrimary
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 44 * gs.u
+        anchors.bottomMargin: gs.loginBottomMargin
         spacing: 9 * gs.u
         width: Math.max(250 * gs.u, userRow.implicitWidth)
 
@@ -633,6 +639,7 @@ Item {
                 frame: gs
                 cornerR: height / 2
                 thickness: 18
+                uiScale: gs.u
                 tint: 0.48
                 rim: 0.45
                 shadowAmt: 0.38
@@ -684,6 +691,7 @@ Item {
                 frame: gs
                 cornerR: height / 2
                 thickness: 18
+                uiScale: gs.u
                 tint: gs.st.highContrast ? 0.72 : 0.48
                 rim: 0.45
                 shadowAmt: 0.38
@@ -704,6 +712,7 @@ Item {
 
             ContourGlow {
                 cornerR: pwBox.height / 2
+                pad: 14 * gs.u
                 hovered: pwMa.containsMouse || pwBox.pressed
                 boost: pwBox.pressed ? 1.5 : 1.0
                 at: pwMa.containsMouse ? Qt.point(pwMa.mouseX, pwMa.mouseY) : Qt.point(pwBox.width / 2, 0)

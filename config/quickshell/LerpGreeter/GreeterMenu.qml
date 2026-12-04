@@ -94,6 +94,7 @@ Item {
         frame: menu.glassFrame
         cornerR: 16 * menu.u
         thickness: 18
+        uiScale: menu.u
         tint: 0.48
         rim: 0.5
         shadowAmt: 0.55

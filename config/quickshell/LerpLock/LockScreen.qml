@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import "I18n.js" as I18n
+import "LockLayout.js" as LockLayout
 
 Item {
     id: ls
@@ -16,7 +17,12 @@ Item {
     property bool isPrimary: true
     property bool shown: false          // entrance animation done / running
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
-    readonly property real u: Math.max(0.6, height / 1200)   // layout unit, 1.0 on a 1200 px tall screen
+    readonly property real u: LockLayout.uiScale(width, height, st.uiScaleAuto, st.uiScaleManual)
+    readonly property real clockTopY: LockLayout.clockTopY(height, u)
+    readonly property real loginBottomMargin: LockLayout.loginBottomMargin(height, u)
+    readonly property real mediaGapTop: LockLayout.mediaGapTop(height, u)
+    readonly property real mediaGapBottom: LockLayout.mediaGapBottom(height, u)
+    readonly property real artGap: LockLayout.artGap(height, u)
     // UI font: the active variant pack's family (Classic: Open Runde, bundled in fonts/)
     readonly property string fam: ls.appearance && ls.appearance.fontFamily ? ls.appearance.fontFamily : "Open Runde"
     readonly property var lockChrome: ls.appearance ? ls.appearance.chrome : ({})
@@ -69,8 +75,8 @@ Item {
             asynchronous: true
             cache: true
             smooth: true
-            // A 2.5K decode is plenty for a blurred full-screen background and avoids decoding huge 4K/8K originals.
-            sourceSize.width: Math.max(1, Math.min(ls.width * 1.15, 2560))
+            // Decode at physical display width (capped at 4K) so HiDPI wallpapers stay sharp.
+            sourceSize.width: Math.max(1, Math.min(Math.round(ls.width * (Screen.devicePixelRatio || 1) * 1.09), 3840))
             // slow settle-in zoom, and a gentle zoom-out as the lock lifts
             scale: ls.leaving ? 1.06 : (ls.shown ? 1.0 : 1.09)
             Behavior on scale { NumberAnimation { duration: ls.leaving ? 520 : 650; easing.type: Easing.OutQuint } }
@@ -228,18 +234,18 @@ Item {
                     width: parent.width - 3 * ls.u; height: parent.height
                     radius: 4 * ls.u
                     color: "transparent"
-                    border.width: 1.2; border.color: Qt.rgba(1, 1, 1, 0.55)
+                    border.width: Math.max(1, 1.2 * ls.u); border.color: Qt.rgba(1, 1, 1, 0.55)
                     Rectangle {
                         x: 2 * ls.u; y: 2 * ls.u
                         height: parent.height - 4 * ls.u
-                        width: Math.max(2, (parent.width - 4 * ls.u) * parent.parent.parent.pct / 100)
+                        width: Math.max(2 * ls.u, (parent.width - 4 * ls.u) * parent.parent.parent.pct / 100)
                         radius: 2 * ls.u
                         color: parent.parent.parent.charging ? "#34c759" : (parent.parent.parent.pct <= 20 ? "#ff453a" : "white")
                     }
                 }
                 Rectangle {
                     x: batBody.width + 1 * ls.u; anchors.verticalCenter: batBody.verticalCenter
-                    width: 1.6 * ls.u; height: 4.5 * ls.u; radius: 1
+                    width: 1.6 * ls.u; height: 4.5 * ls.u; radius: Math.max(1, ls.u)
                     color: Qt.rgba(1, 1, 1, 0.55)
                 }
             }
@@ -301,8 +307,13 @@ Item {
         id: rightCol
         visible: ls.isPrimary
         anchors.right: parent.right; anchors.rightMargin: 18 * ls.u
-        y: 48 * ls.u
-        width: 340 * ls.u
+        readonly property bool collidesClock: LockLayout.rightColCollidesClock(ls.width, clock.width, width, ls.u)
+        readonly property bool collidesMediaTop: collidesClock && ls.hasMedia && ls.st.mediaSlot === "top"
+            && (media.x + media.width + 12 * ls.u) > (ls.width - width - 18 * ls.u)
+        y: collidesMediaTop
+            ? (media.slotTop + media.height + 14 * ls.u)
+            : (collidesClock ? (ls.clockTopY + clock.height + 16 * ls.u) : 48 * ls.u)
+        width: LockLayout.rightColWidth(ls.width, ls.u)
         spacing: 8 * ls.u
         // cards below a cleared one glide up into its place
         move: Transition { NumberAnimation { properties: "y"; duration: 420; easing.type: Easing.OutQuint } }
@@ -320,7 +331,7 @@ Item {
             Behavior on height { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
             Behavior on opacity { NumberAnimation { duration: 320 } }
             clip: true
-            Glass { anchors.fill: parent; src: glassTex; frame: ls; cornerR: 22 * ls.u; thickness: 20; tint: 0.42; shadowAmt: 0.35 }
+            Glass { anchors.fill: parent; src: glassTex; frame: ls; cornerR: 22 * ls.u; thickness: 20; uiScale: ls.u; tint: 0.42; shadowAmt: 0.35 }
             readonly property var tm: ls.clockSt ? ls.clockSt.timer : null
             readonly property real remain: !tm ? 0 : (tm.state === "running" ? Math.max(0, tm.endAt - ls.nowMs) : tm.left)
             readonly property real swMs: (ls.clockSt && ls.clockSt.sw) ? ls.clockSt.sw.acc + (ls.clockSt.sw.running ? ls.nowMs - ls.clockSt.sw.startAt : 0) : 0
@@ -405,7 +416,7 @@ Item {
                     ScriptAction { script: { nc.gone = true; Quickshell.execDetached(["qs", "-c", "Lerp", "ipc", "call", "notifications", "dismiss", String(nc.nid)]); } }
                 }
 
-                Glass { anchors.fill: parent; src: glassTex; frame: ls; cornerR: 20 * ls.u; thickness: 20; tint: 0.40; shadowAmt: 0.3 }
+                Glass { anchors.fill: parent; src: glassTex; frame: ls; cornerR: 20 * ls.u; thickness: 20; uiScale: ls.u; tint: 0.40; shadowAmt: 0.3 }
                 Rectangle { anchors.fill: parent; radius: 20 * ls.u; color: "white"; opacity: ncMa.pressed ? 0.12 : (ncMa.containsMouse ? 0.06 : 0); Behavior on opacity { NumberAnimation { duration: 140 } } }
                 Image {
                     x: 14 * ls.u; anchors.verticalCenter: parent.verticalCenter
@@ -445,7 +456,7 @@ Item {
                     onPositionChanged: mouse => {
                         if (!pressed) return;
                         var x = sx(mouse);
-                        if (!dragging && Math.abs(x - pressSX) > 6) { dragging = true; ls.st.poke(); }
+                        if (!dragging && Math.abs(x - pressSX) > 6 * ls.u) { dragging = true; ls.st.poke(); }
                         if (!dragging) return;
                         nc.dragX = startDX + (x - pressSX);
                         var t = Date.now(), dt = Math.max(1, t - lastT);
@@ -455,8 +466,8 @@ Item {
                     onReleased: {
                         if (!dragging) return;
                         dragging = false;
-                        if (Math.abs(nc.dragX) > nc.width / 3 || Math.abs(vx) > 900) {
-                            var dir = (Math.abs(vx) > 900 ? vx : nc.dragX) > 0 ? 1 : -1;
+                        if (Math.abs(nc.dragX) > nc.width / 3 || Math.abs(vx) > 900 * ls.u) {
+                            var dir = (Math.abs(vx) > 900 * ls.u ? vx : nc.dragX) > 0 ? 1 : -1;
                             flyOff.to = dir * (nc.width + 60 * ls.u); flyOff.restart();
                         } else snapBack.restart();
                     }
@@ -482,7 +493,7 @@ Item {
     Item {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: (ls.shown && !ls.leaving ? 0.075 : 0.035) * ls.height
+        y: ls.shown && !ls.leaving ? ls.clockTopY : Math.round(ls.clockTopY * 0.48)
         width: Math.max(dateTxt.implicitWidth, timeItem.width)
         // repel: the bubble pressing up into the clock pushes it up and squashes it against the top
         transform: [
@@ -513,7 +524,7 @@ Item {
             anchors.top: dateTxt.bottom
             anchors.topMargin: -14 * ls.u
             anchors.horizontalCenter: parent.horizontalCenter
-            width: timeTxt.implicitWidth + 40
+            width: timeTxt.implicitWidth + 40 * ls.u
             height: timeTxt.implicitHeight
             // room captured around the digits: the morph scales / realigns a little past the text box, and the glass
             // refracts past its edges — without it the clock got cropped mid-animation
@@ -711,10 +722,11 @@ Item {
     // size per font (shrinks together when the enlarged cover needs room)
     readonly property real ckBase: (ckFont === "serif" ? 168 : (ckFont === "rounded" ? 176 : 172))
                                    * (ckWeight < 330 ? 1.12 : 1.0)
-    readonly property real clockPx: ckBase * (1 - 0.46 * squash) * u
+    readonly property real ckBasePx: LockLayout.clockBasePx(ls.width, ls.height, ls.u, ls.ckBase)
+    readonly property real clockPx: ckBasePx * (1 - 0.46 * squash)
     readonly property real clockWght: Math.max(100, Math.min(1000, ckWeight - 80 * squash * (ckWeight / 680)))
     // vertical room above the bubble for the enlarged cover
-    readonly property real panelRoom: Math.max(0, artT) * (media.width + 24 * ls.u)
+    readonly property real panelRoom: Math.max(0, artT) * (media.bigArt + ls.artGap)
     // how far the dragged bubble is pressed past its top / bottom spot (px), 0 when not dragging
     readonly property real pressTop: media.dragging ? Math.max(0, media.slotTop - (media.base + media.dragOff)) : 0
     readonly property real pressBottom: media.dragging ? Math.max(0, (media.base + media.dragOff) - media.slotBottom) : 0
@@ -724,8 +736,10 @@ Item {
         id: media
         visible: ls.isPrimary && opacity > 0.002
         readonly property bool expanded: ls.artMode
-        readonly property real bigArt: width
-        width: 372 * ls.u
+        readonly property real bigArt: LockLayout.bigArtSize(
+            ls.height, ls.u, width, ls.clockTopY, dateTxt.implicitHeight,
+            ls.ckBasePx * 0.54, login.height, ls.loginBottomMargin, 138 * ls.u)
+        width: LockLayout.mediaWidth(ls.width, ls.u)
         height: (150 * ls.u) + ((138 * ls.u) - (150 * ls.u)) * ls.artT
         x: (ls.width - width) / 2
         readonly property bool on: ls.shown && !ls.leaving && ls.hasMedia
@@ -733,8 +747,10 @@ Item {
         // two fixed spots: under the clock, or just above the password field. Drag the card between them.
         // with the cover floating, the top spot leaves room for it between the clock and the bubble
         // computed from where the clock and the login column END UP, not where they are mid-animation
-        readonly property real slotTop: 0.075 * ls.height + clock.height + 22 * ls.u + ls.panelRoom
-        readonly property real slotBottom: ls.height - login.height - 78 * ls.u - height - 26 * ls.u
+        readonly property real rawSlotTop: ls.clockTopY + clock.height + ls.mediaGapTop + ls.panelRoom
+        readonly property real rawSlotBottom: ls.height - login.height - ls.loginBottomMargin - height - ls.mediaGapBottom
+        readonly property real slotTop: rawSlotTop <= rawSlotBottom ? rawSlotTop : (rawSlotTop + rawSlotBottom) / 2
+        readonly property real slotBottom: rawSlotTop <= rawSlotBottom ? rawSlotBottom : (rawSlotTop + rawSlotBottom) / 2
         readonly property real base: ls.st.mediaSlot === "bottom" ? slotBottom : slotTop
         property real dragOff: 0
         property bool settling: false
@@ -763,8 +779,8 @@ Item {
                 if (!active) return;
                 // follow the pointer, with rubber-banding past the two spots
                 var lo = media.slotTop - media.base, hi = media.slotBottom - media.base, t = translation.y;
-                if (t < lo) t = lo - Math.sqrt(lo - t) * 7;
-                else if (t > hi) t = hi + Math.sqrt(t - hi) * 7;
+                if (t < lo) t = lo - Math.sqrt((lo - t) * ls.u) * 7;
+                else if (t > hi) t = hi + Math.sqrt((t - hi) * ls.u) * 7;
                 media.dragOff = t;
             }
             onActiveChanged: {
@@ -797,7 +813,7 @@ Item {
         Glass {
             anchors.fill: parent
             src: glassTex; frame: ls
-            cornerR: 28 * ls.u; thickness: 26; tint: 0.48; shadowAmt: 0.55
+            cornerR: 28 * ls.u; thickness: 26; uiScale: ls.u; tint: 0.48; shadowAmt: 0.55
         }
         HoverHandler { id: mediaHover }
         Rectangle {
@@ -818,8 +834,9 @@ Item {
             visible: media.visible
             opacity: media.opacity
             readonly property real r: (11 * ls.u) + ((28 * ls.u) - (11 * ls.u)) * ls.artT
-            x: (media.x + 16 * ls.u) + ((media.x) - (media.x + 16 * ls.u)) * ls.artT
-            y: (media.y + 16 * ls.u) + ((media.y - media.bigArt - 24 * ls.u) - (media.y + 16 * ls.u)) * ls.artT
+            readonly property real bigArtX: media.x + (media.width - media.bigArt) / 2
+            x: (media.x + 16 * ls.u) + (bigArtX - (media.x + 16 * ls.u)) * ls.artT
+            y: (media.y + 16 * ls.u) + ((media.y - media.bigArt - ls.artGap) - (media.y + 16 * ls.u)) * ls.artT
             width: (58 * ls.u) + ((media.bigArt) - (58 * ls.u)) * ls.artT
             height: width
             RectangularShadow {
@@ -935,12 +952,12 @@ Item {
                 }
                 MouseArea {
                     id: barMa
-                    anchors.fill: parent; anchors.margins: -8
+                    anchors.fill: parent; anchors.margins: -8 * ls.u
                     hoverEnabled: true
                     enabled: media.pl !== null && media.pl.canSeek && scrub.len > 0
                     cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: mouse => {
-                        var f = ls.clamp01((mouse.x - 8) / bar.width);
+                        var f = ls.clamp01((mouse.x - 8 * ls.u) / bar.width);
                         media.pl.position = f * scrub.len;
                         scrub.pos = f * scrub.len;
                     }
@@ -983,7 +1000,7 @@ Item {
                     }
                     MouseArea {
                         id: tma
-                        anchors.fill: parent; anchors.margins: -4
+                        anchors.fill: parent; anchors.margins: -4 * ls.u
                         hoverEnabled: true
                         enabled: tb.can
                         cursorShape: Qt.PointingHandCursor
@@ -1008,7 +1025,7 @@ Item {
             RepelScale { origin.x: login.width / 2; origin.y: login.height; press: ls.pressBottom }
         ]
         anchors.horizontalCenter: parent.horizontalCenter
-        y: ls.height - height - (ls.shown && !ls.leaving ? 78 : 30) * ls.u
+        y: ls.height - height - (ls.shown && !ls.leaving ? ls.loginBottomMargin : Math.round(ls.loginBottomMargin * 0.4))
         opacity: ls.shown && !ls.leaving ? 1 : 0
         spacing: 10 * ls.u
         Behavior on y { NumberAnimation { duration: ls.leaving ? 380 : 650; easing.type: Easing.OutQuint } }
@@ -1064,7 +1081,7 @@ Item {
         Item {
             id: pwBox
             anchors.horizontalCenter: parent.horizontalCenter
-            width: (ls.st.pass.length > 0 || ls.st.engaged ? 236 : 210) * ls.u
+            width: Math.min((ls.st.pass.length > 0 || ls.st.engaged ? 236 : 210) * ls.u, Math.max(160 * ls.u, ls.width - 32 * ls.u))
             height: 36 * ls.u
             Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutQuint } }
             // pressed: Liquid Glass "squish" (a bit wider, a bit flatter); it stays squished while you hold
@@ -1106,7 +1123,7 @@ Item {
             Glass {
                 anchors.fill: parent
                 src: glassTex; frame: ls
-                cornerR: height / 2; thickness: 18; tint: 0.50; shadowAmt: 0.4
+                cornerR: height / 2; thickness: 18; uiScale: ls.u; tint: 0.50; shadowAmt: 0.4
             }
             Rectangle {
                 anchors.fill: parent; radius: height / 2; color: "transparent"
@@ -1123,6 +1140,7 @@ Item {
             }
             ContourGlow {
                 cornerR: pwBox.height / 2
+                pad: 14 * ls.u
                 hovered: pwMa.containsMouse || pwBox.pressed
                 boost: pwBox.pressed ? 1.6 : 1.0
                 at: pwMa.containsMouse ? Qt.point(pwMa.mouseX, pwMa.mouseY) : Qt.point(pwBox.width / 2, 0)

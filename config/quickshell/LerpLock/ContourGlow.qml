@@ -18,7 +18,7 @@ ShaderEffect {
     property vector2d mouse: Qt.vector2d(at.x, at.y)
     property real amount: hovered ? boost : 0
     Behavior on amount { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
-    property real spread: Math.max(40, Math.min(width, height) * 0.9)
+    property real spread: Math.max(40 * (pad / 14), Math.min(width, height) * 0.9)
     property vector4d tint: Qt.vector4d(glowColor.r, glowColor.g, glowColor.b, 1)
     visible: amount > 0.005
 }

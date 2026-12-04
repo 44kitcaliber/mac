@@ -36,6 +36,7 @@ function parseWallpaper(text) {
 function parseSettings(text) {
     var l = lines(text);
     var lang = field(l, 8);
+    var manualRaw = parseFloat(field(l, 13));
     return {
         userName: field(l, 0),
         avatar: l[1] || "",
@@ -48,6 +49,8 @@ function parseSettings(text) {
         uiLanguage: lang === "auto" || lang === "null" ? "" : lang,
         clockCfg: jsonObject(field(l, 9)),
         variant: field(l, 10) || "classic",
-        tokens: jsonObject(field(l, 11))
+        tokens: jsonObject(field(l, 11)),
+        uiScaleAuto: field(l, 12) !== "false",
+        uiScaleManual: (isFinite(manualRaw) && manualRaw > 0) ? manualRaw : 1.0
     };
 }
