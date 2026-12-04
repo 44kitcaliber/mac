@@ -877,10 +877,28 @@ Scope {
     function beginDropCommit() { pinDropCommit = true; pinDropFull = true; pinDropFullTimer.restart(); }
     function endDropCommit() { rebuild(); pinDropCommit = false; }
 
+    function folderIconFor(p) {
+        var clean = String(p || "").replace(/\/+$/, "");
+        if (clean === "") return "folder";
+        var home = String(Quickshell.env("HOME") || "").replace(/\/+$/, "");
+        if (home !== "" && clean === home) return "user-home";
+        var base = clean.split("/").pop().toLowerCase();
+        if (base === "downloads") return "folder-downloads";
+        if (base === "documents") return "folder-documents";
+        if (base === "desktop") return "user-desktop";
+        if (base === "pictures" || base === "images") return "folder-pictures";
+        if (base === "music") return "folder-music";
+        if (base === "videos" || base === "movies") return "folder-videos";
+        if (base === "public") return "folder-publicshare";
+        if (base === "templates") return "folder-templates";
+        if (base === "applications") return "folder-applications";
+        return "folder";
+    }
+
     function describePath(p) {
         var o = PathInfo.info(p);
         if (o.kind === "f" && !o.thumb) PathInfo.requestThumbnail(p);
-        return { kind: o.kind, icon: o.kind !== "f" ? "folder" : (o.thumb ? o.thumb : typeIcon(o.icon, o.genericIcon)) };
+        return { kind: o.kind, icon: o.kind !== "f" ? folderIconFor(p) : (o.thumb ? o.thumb : typeIcon(o.icon, o.genericIcon)) };
     }
 
     function probePinnedPaths() {
@@ -1012,7 +1030,7 @@ Scope {
             var fp = pinnedFolders[pf], pInfo = pinnedPathInfo[fp], isFile = !!pInfo && pInfo.kind === "f";
             tail.push({
                 kind: isFile ? "file" : "folder", key: "folder:" + fp, path: fp, name: fp.split("/").pop(),
-                icon: isFile ? pInfo.icon : "folder", entry: null, running: false, pinned: true, tail: true
+                icon: isFile ? pInfo.icon : folderIconFor(fp), entry: null, running: false, pinned: true, tail: true
             });
         }
         if (!appsPlaced) { appsItem.tail = true; tail.push(appsItem); }
