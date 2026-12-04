@@ -36,7 +36,7 @@ PageBase {
 
     // `dragBlend` keeps preview and slider live during drags before IPC round-trips.
     property real dragBlend: -1
-    readonly property real glassSliderPos: dragBlend >= 0 ? dragBlend : Math.max(0, Math.min(1, (glassTintValue - 0.08) / 0.70))
+    readonly property real glassSliderPos: dragBlend >= 0 ? dragBlend : Math.max(0, Math.min(1, glassTintValue / 0.78))
     readonly property var liveBlend: dragBlend >= 0 ? blendParams(dragBlend) : null
     readonly property real liveOpacity: liveBlend ? liveBlend.opacity : glassTintValue
     readonly property real liveBlur: liveBlend ? liveBlend.blur : glassBlurValue
@@ -47,7 +47,7 @@ PageBase {
 
     function blendParams(k) {
         return {
-            opacity: Math.round((0.08 + k * 0.70) * 100) / 100,
+            opacity: Math.round((k * 0.78) * 100) / 100,
             blur: Math.round(k * 6 + k * k * 14),
             liquid: Math.round((1.50 - k * 1.00) * 100) / 100,
             rim: Math.round((0.80 - k * 0.60) * 100) / 100
