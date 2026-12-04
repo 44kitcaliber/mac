@@ -451,8 +451,11 @@ PanelWindow {
                 y: -pad
                 width: spot.homeW + 2 * pad
                 readonly property var items: panel.spFull ? [] : panel.spResults
-                property int keep: 1
-                onItemsChanged: if (items.length > 0) keep = items.length
+                readonly property int liveRows: items.length > 0
+                    ? Math.min(items.length, /^(file|find)\s+/i.test(panel.spQuery) ? 5 : 99)
+                    : 0
+                property int keepRows: 1
+                onLiveRowsChanged: if (liveRows > 0) keepRows = liveRows
                 onSelIdxChanged: {
                     if (panel.spHover) { panel.spHover = false; return; }
                     var top = selIdx * 46, vh = resFlick.height;
@@ -463,10 +466,9 @@ PanelWindow {
                 opacity: (!panel.spFull && items.length > 0) ? 1 : 0
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
-                readonly property int maxRows: /^(file|find)\s+/i.test(panel.spQuery) ? 5 : 99
-                readonly property real targetH: Math.min(spot.maxPanelH, listTop + Math.min(items.length > 0 ? items.length : keep, maxRows) * 46 + pad)
+                readonly property real targetH: Math.min(spot.maxPanelH, listTop + (liveRows > 0 ? liveRows : keepRows) * 46 + pad)
                 height: targetH
-                Behavior on height { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: resPanel.visible; NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
                 GGlass { anchors.fill: parent; gx: spg; cornerR: 28 }
                 MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: 28; dark: host.panelDarkMode; tint: host.menuBorderColor }
                 Item {
