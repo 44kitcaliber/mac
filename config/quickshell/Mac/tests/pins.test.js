@@ -303,5 +303,40 @@ ok(/kind: isFile \? "file" : "folder"/.test(src) && /cell\.cellData\.kind === "f
 ok(/^import LerpFiles$/m.test(src) && /PathInfo\.info\(p\)/.test(src) && /target: PathInfo/.test(src) && !/python/.test(src),
    'pinned paths are described natively (LerpFiles.PathInfo), with no Python helper');
 
+// ── spring-loading & file drop onto dock items ───────────────────────────
+{
+  const activated = [], execs = [], launched = [];
+  const winA = { activated: true, activate() { activated.push('A'); } };
+  const winB = { activated: false, activate() { activated.push('B'); } };
+  const winMin = { activated: false, activate() { activated.push('MIN'); } };
+  const springCtx = {
+    launching: {},
+    pruneTimer: { restart() {} },
+    Quickshell: { execDetached(args) { execs.push(args); } },
+    Paths: { bin(n) { return '/bin/' + n; } },
+    pinKey: s => String(s || '').replace(/\.desktop$/i, '').toLowerCase(),
+    hyprFor: tl => tl === winMin ? { address: '0x123', workspace: { name: 'special:minimized' } } : null,
+    windowsFor: k => k === 'nautilus' ? [winA, winB] : (k === 'firefox' ? [winB] : []),
+    orderWindows: list => list.slice(),
+    lookup: id => id === 'firefox' ? { id: 'firefox', command: ['firefox', '%U'] } : null,
+    launchDesktopEntry: de => launched.push(de.id),
+    appOf: () => '',
+  };
+  vm.runInNewContext(
+    fn('urlToPath') + '\n' + fn('raiseWindow') + '\n' + fn('springApp') + '\n' + fn('openDroppedFiles'),
+    springCtx
+  );
+  springCtx.springApp({ kind: 'app', key: 'firefox', entry: { id: 'firefox' } }, 'DP-1');
+  eq(activated, ['B'], 'springApp raises the running window of a docked app cell');
+  springCtx.springApp({ kind: 'app', key: 'nautilus', entry: { id: 'nautilus' } }, 'DP-1');
+  eq(activated, ['B', 'B'], 'springApp switches to another window when the first window of that app is already active');
+  springCtx.springApp({ kind: 'win', tl: winMin }, 'DP-1');
+  eq(execs[0], ['/bin/dock-app-click', '0x123'], 'springApp restores a stock special:minimized window tile');
+  springCtx.springApp({ kind: 'app', key: 'kitty', entry: { id: 'kitty' } }, 'DP-1');
+  eq(launched, ['kitty'], 'springApp launches an unlaunched app cell using its desktop entry');
+  springCtx.openDroppedFiles({ kind: 'app', key: 'firefox', entry: { id: 'firefox' } }, ['file:///tmp/a.pdf']);
+  eq(execs[1], ['firefox', '/tmp/a.pdf'], 'openDroppedFiles unwraps the dock cell desktop entry');
+}
+
 if (bad) { console.error('pins: ' + bad + ' failure(s)'); process.exit(1); }
 console.log('pins: ok');

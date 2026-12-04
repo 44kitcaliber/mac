@@ -300,23 +300,70 @@ Scope {
         if (entry.id) Quickshell.execDetached(["gtk-launch", entry.id]);
     }
 
-    function springApp(entry) {
-        if (!entry) return;
-        var k = pinKey(entry.id || entry);
+    function raiseWindow(tl) {
+        if (!tl) return;
+        var h = hyprFor(tl), addr = h && h.address ? String(h.address) : "";
+        if (addr && h.workspace && h.workspace.name === "special:minimized") {
+            if (addr.indexOf("0x") !== 0) addr = "0x" + addr;
+            Quickshell.execDetached([Paths.bin("dock-app-click"), addr]);
+            return;
+        }
+        if (tl.activate) { tl.activate(); return; }
+        if (addr) {
+            if (addr.indexOf("0x") !== 0) addr = "0x" + addr;
+            Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = \"address:" + addr + "\" })"]);
+        }
+    }
+
+    function springApp(item, screenName) {
+        if (!item) return;
+        if (item.kind === "win") {
+            if (item.tl) raiseWindow(item.tl);
+            return;
+        }
+        var de = item;
+        if (item.kind === "app") {
+            if (item.special) return;
+            var wins = orderWindows(windowsFor(item.key), screenName);
+            if (wins.length > 0) {
+                var target = wins[0];
+                if (target.activated && wins.length > 1) {
+                    for (var i = 1; i < wins.length; i++) {
+                        if (wins[i] && !wins[i].activated) { target = wins[i]; break; }
+                    }
+                }
+                raiseWindow(target);
+                return;
+            }
+            de = lookup(item.entry && item.entry.id ? item.entry.id : item.key) || item.entry;
+            if (!de) {
+                if (item.key) Quickshell.execDetached(["gtk-launch", item.key]);
+                return;
+            }
+        }
+        var k = pinKey(de.id || item.key || de);
         if (k) {
             var next = ({});
             for (var lk in launching) next[lk] = launching[lk];
             next[k] = Date.now(); launching = next; pruneTimer.restart();
         }
-        launchDesktopEntry(entry);
+        launchDesktopEntry(de);
     }
 
     function openDroppedFiles(entry, urls) {
         if (!entry) return;
+        var de = entry;
+        if (entry.kind === "app") {
+            if (entry.special) return;
+            de = lookup(entry.entry && entry.entry.id ? entry.entry.id : entry.key) || entry.entry;
+        } else if (entry.kind === "win") {
+            de = entry.tl ? lookup(appOf(entry.tl)) : null;
+        }
+        if (!de) return;
         var paths = [], arr = Array.isArray(urls) ? urls : [];
         for (var i = 0; i < arr.length; i++) { var p = urlToPath(arr[i]); if (p) paths.push(p); }
-        if (paths.length === 0) { launchDesktopEntry(entry); return; }
-        var cmd = entry.command || [];
+        if (paths.length === 0) { launchDesktopEntry(de); return; }
+        var cmd = de.command || [];
         if (cmd && cmd.length > 0) {
             var argv = [], substituted = false;
             for (var j = 0; j < cmd.length; j++) {
@@ -333,8 +380,8 @@ Scope {
             if (!substituted) for (var pk = 0; pk < paths.length; pk++) argv.push(paths[pk]);
             if (argv.length > 0) { Quickshell.execDetached(argv); return; }
         }
-        if (entry.id) {
-            var args = ["gtk-launch", entry.id];
+        if (de.id) {
+            var args = ["gtk-launch", de.id];
             for (var a = 0; a < paths.length; a++) args.push(paths[a]);
             Quickshell.execDetached(args);
         }

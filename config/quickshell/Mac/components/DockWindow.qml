@@ -477,8 +477,9 @@ PanelWindow {
         }
 
         property bool fileDrag: false
+        property bool dragHover: false
         onFileDragChanged: win.recomputePinGap()
-        Timer { id: fileDragEnd; interval: 60; onTriggered: { ui.fileDrag = false; hideTimer.restart(); } }
+        Timer { id: fileDragEnd; interval: 60; onTriggered: { ui.fileDrag = false; ui.dragHover = false; hideTimer.restart(); } }
         function fileDragEnter(drag, xInUi) {
             drag.accept(Qt.CopyAction); // CopyAction only; Move would delete source files in the file manager.
             fileDragEnd.stop();
@@ -486,7 +487,15 @@ PanelWindow {
             ui.revealed = true;
             hideTimer.stop();
             win.fileDragX = xInUi;
+            ui.dragHover = true;
             ui.fileDrag = true;
+        }
+        function anyDragEnter(drag) {
+            drag.accept(Qt.CopyAction);
+            fileDragEnd.stop();
+            ui.revealed = true;
+            hideTimer.stop();
+            ui.dragHover = true;
         }
         function fileDropPin(drop) {
             var at = win.fileDropAt, inZone = win.gapWanted;
@@ -494,10 +503,11 @@ PanelWindow {
             ui.fileDrag = false;
             var ok = host.pinDroppedUrls(drop.urls, inZone ? at : undefined);
             host.endDropCommit();
+            ui.dragHover = false;
             hideTimer.restart();
             return ok;
         }
-        readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing && !fileDrag
+        readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing && !fileDrag && !dragHover
         readonly property real refLeft: (width - win.localTotalW0 - win.dDockPluginsRoom) / 2
         readonly property real activeTop: height - win.dMargin - win.dBgHeight
                                           - win.dIconSize * (win.dEffMag - 1) - 12
@@ -540,7 +550,7 @@ PanelWindow {
             readonly property bool dockVisible: dock.y < ui.height - 3
             x: fullInput ? 0 : (ui.width - maskW) / 2
             width: fullInput ? ui.width : maskW
-            y: fullInput ? 0 : (ui.tucked ? (dockVisible ? dockRestY : ui.height - 3) : ((hh.hovered || ui.fileDrag || ui.strength > 0.01) ? ui.activeTop : dockRestY))
+            y: fullInput ? 0 : (ui.tucked ? (dockVisible ? dockRestY : ui.height - 3) : ((hh.hovered || ui.fileDrag || ui.dragHover || ui.strength > 0.01) ? ui.activeTop : dockRestY))
             height: ui.height - y
         }
 
@@ -548,13 +558,16 @@ PanelWindow {
             id: fileDrop
             x: maskItem.x; y: maskItem.y; width: maskItem.width; height: maskItem.height
             onEntered: drag => {
-                if (!drag.hasUrls) { drag.accepted = false; return; }
+                if (!drag.hasUrls) { ui.anyDragEnter(drag); return; }
                 ui.fileDragEnter(drag, fileDrop.x + drag.x);
             }
-            onPositionChanged: drag => { win.fileDragX = fileDrop.x + drag.x; }
+            onPositionChanged: drag => {
+                fileDragEnd.stop();
+                if (drag.hasUrls) win.fileDragX = fileDrop.x + drag.x;
+            }
             onExited: fileDragEnd.restart()
             onDropped: drop => {
-                if (!drop.hasUrls) { fileDragEnd.restart(); return; }
+                if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                 drop.accept(Qt.CopyAction);
                 win.fileDragX = fileDrop.x + drop.x;
                 if (ui.fileDropPin(drop) && host.bar) host.bar.playSound("pop", 0.5);
@@ -770,18 +783,25 @@ PanelWindow {
                         }
 
                         DropArea {
-                            anchors.fill: parent
-                            enabled: !cell.isSep && cell.cellData.kind === "app"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: -host.bottomPad
+                            width: cell.width
+                            height: tileVisual.iconHeight + host.bottomPad
+                            enabled: !cell.isSep && ((cell.cellData.kind === "app" && !cell.cellData.special) || cell.cellData.kind === "win")
                             onEntered: drag => {
-                                if (!drag.hasUrls) return;
-                                ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x);
+                                if (drag.hasUrls) ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x);
+                                else ui.anyDragEnter(drag);
                                 dropSpring.restart();
                             }
-                            onPositionChanged: drag => { win.fileDragX = cell.mapToItem(ui, drag.x, 0).x; }
+                            onPositionChanged: drag => {
+                                fileDragEnd.stop();
+                                if (drag.hasUrls) win.fileDragX = cell.mapToItem(ui, drag.x, 0).x;
+                            }
                             onExited: { dropSpring.stop(); fileDragEnd.restart(); }
                             onDropped: drop => {
                                 dropSpring.stop();
-                                if (!drop.hasUrls) { fileDragEnd.restart(); return; }
+                                if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                                 drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
                                 win.fileDragX = cell.mapToItem(ui, drop.x, 0).x;
                                 // over an app, outside the folders part: open the files with it
