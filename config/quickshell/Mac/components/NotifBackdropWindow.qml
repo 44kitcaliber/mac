@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Effects
 import UI
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import LerpSystem
 import LerpCore
@@ -45,23 +44,7 @@ PanelWindow {
         return p !== "" ? p : WallpaperService.wallpaperPath;
     }
 
-    property bool nativeBlurMask: false
-    function detectBlurMask() {
-        try {
-            nativeBlurMask = String(HyprlandRequest.request(
-                Hyprland.requestSocketPath,
-                "lerp-liquid-stats")).indexOf("blur_mask=1") >= 0;
-        } catch (e) {
-            nativeBlurMask = false;
-        }
-    }
-    Component.onCompleted: detectBlurMask()
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "configreloaded") win.detectBlurMask();
-        }
-    }
+    readonly property bool nativeBlurMask: (GlassPolicy._detectGen, GlassPolicy.nativeLiquidSupported && GlassPolicy.resolveBlurMask())
 
     screen: screenInfo
     visible: nativeBlurMask ? active : true
@@ -88,7 +71,11 @@ PanelWindow {
         visible: win.nativeBlurMask && win.active
         opacity: win.backdropT * 0.78
 
-        FeatherMaskShape { id: nativeMaskShape }
+        FeatherMaskShape {
+            id: nativeMaskShape
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width / 2)), Math.max(1, Math.ceil(height / 2)))
+        }
 
         MultiEffect {
             anchors.fill: parent
@@ -97,6 +84,9 @@ PanelWindow {
             blurMax: 48
             blur: 1.0
             autoPaddingEnabled: false
+            layer.enabled: true
+            layer.smooth: true
+            layer.textureSize: Qt.size(Math.max(1, Math.ceil(width / 2)), Math.max(1, Math.ceil(height / 2)))
         }
     }
 

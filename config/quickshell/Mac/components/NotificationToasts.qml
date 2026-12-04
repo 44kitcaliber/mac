@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import UI
 
 Item {
@@ -11,8 +10,9 @@ Item {
 
     z: 12
     width: 364
+    readonly property real targetY: panel.toastPopBottom > 0 ? panel.toastPopBottom + 12 : host.barH + 8
     x: panel.width - width - 10
-    y: panel.toastPopBottom > 0 ? panel.toastPopBottom + 12 : host.barH + 8
+    y: targetY
     height: stackCol.height
     visible: panel.toastsShown && host.notificationsEnabled
 
@@ -165,12 +165,6 @@ Item {
                     Item {
                         anchors.fill: parent
                         clip: toast.tc < 0.99
-                        layer.enabled: toast.tc < 0.99
-                        layer.effect: MultiEffect {
-                            blurEnabled: true
-                            blur: (1 - toast.tc) * 0.6
-                            blurMax: 16
-                        }
 
                         NotifBody {
                             id: bodyItem

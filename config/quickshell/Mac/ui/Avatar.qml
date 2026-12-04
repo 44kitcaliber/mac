@@ -65,9 +65,16 @@ Rectangle {
                 ShaderEffectSource {
                     id: imgSource
                     sourceItem: img
-                    live: true
+                    live: false
                     visible: false
                     textureSize: img.sourceSize
+                    onTextureSizeChanged: scheduleUpdate()
+                    Component.onCompleted: scheduleUpdate()
+                    Connections {
+                        target: img
+                        function onSourceChanged() { imgSource.scheduleUpdate(); }
+                        function onStatusChanged() { if (img.status === Image.Ready) imgSource.scheduleUpdate(); }
+                    }
                 }
 
                 Rectangle {
@@ -84,9 +91,11 @@ Rectangle {
                     anchors.fill: parent
                     sourceItem: circleMask
                     hideSource: true
-                    live: true
+                    live: false
                     visible: false
                     textureSize: img.sourceSize
+                    onTextureSizeChanged: scheduleUpdate()
+                    Component.onCompleted: scheduleUpdate()
                 }
 
                 MultiEffect {

@@ -115,8 +115,9 @@ Column {
 
                             anchors.fill: parent
                             source: root.dock ? root.dock.iconSrc(iconSlot.modelData.icon) : ""
-                            sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
+                            sourceSize: Qt.size(128, 128)
                             fillMode: Image.PreserveAspectFit
+                            asynchronous: true
                             smooth: true
                             visible: false
                         }

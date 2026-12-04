@@ -6,7 +6,8 @@ Item {
     id: fb
     readonly property bool active: target !== null && topAmount > 0.01
     readonly property real dpr: fb.Window.window ? fb.Window.window.devicePixelRatio : 1
-    readonly property real pxScale: Math.max(2, Math.ceil(fb.dpr * 1.5))
+    // Downsample the blurred strip to half resolution; blurMax=48 erases fine detail anyway.
+    readonly property real pxScale: 0.5
     visible: active
     property Item target: null
     property real topHold: 51

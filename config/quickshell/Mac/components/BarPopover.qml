@@ -56,28 +56,33 @@ Item {
     width: fullW
     height: fullH
     x: Math.max(6, Math.min(panel.width - fullW * ps - 8, mx + anchorOffset - fullW * ps / 2))
-    y: host.barH + 6 - (1 - fadeT) * 5
+    y: host.barH + 6
     opacity: fadeT
     visible: fadeT > 0.005
     scale: ps
     transformOrigin: Item.TopLeft
 
     PopGlassCtx { id: popGlass; host: pop.host }
-    GGlass { anchors.fill: parent; gx: popGlass.ctx; cornerR: 22 }
-    MenuBorder { z: 2; anchors.fill: parent; cornerR: 22; dark: popGlass.ctx.dark; tint: popGlass.ctx.borderTint; amount: 1 }
-    MouseArea { z: 1; anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-
     Item {
-        z: 3
         anchors.fill: parent
-        anchors.margins: 1
-        clip: true
-        Loader {
-            id: contentLoader
-            active: pop.shown || pop.visible
-            x: 5; y: 5
-            width: pop.fullW - 12
-            sourceComponent: pop.bodyComponent
+        transform: Translate { y: -(1 - pop.fadeT) * 5 }
+
+        GGlass { anchors.fill: parent; gx: popGlass.ctx; cornerR: 22 }
+        MenuBorder { z: 2; anchors.fill: parent; cornerR: 22; dark: popGlass.ctx.dark; tint: popGlass.ctx.borderTint; amount: 1 }
+        MouseArea { z: 1; anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+
+        Item {
+            z: 3
+            anchors.fill: parent
+            anchors.margins: 1
+            clip: true
+            Loader {
+                id: contentLoader
+                active: pop.shown || pop.visible
+                x: 5; y: 5
+                width: pop.fullW - 12
+                sourceComponent: pop.bodyComponent
+            }
         }
     }
 }

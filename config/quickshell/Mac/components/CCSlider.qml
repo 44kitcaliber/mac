@@ -197,6 +197,7 @@ Item {
                     anchors.fill: parent
                     cornerR: height / 2
                     lineW: 0.8
+                    amount: root.gx ? root.gx.borderAmount : 0
                 }
             }
         }

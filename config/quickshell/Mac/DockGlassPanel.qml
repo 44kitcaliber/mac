@@ -32,18 +32,22 @@ Item {
         x: -pad; y: -pad
         width: gp.width + 2 * pad
         height: gp.height + 2 * pad
-        onVisibleChanged: if (visible) requestPaint()
-        onWidthChanged: if (visible) requestPaint()
-        onHeightChanged: if (visible) requestPaint()
-        Component.onCompleted: if (visible) requestPaint()
+        function paintIfActive() { if (gp.visible && visible) requestPaint(); }
+        onVisibleChanged: paintIfActive()
+        onWidthChanged: paintIfActive()
+        onHeightChanged: paintIfActive()
+        Component.onCompleted: paintIfActive()
     }
 
-    onShapeKeyChanged: {
-        if (!gp.nativeLiquidSkin) {
+    function repaintCanvases() {
+        if (gp.visible && !gp.nativeLiquidSkin) {
             shadowCv.requestPaint();
             skin.requestPaint();
         }
     }
+
+    onVisibleChanged: repaintCanvases()
+    onShapeKeyChanged: repaintCanvases()
 
     ShapeCanvas {
         id: shadowCv

@@ -307,6 +307,8 @@ PanelWindow {
         // Throttle raw pointer x into mx once per frame without per-event QML signals.
         property real mx: 0
         readonly property var ptr: ({ x: 0, y: 0 })
+        property bool ptrDirty: false
+        property int tipSettle: 0
         property bool pointerInBand: false
         property Item pendingTipCell: null
         property Item tipCell: null
@@ -314,6 +316,7 @@ PanelWindow {
         property real tipAnchorX: 0
         property real tipAnchorY: 0
         readonly property bool tipOn: win.dShowLabels && tipCell !== null && !ui.menuOpen && !ui.dragging && !ui.tucked
+        onTipOnChanged: if (tipOn) tipSettle = 2
         function clearTip(c) {
             if (pendingTipCell === c) { pendingTipCell = null; tipDwell.stop(); }
             if (tipCell === c) tipCell = null;
@@ -331,17 +334,26 @@ PanelWindow {
                 if (ui.pendingTipCell && !ui.pendingTipCell.isSep) {
                     ui.tipCell = ui.pendingTipCell;
                     ui.tipCellData = ui.pendingTipCell.cellData;
+                    ui.tipSettle = 2;
                     ui.syncTipAnchor();
                 }
             }
         }
+        readonly property bool strengthMoving: ui.strength > 0.001 && ui.strength < 0.999
         FrameAnimation {
-            running: (hh.hovered && !ui.dragging) || ui.tipOn
+            running: (hh.hovered && !ui.dragging && ui.ptrDirty) || (ui.tipOn && (ui.tipSettle > 0 || ui.strengthMoving))
             onTriggered: {
-                if (hh.hovered && !ui.dragging && ui.mx !== ui.ptr.x && (!ui.menuOpen || ui.ptr.y > ui.activeTop))
-                    ui.mx = ui.ptr.x;
-                if (ui.tipOn)
+                if (ui.ptrDirty) {
+                    ui.ptrDirty = false;
+                    if (hh.hovered && !ui.dragging && ui.mx !== ui.ptr.x && (!ui.menuOpen || ui.ptr.y > ui.activeTop))
+                        ui.mx = ui.ptr.x;
+                    if (ui.tipOn) ui.tipSettle = 2;
+                }
+                if (ui.tipOn) {
                     ui.syncTipAnchor();
+                    if (!ui.strengthMoving && ui.tipSettle > 0)
+                        ui.tipSettle--;
+                }
             }
         }
         property bool revealed: false
@@ -353,20 +365,43 @@ PanelWindow {
             if (menuItem === null) {
                 menuCell = null;
                 menuIconTop = -1;
+                menuSyncActive = false;
             }
         }
         property Item menuCell: null
         property real menuIconTop: -1
+        property bool menuSyncActive: false
+        property int menuSettle: 0
+        onMenuCellChanged: {
+            if (menuCell !== null) {
+                menuSettle = 3;
+                menuSyncActive = true;
+            } else {
+                menuSyncActive = false;
+            }
+        }
+        function wakeMenuSync() {
+            if (ui.menuOpen && ui.menuCell !== null) {
+                ui.menuSettle = 3;
+                ui.menuSyncActive = true;
+            }
+        }
         function syncMenu() {
             var c = menuCell;
-            if (!c || !c.iconImg) return;
+            if (!c || !c.iconImg) { menuSyncActive = false; return; }
+            var moved = false;
             var p = c.mapToItem(ui, c.width / 2, 0);
-            if (Math.abs(p.x - menuCx) > 0.05) menuCx = p.x;
+            if (Math.abs(p.x - menuCx) > 0.05) { menuCx = p.x; moved = true; }
             var t = c.iconImg.mapToItem(ui, 0, 0).y;
-            if (Math.abs(t - menuIconTop) > 0.05) menuIconTop = t;
-            if (menu.menuTailX < 0) menu.updateMenuTail();
+            if (Math.abs(t - menuIconTop) > 0.05) { menuIconTop = t; moved = true; }
+            if (menu.menuTailX < 0) { menu.updateMenuTail(); moved = true; }
+            if (moved || ui.strengthMoving) {
+                menuSettle = 2;
+            } else if (--menuSettle <= 0) {
+                menuSyncActive = false;
+            }
         }
-        FrameAnimation { running: ui.menuOpen && ui.menuCell !== null; onTriggered: ui.syncMenu() }
+        FrameAnimation { running: ui.menuOpen && ui.menuCell !== null && ui.menuSyncActive; onTriggered: ui.syncMenu() }
         property real menuCx: 0
         readonly property bool menuOpen: menuItem !== null
         readonly property bool wantsHide: win.dHideMode === "always"
@@ -469,6 +504,10 @@ PanelWindow {
         readonly property bool active: dragging || (hh.hovered && !tucked && pointerInBand)
         property real strength: active ? 1 : 0
         Behavior on strength { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+        onStrengthChanged: {
+            if (ui.tipOn) ui.tipSettle = 2;
+            ui.wakeMenuSync();
+        }
 
         HoverHandler {
             id: hh
@@ -477,13 +516,15 @@ PanelWindow {
                 var pt = point.position;
                 ui.ptr.x = pt.x;
                 ui.ptr.y = pt.y;
+                ui.ptrDirty = true;
                 var inBand = pt.y > ui.activeTop || (ui.menuOpen && pt.y > menu.y);
                 if (inBand !== ui.pointerInBand) ui.pointerInBand = inBand;
                 if (ui.strength < 0.02) ui.mx = pt.x;
+                ui.wakeMenuSync();
             }
             onHoveredChanged: {
-                if (hovered) { hideTimer.stop(); ui.revealed = true; }
-                else { ui.pointerInBand = false; ui.clearTip(ui.pendingTipCell); ui.tipCell = null; hideTimer.restart(); }
+                if (hovered) { hideTimer.stop(); ui.revealed = true; ui.ptrDirty = true; }
+                else { ui.ptrDirty = false; ui.pointerInBand = false; ui.clearTip(ui.pendingTipCell); ui.tipCell = null; hideTimer.restart(); }
             }
         }
         Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging) ui.revealed = false }

@@ -273,7 +273,17 @@ Rectangle {
 
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            onWheel: event => host.hlWorkspace(event.angleDelta.y > 0 ? "e-1" : "e+1")
+                            property real accumY: 0
+                            property double lastStepMs: 0
+                            onWheel: event => {
+                                var now = Date.now();
+                                if (now - lastStepMs > 400) accumY = 0;
+                                accumY += event.angleDelta.y;
+                                if (Math.abs(accumY) < 120 || now - lastStepMs < 150) return;
+                                host.hlWorkspace(accumY > 0 ? "e-1" : "e+1");
+                                accumY = 0;
+                                lastStepMs = now;
+                            }
                         }
                     }
                     MouseArea {

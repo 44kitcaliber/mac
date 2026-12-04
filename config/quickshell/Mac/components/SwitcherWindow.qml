@@ -24,7 +24,14 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    mask: Region { item: swWin.shown ? dockPanel : null }
+    Item {
+        id: swMask
+        x: dockPanel.x
+        y: dockPanel.y
+        width: swWin.shown ? dockPanel.width : 0
+        height: swWin.shown ? dockPanel.height : 0
+    }
+    mask: Region { item: swWin.shown ? swMask : null }
 
     WlrLayershell.namespace: "lerp-switcher"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -122,7 +129,7 @@ PanelWindow {
                 }
             }
 
-            layer.enabled: panelBlur > 0.005
+            layer.enabled: !GlassPolicy.nativeMaterial && panelBlur > 0.005
             layer.effect: MultiEffect {
                 blurEnabled: true
                 blurMax: 16
@@ -217,7 +224,7 @@ PanelWindow {
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
-                        onPositionChanged: SwitcherService.select(appCell.index)
+                        onEntered: if (swWin.host.swIndex !== appCell.index) SwitcherService.select(appCell.index)
                         onClicked: {
                             SwitcherService.select(appCell.index);
                             swWin.host.swCommit();

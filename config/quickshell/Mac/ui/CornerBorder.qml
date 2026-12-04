@@ -13,17 +13,23 @@ Item {
 
     property color drawnTint: tint
     Behavior on drawnTint {
+        enabled: border.visible && border.amount > 0
         ColorAnimation { duration: Theme.reduceMotion ? 0 : 450; easing.type: Easing.OutCubic }
     }
-    onDrawnTintChanged: canvas.requestPaint()
-    onDarkChanged: canvas.requestPaint()
-    onCornerRChanged: canvas.requestPaint()
-    onLineWChanged: canvas.requestPaint()
-    onAmountChanged: canvas.requestPaint()
-    onFadeChanged: canvas.requestPaint()
-    onCapsuleRimChanged: canvas.requestPaint()
-    onWidthChanged: canvas.requestPaint()
-    onHeightChanged: canvas.requestPaint()
+    function schedulePaint() {
+        if (border.visible && border.amount > 0)
+            canvas.requestPaint();
+    }
+    onVisibleChanged: schedulePaint()
+    onDrawnTintChanged: schedulePaint()
+    onDarkChanged: schedulePaint()
+    onCornerRChanged: schedulePaint()
+    onLineWChanged: schedulePaint()
+    onAmountChanged: schedulePaint()
+    onFadeChanged: schedulePaint()
+    onCapsuleRimChanged: schedulePaint()
+    onWidthChanged: schedulePaint()
+    onHeightChanged: schedulePaint()
 
     Canvas {
         id: canvas

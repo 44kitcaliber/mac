@@ -22,15 +22,20 @@ Canvas {
         "appearance", "dock", "behavior", "menubar", "apps", "widgets", "wallpaper",
         "sharebox", "overlap", "glassClear", "glassTinted"
     ]
-    onKindChanged: { requestPaint(); noticeUnknownKind(); }
+    function paintIfVisible() {
+        if (visible && width > 0 && height > 0)
+            requestPaint();
+    }
+    onKindChanged: { paintIfVisible(); noticeUnknownKind(); }
     function noticeUnknownKind() {
         if (kind !== "" && knownKinds.indexOf(kind) < 0) console.warn("WGlyph: unknown kind '" + kind + "'");
     }
-    onColorChanged: requestPaint()
-    onLevelChanged: requestPaint()
-    onFlagChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    onColorChanged: paintIfVisible()
+    onLevelChanged: paintIfVisible()
+    onFlagChanged: paintIfVisible()
+    onWidthChanged: paintIfVisible()
+    onHeightChanged: paintIfVisible()
+    onVisibleChanged: paintIfVisible()
     onPaint: {
         var ctx = getContext("2d");
         ctx.reset();

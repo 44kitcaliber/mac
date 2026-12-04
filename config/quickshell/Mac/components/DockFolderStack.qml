@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import UI
 import LerpCore
 
@@ -168,12 +167,6 @@ Item {
                 maximumLineCount: 1
                 rotation: -fanItem.rotation
                 opacity: fanItem.p
-                layer.enabled: fanItem.p < 0.99
-                layer.effect: MultiEffect {
-                    blurEnabled: true
-                    blur: (1 - fanItem.p) * 0.5
-                    blurMax: 12
-                }
             }
 
             MouseArea {

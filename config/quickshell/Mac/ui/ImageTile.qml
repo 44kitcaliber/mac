@@ -143,8 +143,15 @@ Item {
             anchors.fill: parent
             sourceItem: maskShape
             hideSource: true
-            live: true
+            live: false
             visible: false
+            onWidthChanged: scheduleUpdate()
+            onHeightChanged: scheduleUpdate()
+            Component.onCompleted: scheduleUpdate()
+            Connections {
+                target: root
+                function onRadiusChanged() { maskTexture.scheduleUpdate(); }
+            }
         }
 
         MultiEffect {

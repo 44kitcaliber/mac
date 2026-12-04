@@ -156,7 +156,10 @@ Item {
     Timer {
         interval: 83; repeat: true
         running: wallVideo.active && ls.shown && !ls.leaving
-        onTriggered: sceneTex.scheduleUpdate()
+        onTriggered: {
+            sceneTex.scheduleUpdate();
+            glassTex.scheduleUpdate();
+        }
     }
     MultiEffect {
         id: sceneBlurFx
@@ -171,9 +174,11 @@ Item {
     ShaderEffectSource {
         id: glassTex
         sourceItem: sceneBlurFx
-        live: true
+        live: !wallVideo.active
         mipmap: true
         visible: false
+        onLiveChanged: if (!live) scheduleUpdate()
+        Component.onCompleted: if (!live) scheduleUpdate()
     }
 
     // Status row (top right)
@@ -682,16 +687,21 @@ Item {
                                        : (ckCfg.m === "liquid" ? 0.12 : (ckCfg.m === "solid" ? 0.8 : 0.6))
     readonly property color ckTint: (typeof ckCfg.c === "string" && ckCfg.c !== "") ? ckCfg.c : (ls.lockChrome.lockClockTint || "#FFFFFF")
     // glass specular light follows the pointer and rests at the top-left
-    HoverHandler { id: lightHover }
     property real lightX: -0.6
     property real lightY: -0.8
     Behavior on lightX { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
     Behavior on lightY { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
-    Timer {
-        interval: 80; repeat: true; running: lightHover.hovered && ls.ckGlass && ls.isPrimary
-        onTriggered: {
+    HoverHandler {
+        id: lightHover
+        enabled: ls.ckGlass && ls.isPrimary
+        property double lastLightMs: 0
+        onPointChanged: {
+            if (!hovered) return;
+            var now = Date.now();
+            if (now - lastLightMs < 80) return;
+            lastLightMs = now;
             var c = clock.mapToItem(ls, clock.width / 2, clock.height / 2);
-            var dx = c.x - lightHover.point.position.x, dy = c.y - lightHover.point.position.y;
+            var dx = c.x - point.position.x, dy = c.y - point.position.y;
             var l = Math.sqrt(dx * dx + dy * dy) || 1;
             // never straight from below: the glass reads best lit from above
             ls.lightX = -dx / l; ls.lightY = Math.min(-0.25, -dy / l);

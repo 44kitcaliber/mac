@@ -25,18 +25,25 @@ Canvas {
     readonly property bool knownKind: kinds.indexOf(kind) >= 0
     property var warnedKinds: []
 
+    function paintIfVisible() {
+        if (visible && width > 0 && height > 0)
+            requestPaint();
+    }
+
     onKindChanged: {
         if (kind !== "" && !knownKind && warnedKinds.indexOf(kind) < 0) {
             warnedKinds.push(kind);
             console.warn("[bar-glyph] unknown kind:", kind);
         }
-        requestPaint();
+        if (typeof visible === "undefined" || (visible && width > 0 && height > 0))
+            requestPaint();
     }
-    onColorChanged: requestPaint()
-    onLevelChanged: requestPaint()
-    onFlagChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    onColorChanged: paintIfVisible()
+    onLevelChanged: paintIfVisible()
+    onFlagChanged: paintIfVisible()
+    onWidthChanged: paintIfVisible()
+    onHeightChanged: paintIfVisible()
+    onVisibleChanged: paintIfVisible()
 
     onPaint: {
         var ctx = getContext("2d");

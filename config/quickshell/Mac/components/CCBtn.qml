@@ -52,8 +52,7 @@ Item {
         NumberAnimation { target: b; property: "pop"; to: 0; duration: Theme.reduceMotion ? 0 : 420; easing.type: Easing.OutQuint }
     }
     readonly property real glyphSz: b.circleBtn ? 24 : (b.inWide ? Math.round(b.width * 0.60) : (!b.plain && !b.glass ? Math.round(b.width * 0.54) : Math.round(b.width * 0.48)))
-    property color glyphCol: b.on ? (b.onTint !== "" ? Qt.color(b.onTint) : b.t.accent) : (b.t.dark ? Qt.rgba(1, 1, 1, 0.88) : b.t.fg)
-    Behavior on glyphCol { ColorAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+    readonly property color glyphCol: b.on ? (b.onTint !== "" ? Qt.color(b.onTint) : b.t.accent) : (b.t.dark ? Qt.rgba(1, 1, 1, 0.88) : b.t.fg)
     // Cross-fade the tail of iconBlur so the glyph does not snap sharp.
     readonly property real blurFx: b.iconBlur > 0.005 ? Math.min(1, b.iconBlur / 0.35) : 0
     BarGlyph {

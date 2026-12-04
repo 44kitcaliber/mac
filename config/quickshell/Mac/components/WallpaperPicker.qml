@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import UI
 import Quickshell
 import Quickshell.Wayland
@@ -270,7 +269,14 @@ PanelWindow {
 
                             Item {
                                 id: cardContent
-                                anchors.fill: parent; layer.enabled: true; visible: false
+                                anchors.fill: parent
+                                layer.enabled: true
+                                layer.smooth: true
+                                layer.effect: ShaderEffect {
+                                    property size size: Qt.size(cardContent.width, cardContent.height)
+                                    property real radius: 12.0
+                                    fragmentShader: Qt.resolvedUrl("../roundedclip.frag.qsb")
+                                }
 
                                 Rectangle { anchors.fill: parent; color: host.effDark ? "#1e1e22" : "#e4e4e7" }
 
@@ -297,27 +303,34 @@ PanelWindow {
                                         font { family: Theme.fontForWeight(Font.DemiBold); pixelSize: 10; weight: Font.DemiBold }
                                     }
                                 }
+                            }
+
+                            Item {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                                height: 28
+                                clip: true
+                                opacity: (card.hovered || card.isSelected) ? 1 : 0
+                                visible: opacity > 0.005
+                                Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 
                                 Rectangle {
-                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                                    height: 28; color: Qt.rgba(0, 0, 0, 0.68)
-                                    opacity: (card.hovered || card.isSelected) ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
+                                    y: -12
+                                    width: parent.width
+                                    height: parent.height + 12
+                                    radius: 12
+                                    color: Qt.rgba(0, 0, 0, 0.68)
+                                }
 
-                                    Text {
-                                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                        verticalAlignment: Text.AlignVCenter; text: modelData.name || ""; color: "#ffffff"; elide: Text.ElideMiddle
-                                        font { family: Theme.fontFamily; pixelSize: 11 }
-                                    }
+                                Text {
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: Text.AlignVCenter; text: modelData.name || ""; color: "#ffffff"; elide: Text.ElideMiddle
+                                    font { family: Theme.fontFamily; pixelSize: 11 }
                                 }
                             }
 
-                            Rectangle { id: cardMask; anchors.fill: parent; radius: 12; color: "#ffffff"; layer.enabled: true; visible: false }
-                            MultiEffect { anchors.fill: parent; source: cardContent; maskEnabled: true; maskSource: cardMask }
-
                             MouseArea {
                                 id: cardArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onPositionChanged: { if (grid.currentIndex !== card.index) grid.currentIndex = card.index; }
+                                onEntered: { if (grid.currentIndex !== card.index) grid.currentIndex = card.index; }
                                 onClicked: { host.wpApply(modelData.path); WallpaperService.wpOpen = false; }
                             }
 

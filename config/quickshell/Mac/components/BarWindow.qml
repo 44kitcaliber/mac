@@ -32,12 +32,12 @@ PanelWindow {
 
     mask: Region {
         Region { item: menuPop.visible ? menuPop : null }
-        Region { item: ui.cc && ui.cc.visible ? ui.cc : null }
-        Region { item: ui.cal && ui.cal.visible ? ui.cal : null }
+        Region { item: ccMask.active ? ccMask : null }
+        Region { item: calMask.active ? calMask : null }
         Region { item: wifiPop.visible ? wifiPop : null }
         Region { item: btPop.visible ? btPop : null }
         Region { item: trayPop.visible ? trayPop : null }
-        Region { item: ui.notifPop && ui.notifPop.visible ? ui.notifPop : null }
+        Region { item: notifMask.active ? notifMask : null }
         Region { item: toastMask }
         Region { item: volPop.visible ? volPop : null }
         Region { item: ui.kbPop && ui.kbPop.visible ? ui.kbPop : null }
@@ -439,12 +439,36 @@ PanelWindow {
             sourceComponent: Component { KeyboardPopover { host: win.host; panel: ui; barPal: pal } }
         }
 
+        // Target-bound masks avoid updating the Wayland input region mid-animation.
+        component PopoverMask: Item {
+            property var target: null
+            readonly property bool active: !!(target && target.visible)
+            readonly property real ps: win.host.barPopupScale
+            width: active ? Math.ceil(target.width * ps) : 0
+            height: active ? Math.ceil(target.height * ps) : 0
+            x: active ? Math.round(target.x + target.width - width) : 0
+            y: active ? Math.round(target.y) : 0
+        }
         Item {
             id: toastMask
-            x: toastArea.x; y: toastArea.y
+            readonly property real topY: Math.min(toastArea.y, toastArea.targetY)
+            readonly property real botY: Math.max(toastArea.y, toastArea.targetY) + toastArea.height
+            x: toastArea.x
+            y: Math.floor(topY)
             width: toastArea.visible ? toastArea.width : 0
-            height: toastArea.visible ? toastArea.height : 0
+            height: toastArea.visible ? Math.ceil(Math.max(0, botY - topY)) : 0
         }
+        Item {
+            id: notifMask
+            readonly property var np: ui.notifPop
+            readonly property bool active: !!(np && np.visible)
+            x: active ? Math.round(np.dstX) : 0
+            y: active ? Math.round(np.dstY) : 0
+            width: active ? Math.ceil(ui.width - np.dstX) : 0
+            height: active ? Math.ceil(Math.max(np.fullH, np.targetH) * np.ps) : 0
+        }
+        PopoverMask { id: ccMask; target: ui.cc }
+        PopoverMask { id: calMask; target: ui.cal }
         NotificationToasts { id: toastArea; host: win.host; panel: ui; barPal: pal }
         PopoverLoader {
             id: notifPopLoader

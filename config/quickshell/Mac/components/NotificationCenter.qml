@@ -10,9 +10,10 @@ Item {
     required property var barPal
     z: 10
 
-    property real fullH: notifPop.host.notifHist.count === 0
+    readonly property real targetH: notifPop.host.notifHist.count === 0
         ? 64
         : (52 + (host.notifClearing ? Math.max(58, nfl.height) : nfl.height) + 48)
+    property real fullH: targetH
     Behavior on fullH { enabled: !host.notifClearing; NumberAnimation { duration: 560; easing.type: Easing.OutQuint } }
     property int histRev: 0
     property var expandedApps: ({})

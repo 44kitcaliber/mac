@@ -61,15 +61,19 @@ PanelWindow {
     }
     Timer { interval: 260; running: spotWin.entering; onTriggered: spotWin.entering = false }
 
-    // Drop input mask on close fade so clicks pass through; scope to active panels while open.
+    // Cover both animated and target bounds so compositor input-region damage never clips morphs.
     Item {
         id: spotMask
-        readonly property real sw: spot.width * spot.uiS
-        readonly property real sh: spot.height * spot.uiS
-        x: Math.round(spot.x + (spot.width - sw) / 2)
-        y: Math.round(spot.y)
+        readonly property real curH: Math.max(spRow.height,
+            fullCard.visible ? fullCard.height : 0,
+            resPanel.visible ? resPanel.y + resPanel.height : 0)
+        readonly property real sw: Math.max(spot.width, spot.targetW) * spot.uiS
+        readonly property real topY: Math.min(spot.y, spot.targetY)
+        readonly property real botY: Math.max(spot.y + curH * spot.uiS, spot.targetY + spot.openH * spot.uiS)
+        x: Math.round((spotRoot.width - sw) / 2)
+        y: Math.floor(topY)
         width: spot.visible ? Math.ceil(sw) : 0
-        height: spot.visible ? Math.ceil(sh) : 0
+        height: spot.visible ? Math.ceil(Math.max(0, botY - topY)) : 0
     }
     mask: Region {
         Region { item: panel.pop === "spot" ? spotMask : null }
@@ -178,15 +182,17 @@ PanelWindow {
                 else if (panel.spMode === "emoji") raw = emojiBody.preferredHeight;
                 return Math.min(maxPanelH, raw);
             }
-            width: (panel.spMode === "apps" && !appsListView) ? appsGridW : homeW
+            readonly property real targetW: (panel.spMode === "apps" && !appsListView) ? appsGridW : homeW
+            width: targetW
             Behavior on width {
                 enabled: spot.vis > 0.99
                 NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
             }
             height: panel.spFull ? fullCard.height : (resPanel.visible ? resPanel.y + resPanel.height : spRow.height)
-            readonly property real openH: panel.spFull ? targetPanelH : (resPanel.visible ? resPanel.y + resPanel.height : spRow.height)
+            readonly property real openH: panel.spFull ? targetPanelH : (resPanel.visible ? resPanel.y + resPanel.targetH : spRow.height)
+            readonly property real targetY: Math.max(host.barH + 16, Math.min(Math.round(spotRoot.height * 0.24), Math.round((spotRoot.height - openH * uiS) / 2)))
             x: Math.round((spotRoot.width - width) / 2)
-            y: Math.max(host.barH + 16, Math.min(Math.round(spotRoot.height * 0.24), Math.round((spotRoot.height - openH * uiS) / 2)))
+            y: targetY
             Behavior on y {
                 enabled: spot.vis > 0.99
                 NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
@@ -471,7 +477,8 @@ PanelWindow {
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
                 readonly property int maxRows: /^(file|find)\s+/i.test(panel.spQuery) ? 5 : 99
-                height: Math.min(spot.maxPanelH, listTop + Math.min(items.length > 0 ? items.length : keep, maxRows) * 46 + pad)
+                readonly property real targetH: Math.min(spot.maxPanelH, listTop + Math.min(items.length > 0 ? items.length : keep, maxRows) * 46 + pad)
+                height: targetH
                 Behavior on height { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
                 GGlass { anchors.fill: parent; gx: spg; cornerR: 28 }
                 MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: 28; dark: host.panelDarkMode; tint: host.menuBorderColor }
@@ -534,6 +541,7 @@ PanelWindow {
                                             source: host.iconSrc(rr.ico, 30)
                                             sourceSize: Qt.size(64, 64)
                                             fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
                                             smooth: true
                                         }
                                         BarGlyph {
@@ -903,55 +911,59 @@ PanelWindow {
                             }
                         }
 
-                        Flickable {
+                        component SpotAppCell: AppGridCell {
+                            id: cell
+                            property bool trackHover: false
+                            width: appsBody.cellW; height: appsBody.cellH
+                            darkMode: host.panelDarkMode; reduceMotion: host.reduceMotion; fgColor: barPal.fg
+                            normalFont: host.fontForWeight(Font.Normal, barPal.fam)
+                            boldFont: host.fontForWeight(Font.Bold, barPal.fam)
+                            iconSource: host.iconSrc(e.icon, 56)
+                            dragRoot: spotRoot; cardRoot: fullCard
+                            onHoverChanged: function (h) {
+                                if (!trackHover) return;
+                                if (h) spot.appsHoverName = cell.e.name;
+                                else if (spot.appsHoverName === cell.e.name) spot.appsHoverName = "";
+                            }
+                            onContextRequested: function (cx, cy) {
+                                spot.appsMenu = false; spot.appsCtxEntry = cell.e;
+                                spot.appsCtxX = Math.min(fullCard.width - 172, Math.max(12, cx));
+                                spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(58, cy));
+                            }
+                            onPinDragStarted: function (x, y, src) { appPinGhost.start(cell.e, x, y, src); }
+                            onPinDragMoved: function (x, y) { appPinGhost.move(x, y); }
+                            onPinDragEnded: function (commit) { appPinGhost.drop(commit && appPinGhost.overDock); }
+                            onActivated: { panel.pop = ""; host.launchApp(cell.e); }
+                        }
+
+                        GridView {
                             id: appsFlick
                             visible: !spot.appsListView
-                            x: 0
+                            x: 16
                             y: appsCatStrip.visible ? 44 : 10
-                            width: parent.width
+                            width: Math.max(0, parent.width - 32)
                             height: Math.max(0, parent.height - y - 6)
-                            contentWidth: width
-                            contentHeight: appsGridCol.implicitHeight + 16
+                            cellWidth: Math.max(1, appsBody.cellW)
+                            cellHeight: appsBody.cellH
+                            cacheBuffer: appsBody.cellH * 2
+                            bottomMargin: 16
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
+                            model: appsBody.appsActive && !spot.appsListView ? appsBody.filteredApps : []
 
-                            Column {
-                                id: appsGridCol
-                                x: 16
-                                width: appsFlick.width - 32
+                            header: Column {
+                                id: appsHeader
+                                width: appsFlick.width
+                                readonly property bool showSuggestions: appsBody.showHomeLayout && appsBody.suggestions.length > 0
+                                height: showSuggestions ? implicitHeight : 0
                                 spacing: 0
 
-                                component SpotAppCell: AppGridCell {
-                                    id: cell
-                                    property bool trackHover: false
-                                    width: appsBody.cellW; height: appsBody.cellH
-                                    darkMode: host.panelDarkMode; reduceMotion: host.reduceMotion; fgColor: barPal.fg
-                                    normalFont: host.fontForWeight(Font.Normal, barPal.fam)
-                                    boldFont: host.fontForWeight(Font.Bold, barPal.fam)
-                                    iconSource: host.iconSrc(e.icon, 56)
-                                    dragRoot: spotRoot; cardRoot: fullCard
-                                    onHoverChanged: function (h) {
-                                        if (!trackHover) return;
-                                        if (h) spot.appsHoverName = cell.e.name;
-                                        else if (spot.appsHoverName === cell.e.name) spot.appsHoverName = "";
-                                    }
-                                    onContextRequested: function (cx, cy) {
-                                        spot.appsMenu = false; spot.appsCtxEntry = cell.e;
-                                        spot.appsCtxX = Math.min(fullCard.width - 172, Math.max(12, cx));
-                                        spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(58, cy));
-                                    }
-                                    onPinDragStarted: function (x, y, src) { appPinGhost.start(cell.e, x, y, src); }
-                                    onPinDragMoved: function (x, y) { appPinGhost.move(x, y); }
-                                    onPinDragEnded: function (commit) { appPinGhost.drop(commit && appPinGhost.overDock); }
-                                    onActivated: { panel.pop = ""; host.launchApp(cell.e); }
-                                }
-
                                 Grid {
-                                    visible: appsBody.showHomeLayout && appsBody.suggestions.length > 0
+                                    visible: appsHeader.showSuggestions
                                     width: parent.width
                                     columns: 7
                                     Repeater {
-                                        model: appsBody.appsActive && !spot.appsListView && appsBody.showHomeLayout ? appsBody.suggestions : []
+                                        model: appsBody.appsActive && !spot.appsListView && appsHeader.showSuggestions ? appsBody.suggestions : []
                                         delegate: SpotAppCell {
                                             required property var modelData
                                             e: modelData
@@ -960,40 +972,33 @@ PanelWindow {
                                 }
 
                                 Item {
-                                    visible: appsBody.showHomeLayout && appsBody.suggestions.length > 0
+                                    visible: appsHeader.showSuggestions
                                     width: parent.width
-                                    height: 14
+                                    height: appsHeader.showSuggestions ? 14 : 0
                                     Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width; height: 1
                                         color: barPal.sep
                                     }
                                 }
-
-                                Grid {
-                                    width: parent.width
-                                    columns: 7
-                                    Repeater {
-                                        model: appsBody.appsActive && !spot.appsListView ? appsBody.filteredApps : []
-                                        delegate: SpotAppCell {
-                                            required property var modelData
-                                            e: modelData.entry
-                                            trackHover: true
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    visible: appsBody.filteredApps.length === 0
-                                    width: parent.width
-                                    height: 120
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: I18n.tr("No Results")
-                                    color: barPal.fg2
-                                    font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 14
-                                }
                             }
+
+                            delegate: SpotAppCell {
+                                required property var modelData
+                                e: modelData.entry
+                                trackHover: true
+                            }
+                        }
+                        Text {
+                            visible: !spot.appsListView && appsBody.filteredApps.length === 0
+                            x: appsFlick.x; y: appsFlick.y
+                            width: appsFlick.width
+                            height: 120
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: I18n.tr("No Results")
+                            color: barPal.fg2
+                            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 14
                         }
                         LiquidScrollBar {
                             visible: !spot.appsListView
