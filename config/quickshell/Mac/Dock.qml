@@ -1170,8 +1170,19 @@ Scope {
     Timer { id: settle; interval: 350; repeat: false; onTriggered: { root.rebuild(); root.refreshBusy(); } }
     Timer { id: pruneTimer; interval: 8200; repeat: false; onTriggered: root.rebuild() }
 
+    // Only split Dock glass onto a separate layer-shell surface for Clear icons,
+    // which otherwise collide with compositor liquidKey. Using one atomic PanelWindow
+    // for default/dark/tinted avoids cross-surface commit desync (1-frame empty
+    // backdrop on fast reveal and stale wide pill when unhovering magnification).
+    readonly property bool useExternalGlass: Theme.iconStyle === "clear"
+
     Variants {
-        model: (root.settingsReady && root.dockEnabled) ? Quickshell.screens : []
+        model: (root.settingsReady && root.dockEnabled && !root.useExternalGlass) ? Quickshell.screens : []
+        DockWindow { required property var modelData; host: root; screenInfo: modelData; externalGlass: false }
+    }
+
+    Variants {
+        model: (root.settingsReady && root.dockEnabled && root.useExternalGlass) ? Quickshell.screens : []
         Scope {
             required property var modelData
             DockGlassWindow { host: root; screenInfo: modelData; dockWin: fgDock }
