@@ -64,7 +64,7 @@ MenuPopoverBase {
 
     Flickable {
         id: flick
-        anchors { fill: parent; leftMargin: 6; rightMargin: 6; topMargin: 7; bottomMargin: 7 }
+        anchors { fill: parent; leftMargin: 5; rightMargin: 5; topMargin: 5; bottomMargin: 5 }
         clip: true
         contentWidth: width
         contentHeight: menuCol.height
@@ -96,8 +96,9 @@ MenuPopoverBase {
                     anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     text: "‹  " + root.clean(root.cur ? root.cur.text : "")
                     elide: Text.ElideRight
-                    font { pixelSize: 13; weight: Font.DemiBold }
-                    color: host.panelDarkMode ? "#f2f2f5" : "#1b1b1f"
+                    font { family: barPal.fam; pixelSize: 13; weight: Font.DemiBold }
+                    renderType: Text.NativeRendering
+                    color: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.85)
                 }
 
                 MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.back() }
@@ -128,17 +129,19 @@ MenuPopoverBase {
                     readonly property color fgCol: isActive
                         ? "#ffffff"
                         : isEnabled
-                        ? (host.panelDarkMode ? "#f2f2f5" : "#1b1b1f")
-                        : (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.36) : Qt.rgba(0, 0, 0, 0.36))
+                        ? (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.85))
+                        : (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(0, 0, 0, 0.26))
+                    readonly property color hoverFill: Qt.rgba(host.accent.r, host.accent.g, host.accent.b, host.panelDarkMode ? 0.85 : 0.88)
 
                     width: menuCol.width
-                    height: isSep ? 11 : 26
+                    height: isSep ? 11 : 24
 
                     Rectangle {
                         visible: rowItem.isSep
-                        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        y: 5
+                        anchors { left: parent.left; right: parent.right; leftMargin: 11; rightMargin: 11 }
                         height: 1
-                        color: barPal.sep
+                        color: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.10)
                     }
 
                     Item {
@@ -155,9 +158,9 @@ MenuPopoverBase {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 6
-                            color: rowItem.isActive ? host.accent : "transparent"
-                            border { width: rowItem.isActive && root.activeFocus ? 1.5 : 0; color: "#ffffff" }
+                            radius: 7
+                            color: rowItem.isActive ? rowItem.hoverFill : "transparent"
+                            border { width: rowItem.isActive && root.kbNav && root.activeFocus ? 1.5 : 0; color: "#ffffff" }
                         }
 
                         Text {
@@ -167,12 +170,13 @@ MenuPopoverBase {
                             horizontalAlignment: Text.AlignHCenter
                             color: rowItem.fgCol
                             text: rowItem.isRadio ? I18n.tr("●") : "✓"
-                            font { pixelSize: rowItem.isRadio ? 9 : 12; weight: Font.Medium }
+                            font { family: barPal.fam; pixelSize: rowItem.isRadio ? 9 : 13; weight: Font.Normal }
+                            renderType: Text.NativeRendering
                         }
 
                         Image {
                             visible: !rowItem.isSep && !rowItem.isChecked && !!rowItem.modelData && !!rowItem.modelData.icon && rowItem.modelData.icon.length > 0
-                            x: 10; width: 16; height: 16
+                            x: 10; width: 14; height: 14
                             anchors.verticalCenter: parent.verticalCenter
                             source: visible ? Icons.resolve(rowItem.modelData.icon, 16) : ""
                             sourceSize: Qt.size(16, 16)
@@ -181,11 +185,12 @@ MenuPopoverBase {
                         }
 
                         Text {
-                            x: root.hasLead ? 32 : 12
-                            width: Math.max(0, parent.width - x - (chev.visible ? chev.width + 14 : 10))
+                            x: root.hasLead ? 32 : 16
+                            width: Math.max(0, parent.width - x - (chev.visible ? chev.width + 14 : 12))
                             anchors.verticalCenter: parent.verticalCenter
                             elide: Text.ElideRight
-                            font.pixelSize: 13
+                            font { family: barPal.fam; pixelSize: 13; weight: Font.Normal }
+                            renderType: Text.NativeRendering
                             text: !rowItem.isSep && rowItem.modelData ? root.clean(rowItem.modelData.text) : ""
                             color: rowItem.fgCol
                         }
@@ -193,21 +198,22 @@ MenuPopoverBase {
                         Text {
                             id: chev
                             visible: !rowItem.isSep && !!rowItem.modelData && rowItem.modelData.hasChildren
-                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                             text: "›"
-                            font.pixelSize: 14
+                            font { family: barPal.fam; pixelSize: 14 }
+                            renderType: Text.NativeRendering
                             color: rowItem.isActive
                                 ? "#ffffff"
                                 : (rowItem.isEnabled
-                                    ? (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.65) : Qt.rgba(0, 0, 0, 0.6))
-                                    : (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(0, 0, 0, 0.3)))
+                                    ? (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.85))
+                                    : (host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(0, 0, 0, 0.26)))
                         }
 
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
                             enabled: rowItem.isEnabled
-                            onEntered: root.sel = rowItem.index
+                            onEntered: { root.sel = rowItem.index; root.kbNav = false; }
                             onClicked: root.activate(rowItem.index)
                         }
                     }

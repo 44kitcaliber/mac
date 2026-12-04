@@ -16,8 +16,8 @@ Item {
     z: 10
     width: grouped ? 312 : 292
     height: cc.activePage === "" ? ccCol.height : (cc.pageT >= 0.999 ? ccPageShell.settledH : Math.max(ccCol.height, ccPageShell.settledH))
-    x: Math.max(8, panel.width - width - 12)
-    y: host.barH + 8
+    x: Math.max(8, panel.width - width - 14)
+    y: host.barH + 12
     focus: panel.pop === "cc"
 
     readonly property string demiFont: Theme.fontForWeight(Font.DemiBold, host.boldFontFamily)
@@ -209,7 +209,8 @@ Item {
 
     GlassCtx {
         id: ccg
-        dark: host.effDark
+        // Tahoe Control Center uses clear dark glass independent of light/dark mode.
+        dark: true
         tint: cc.grouped ? (host.glassBlurActive ? Math.max(host.glassOpacity * 0.30, cc.groupedFrostTintMin) : host.glassOpacity * 0.30) : host.glassOpacity
         borderTint: host.menuBorderColor
         whiteEdge: false
@@ -218,6 +219,18 @@ Item {
     Item {
         id: ui
         anchors.fill: parent
+
+        // Tahoe 1:1 Control Center soft halo shadow (Gaussian sigma ~49, alpha ~0.08-0.09, appearance-independent).
+        RectangularShadow {
+            z: -1
+            anchors.fill: ccCol
+            radius: 28
+            blur: 98
+            spread: 0
+            offset: Qt.vector2d(0, 4)
+            color: Qt.rgba(0, 0, 0, 0.16)
+            opacity: ccCol.opacity
+        }
 
         Loader {
             id: slabLoader

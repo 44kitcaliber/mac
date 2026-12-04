@@ -40,6 +40,7 @@ PanelWindow {
         Region { item: notifMask.active ? notifMask : null }
         Region { item: toastMask }
         Region { item: volPop.visible ? volPop : null }
+        Region { item: imePop.visible ? imePop : null }
         Region { item: ui.kbPop && ui.kbPop.visible ? ui.kbPop : null }
     }
 
@@ -125,7 +126,7 @@ PanelWindow {
             HyprlandRequest.request(Hyprland.requestSocketPath,
                 "eval _G.lerp_apps_grid_open = " + (appsGridShown ? "true" : "false"));
         }
-        readonly property bool menuKeys: pop === "system" || pop === "app" || pop === "tray"
+        readonly property bool menuKeys: pop === "system" || pop === "app" || pop === "tray" || pop === "ime"
         readonly property bool toastsShown: toastScreen && host.notifToasts.count > 0
 
         Connections {
@@ -363,11 +364,11 @@ PanelWindow {
             return false;
         }
         readonly property bool isMenu: ["system", "app"].indexOf(pop) >= 0
-        readonly property bool anyVisible: menuPop.visible || (cc && cc.visible) || (cal && cal.visible) || wifiPop.visible || btPop.visible || trayPop.visible || (notifPop && notifPop.visible) || toastArea.visible || volPop.visible || (kbPop && kbPop.visible)
+        readonly property bool anyVisible: menuPop.visible || imePop.visible || (cc && cc.visible) || (cal && cal.visible) || wifiPop.visible || btPop.visible || trayPop.visible || (notifPop && notifPop.visible) || toastArea.visible || volPop.visible || (kbPop && kbPop.visible)
         // Bottom edge of any open popover overlapping the toast column so toasts slide beneath it.
         readonly property real toastPopBottom: {
             if (pop === "" || pop === "spot") return 0;
-            var items = [menuPop, cc, cal, wifiPop, trayPop, volPop, kbPop], b = 0;
+            var items = [menuPop, imePop, cc, cal, wifiPop, trayPop, volPop, kbPop], b = 0;
             for (var i = 0; i < items.length; i++) {
                 var it = items[i];
                 if (!it || !it.visible) continue;
@@ -413,6 +414,7 @@ PanelWindow {
             if (["system", "app"].indexOf(name) >= 0) menuModel = host.menuModelFor(name);
             if (name === "cal") { var d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); }
             if (name === "kb") KeyboardLayoutService.refresh();
+            if (name === "ime") host.refreshIme();
             pop = name;
         }
         function hoverPop(name, x) {
@@ -484,6 +486,7 @@ PanelWindow {
             sourceComponent: Component { NotificationCenter { host: win.host; panel: ui; barPal: pal } }
         }
         MenuPopover { id: menuPop; host: win.host; panel: ui; barPal: panelPal }
+        ImePopover { id: imePop; host: win.host; panel: ui; barPal: panelPal }
         TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
         WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }
         BluetoothPopover { id: btPop; host: win.host; panel: ui; barPal: pal }

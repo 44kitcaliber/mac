@@ -45,6 +45,7 @@ BarGlass 1.0 BarGlass.qml
 BarPalettes 1.0 BarPalettes.qml
 DockViewMetrics 1.0 DockViewMetrics.qml
 ImeIndicator 1.0 ImeIndicator.qml
+ImePopover 1.0 ImePopover.qml
 DockWindow 1.0 DockWindow.qml
 DockGlassWindow 1.0 DockGlassWindow.qml
 NotifBackdropWindow 1.0 NotifBackdropWindow.qml

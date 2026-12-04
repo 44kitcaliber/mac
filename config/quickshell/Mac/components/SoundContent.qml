@@ -9,23 +9,28 @@ Column {
     property var pp: null
     property var gx: null
 
+    readonly property string boldFont: host.fontForWeight(Font.Bold, pp.fam)
     readonly property string demiFont: host.fontForWeight(Font.DemiBold, pp.fam)
     readonly property string normalFont: host.fontForWeight(Font.Normal, pp.fam)
+    readonly property color labelCol: pp.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
+    readonly property color sepCol: pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color rowHoverCol: pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.075)
 
-    width: parent ? parent.width : 294
+    width: parent ? parent.width : 296
     spacing: 0
 
     Item {
         width: parent.width
         height: 24
         Text {
-            x: 8
+            x: 9
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.tr("Sound")
-            color: pp.fg
+            color: soundCol.labelCol
             font.family: soundCol.demiFont
-            font.pixelSize: 14
+            font.pixelSize: 13
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
     }
 
@@ -52,20 +57,21 @@ Column {
     }
 
     Item { width: 1; height: 6 }
-    Rectangle { x: 8; width: parent.width - 16; height: 1; color: pp.sep }
+    Rectangle { x: 9; width: parent.width - 18; height: 1; color: soundCol.sepCol }
 
     Item {
         width: parent.width
         height: 24
         Text {
-            x: 8
+            x: 9
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 3
             text: I18n.tr("Output")
-            color: pp.fg2
+            color: pp.dark ? Qt.rgba(1, 1, 1, 0.58) : Qt.rgba(0, 0, 0, 0.55)
             font.family: soundCol.demiFont
             font.pixelSize: 12
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
     }
 
@@ -92,32 +98,34 @@ Column {
                     readonly property var parts: host.audioSplit(modelData.description || modelData.name)
                     readonly property bool selected: !!host.sink && host.sink.id === modelData.id
                     width: outList.width
-                    height: 36
+                    height: 32
 
-                    Rectangle { anchors.fill: parent; radius: 10; color: pp.hover; visible: oma.containsMouse }
+                    Rectangle { anchors.fill: parent; radius: 8; color: soundCol.rowHoverCol; visible: oma.containsMouse }
                     Rectangle {
-                        x: 8
+                        x: 9
                         anchors.verticalCenter: parent.verticalCenter
                         width: 26; height: 26; radius: 13
-                        color: outRow.selected ? "white" : (pp.dark ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(0, 0, 0, 0.10))
+                        color: outRow.selected ? host.accent : (pp.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08))
                         Behavior on color { ColorAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
                         BarGlyph {
                             anchors.centerIn: parent
                             width: 14; height: 14
                             kind: host.audioKind(outRow.modelData, true)
                             level: 3
-                            color: outRow.selected ? "#1D1D1F" : pp.fg
+                            color: outRow.selected ? "#FFFFFF" : soundCol.labelCol
                         }
                     }
                     Text {
-                        x: 42
+                        x: 43
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 42 - 12
+                        width: parent.width - 43 - 12
                         elide: Text.ElideRight
                         text: outRow.parts[0]
-                        color: pp.fg
+                        color: soundCol.labelCol
                         font.family: soundCol.normalFont
                         font.pixelSize: 13
+                        font.weight: Font.Normal
+                        renderType: Text.NativeRendering
                     }
                     MouseArea {
                         id: oma
@@ -146,7 +154,7 @@ Column {
         width: parent.width
         host: soundCol.host
         panel: soundCol.panel
-        pp: pp
+        pp: soundCol.pp
         fontFamily: soundCol.normalFont
         label: I18n.tr("Sound Settings\u2026")
         settingsPage: "sound"

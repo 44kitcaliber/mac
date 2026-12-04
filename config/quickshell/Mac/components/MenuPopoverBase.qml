@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Effects
 import UI
+import LerpCore
 
 Item {
     id: base
@@ -17,6 +19,8 @@ Item {
 
     property int sel: -1
     property bool kbNav: false
+    property bool altHeld: false
+    property bool shiftHeld: false
 
     signal activated(int index)
     signal leftPressed()
@@ -26,15 +30,18 @@ Item {
     default property alias content: body.data
 
     z: 10
-    width: 260
-    x: Math.max(6, Math.min(panel.width - width * host.barPopupScale - 6, anchorX - 4))
-    y: host.barH + 3
+    width: 232
+    x: Math.round(Math.max(6, Math.min(panel.width - width * host.barPopupScale - 6, anchorX)))
+    y: host.barH + 1
     opacity: shown ? 1 : 0
     visible: opacity > 0
     scale: host.barPopupScale * (shown ? 1 : 0.97)
     transformOrigin: Item.TopLeft
     focus: shown
 
+    onShownChanged: {
+        if (!shown) { altHeld = false; shiftHeld = false; }
+    }
     onVisibleChanged: if (visible) forceActiveFocus()
     Component.onCompleted: if (visible) forceActiveFocus()
 
@@ -65,6 +72,9 @@ Item {
     }
 
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) base.altHeld = true;
+        if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier)) base.shiftHeld = true;
+        if (event.key === Qt.Key_Alt || event.key === Qt.Key_Shift) return;
         base.kbNav = true;
         if (event.key === Qt.Key_Down) base.move(1);
         else if (event.key === Qt.Key_Up) base.move(-1);
@@ -81,16 +91,33 @@ Item {
         event.accepted = true;
     }
 
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Alt) base.altHeld = false;
+        if (event.key === Qt.Key_Shift) base.shiftHeld = false;
+    }
+
+    // Tahoe 1:1 menu drop shadow (Gaussian sigma 7.5, dy +4, alpha 0.24 L / 0.30 D).
+    RectangularShadow {
+        z: -1
+        anchors.fill: parent
+        radius: 12
+        blur: 18
+        spread: 0.5
+        offset: Qt.vector2d(0, 4)
+        color: Qt.rgba(0, 0, 0, host.panelDarkMode ? 0.30 : 0.24)
+    }
+
     LGlass {
         anchors.fill: parent
         dark: host.panelDarkMode
-        cornerR: 14
+        cornerR: 12
         tint: base.glassTint
     }
 
     Rectangle {
         anchors.fill: parent
-        radius: 14
+        visible: !GlassPolicy.nativeLiquid
+        radius: 12
         gradient: Gradient {
             GradientStop { position: 0.0; color: base.gradientTop }
             GradientStop { position: 1.0; color: base.gradientBottom }
@@ -99,12 +126,24 @@ Item {
         border.color: base.overlayBorder
     }
 
-    MenuBorder {
+    // Tahoe 1px outer outline (dark ~0.87, light ~0.20) + 1px inner glass rim.
+    Rectangle {
         z: 2
         anchors.fill: parent
-        cornerR: 14
-        dark: host.panelDarkMode
-        tint: host.menuBorderColor
+        anchors.margins: -1
+        radius: 13
+        color: "transparent"
+        border.width: 1
+        border.color: host.panelDarkMode ? Qt.rgba(0, 0, 0, 0.87) : Qt.rgba(0, 0, 0, 0.20)
+    }
+
+    Rectangle {
+        z: 2
+        anchors.fill: parent
+        radius: 12
+        color: "transparent"
+        border.width: 1
+        border.color: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.45)
     }
 
     Item {
