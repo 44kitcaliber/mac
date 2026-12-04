@@ -882,7 +882,7 @@ Scope {
         eq(labels(rows),
            ["About Example", null, "Hide Example", "Show Hidden Windows", null, "Quit Example", "Force Quit Example"],
            "the focused app menu labels changed");
-        eq(rows[5].shortcut, "Ctrl+Q", "Quit did not carry Ctrl+Q");
+        eq(rows[5].shortcut, "Super+Q", "Quit did not carry Super+Q");
         eq(rows[6].confirm, true, "Force Quit is not a confirm row");
         eq(rows[0].glyph, undefined, "About gained a glyph");
         eq(rows[2].glyph, undefined, "Hide gained a glyph");

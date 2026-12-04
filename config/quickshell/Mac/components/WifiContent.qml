@@ -7,11 +7,16 @@ Column {
     required property var host
     required property var panel
     property var pp: null
+    property bool altHeld: false
 
     property bool otherExpanded: false
 
+    readonly property string boldFont: host.fontForWeight(Font.Bold, pp.fam)
     readonly property string demiFont: host.fontForWeight(Font.DemiBold, pp.fam)
     readonly property string normalFont: host.fontForWeight(Font.Normal, pp.fam)
+    readonly property color labelCol: pp.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
+    readonly property color sepCol: pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color rowHoverCol: pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.075)
     readonly property var allNets: host.wifiNets || []
     readonly property var knownNets: allNets.filter(function (n) { return n.inUse || n.saved; })
     readonly property var otherNets: allNets.filter(function (n) { return !n.inUse && !n.saved; })
@@ -22,30 +27,32 @@ Column {
         required property var net
         property bool busy: false
         width: parent.width
-        height: 36
-        Rectangle { anchors.fill: parent; radius: 10; color: wifiCol.pp.hover; visible: nma.containsMouse }
+        height: 32
+        Rectangle { anchors.fill: parent; radius: 8; color: wifiCol.rowHoverCol; visible: nma.containsMouse }
         Rectangle {
-            x: 8
+            x: 9
             anchors.verticalCenter: parent.verticalCenter
             width: 26; height: 26; radius: 13
-            color: nrow.net.inUse ? "white" : (wifiCol.pp.dark ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(0, 0, 0, 0.10))
+            color: nrow.net.inUse ? wifiCol.host.accent : (wifiCol.pp.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08))
             BarGlyph {
                 anchors.centerIn: parent
                 width: 14; height: 14
                 kind: "wifi"
                 level: wifiCol.sigLevel(nrow.net.signal)
-                color: nrow.net.inUse ? wifiCol.host.accent : wifiCol.pp.fg
+                color: nrow.net.inUse ? "#FFFFFF" : wifiCol.labelCol
             }
         }
         Text {
-            x: 42
+            x: 43
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 42 - (nrow.busy ? 82 : 28)
+            width: parent.width - 43 - (nrow.busy ? 82 : 28)
             elide: Text.ElideRight
             text: nrow.net.ssid
-            color: wifiCol.pp.fg
+            color: wifiCol.labelCol
             font.family: wifiCol.normalFont
             font.pixelSize: 13
+            font.weight: Font.Normal
+            renderType: Text.NativeRendering
         }
         Text {
             visible: nrow.busy
@@ -80,15 +87,17 @@ Column {
         property string label: ""
         signal triggered()
         width: parent.width
-        height: 28
-        Rectangle { anchors.fill: parent; radius: 10; color: wifiCol.pp.hover; visible: ama.containsMouse }
+        height: 26
+        Rectangle { anchors.fill: parent; radius: 8; color: wifiCol.rowHoverCol; visible: ama.containsMouse }
         Text {
-            x: 8
+            x: 9
             anchors.verticalCenter: parent.verticalCenter
             text: arow.label
-            color: wifiCol.pp.fg
+            color: wifiCol.labelCol
             font.family: wifiCol.normalFont
             font.pixelSize: 13
+            font.weight: Font.Normal
+            renderType: Text.NativeRendering
         }
         MouseArea {
             id: ama
@@ -119,20 +128,21 @@ Column {
             wifiCol.otherExpanded = true;
     }
 
-    width: parent ? parent.width : 294
+    width: parent ? parent.width : 296
     spacing: 0
 
     Item {
         width: parent.width
         height: 30
         Text {
-            x: 8
+            x: 9
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.tr("Wi-Fi")
-            color: pp.fg
+            color: wifiCol.labelCol
             font.family: wifiCol.demiFont
-            font.pixelSize: 14
+            font.pixelSize: 13
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
         PSwitch {
             host: wifiCol.host
@@ -146,7 +156,7 @@ Column {
     }
 
     Item { width: 1; height: 5 }
-    Rectangle { x: 8; width: parent.width - 16; height: 1; color: pp.sep }
+    Rectangle { x: 9; width: parent.width - 18; height: 1; color: wifiCol.sepCol }
 
     Item {
         visible: host.wifiOn && wifiCol.knownNets.length > 0
@@ -161,6 +171,7 @@ Column {
             font.family: wifiCol.demiFont
             font.pixelSize: 12
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
     }
 
@@ -196,6 +207,7 @@ Column {
             font.family: wifiCol.demiFont
             font.pixelSize: 12
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
         BarGlyph {
             anchors.right: parent.right
@@ -354,11 +366,11 @@ Column {
         width: parent.width
         host: wifiCol.host
         panel: wifiCol.panel
-        pp: pp
+        pp: wifiCol.pp
         fontFamily: wifiCol.normalFont
         showDivider: host.wifiOn
         topGap: 3
-        label: I18n.tr("Wi-Fi Settings\u2026")
-        settingsPage: "wifi"
+        label: wifiCol.altHeld ? I18n.tr("Network Settings\u2026") : I18n.tr("Wi-Fi Settings\u2026")
+        settingsPage: wifiCol.altHeld ? "network" : "wifi"
     }
 }

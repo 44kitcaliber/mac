@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import UI
 
 Item {
@@ -22,7 +23,8 @@ Item {
 
     readonly property bool shown: panel.pop === popKey
     readonly property real ps: host.barPopupScale
-    readonly property real fullW: 306
+    readonly property real fullW: 308
+    property bool altHeld: false
     readonly property real contentH: (contentLoader.item ? (contentLoader.item.implicitHeight || contentLoader.item.height) : fallbackHeight) + 12
     readonly property real rawH: clampToPanelHeight
         ? Math.min(Math.max(minHeight, contentH), panel.height - host.barH - 40)
@@ -38,7 +40,8 @@ Item {
         if (shown) { mx = panel.menuX; fadeT = 1; }
     }
     onShownChanged: {
-        if (shown) mx = panel.menuX;
+        if (shown) { mx = panel.menuX; forceActiveFocus(); }
+        else altHeld = false;
         if (Theme.reduceMotion) {
             openAnim.stop(); closeAnim.stop();
             fadeT = shown ? 1 : 0;
@@ -55,20 +58,56 @@ Item {
 
     width: fullW
     height: fullH
-    x: Math.max(6, Math.min(panel.width - fullW * ps - 8, mx + anchorOffset - fullW * ps / 2))
-    y: host.barH + 6
+    x: Math.round(Math.max(6, Math.min(panel.width - fullW * ps - 13, mx + anchorOffset - fullW * ps / 2)))
+    y: host.barH + 1
     opacity: fadeT
     visible: fadeT > 0.005
     scale: ps
     transformOrigin: Item.TopLeft
+    focus: shown
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) pop.altHeld = true;
+        if (event.key === Qt.Key_Escape) { pop.panel.pop = ""; event.accepted = true; }
+    }
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Alt) pop.altHeld = false;
+    }
 
     PopGlassCtx { id: popGlass; host: pop.host }
     Item {
         anchors.fill: parent
         transform: Translate { y: -(1 - pop.fadeT) * 5 }
 
-        GGlass { anchors.fill: parent; gx: popGlass.ctx; cornerR: 22 }
-        MenuBorder { z: 2; anchors.fill: parent; cornerR: 22; dark: popGlass.ctx.dark; tint: popGlass.ctx.borderTint; amount: 1 }
+        // Tahoe 1:1 popover drop shadow (Gaussian sigma 7.5, dy +4, alpha 0.24 L / 0.30 D).
+        RectangularShadow {
+            z: -1
+            anchors.fill: parent
+            radius: 16
+            blur: 18
+            spread: 0.5
+            offset: Qt.vector2d(0, 4)
+            color: Qt.rgba(0, 0, 0, popGlass.ctx.dark ? 0.30 : 0.24)
+        }
+
+        GGlass { anchors.fill: parent; gx: popGlass.ctx; cornerR: 16 }
+        Rectangle {
+            z: 2
+            anchors.fill: parent
+            anchors.margins: -1
+            radius: 17
+            color: "transparent"
+            border.width: 1
+            border.color: popGlass.ctx.dark ? Qt.rgba(0, 0, 0, 0.87) : Qt.rgba(0, 0, 0, 0.20)
+        }
+        Rectangle {
+            z: 2
+            anchors.fill: parent
+            radius: 16
+            color: "transparent"
+            border.width: 1
+            border.color: popGlass.ctx.dark ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.45)
+        }
         MouseArea { z: 1; anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
         Item {

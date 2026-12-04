@@ -43,7 +43,9 @@ ShellRoot {
         dock: shellDock
         desktop: desktopIcons
         windowCapture: shellDock.windowCapture
-        boldFontFamily: uiBoldFontLoader.status === FontLoader.Ready ? uiBoldFontLoader.name : "Open Runde Semibold"
+        boldFontFamily: (Settings.bar && Settings.bar.fontFamily)
+            ? Theme.fontForWeight(Font.DemiBold, Settings.bar.fontFamily)
+            : (uiBoldFontLoader.status === FontLoader.Ready ? uiBoldFontLoader.name : "Open Runde Semibold")
     }
 
     Binding { target: WallpaperService; property: "monData"; value: sharedHub.monData }

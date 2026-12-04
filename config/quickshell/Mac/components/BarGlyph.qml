@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 Canvas {
     id: root
@@ -11,6 +12,76 @@ Canvas {
     property real level: 3
     property bool flag: false
 
+    readonly property string tahoeSymbolBase: "file:///run/current-system/sw/share/macos-tahoe-symbols/"
+    readonly property string tahoeSymbolRel: {
+        var k = kind;
+        if (k === "wifi") return flag ? "control-center/wifi-off.png" : (level <= 1 ? "control-center/wifi-1.png" : (level <= 2 ? "control-center/wifi-2.png" : "control-center/wifi-3.png"));
+        if (k === "bluetooth") return flag ? "control-center/bluetooth-off.png" : "control-center/bluetooth.png";
+        if (k === "airplane") return "control-center/airplane.png";
+        if (k === "moon") return "control-center/focus.png";
+        if (k === "sun") return level <= 1.5 ? "control-center/display-low.png" : "control-center/display-high.png";
+        if (k === "nightshift") return "control-center/night-shift.png";
+        if (k === "coffee") return "control-center/keep-awake.png";
+        if (k === "speaker" || k === "volume") {
+            var lv = k === "volume" ? 3 : level;
+            return lv <= 0 ? "control-center/sound-mute.png" : (lv < 2 ? "control-center/sound-1.png" : (lv < 3 ? "control-center/sound-2.png" : "control-center/sound-3.png"));
+        }
+        if (k === "airplayaudio") return "control-center/airplay-audio.png";
+        if (k === "record") return "control-center/record.png";
+        if (k === "stoprec") return "control-center/stop-record.png";
+        if (k === "mic") return flag ? "control-center/mic-off.png" : "control-center/mic.png";
+        if (k === "keyboard") return "menu/keyboard-viewer.png";
+        if (k === "headphones") return "control-center/headphones.png";
+        if (k === "monitor") return "control-center/monitor.png";
+        if (k === "camera") return "control-center/camera.png";
+        if (k === "play" || k === "pause" || k === "next" || k === "prev") return "control-center/" + k + ".png";
+        if (k === "note") return "control-center/music-note.png";
+        if (k === "search") return "control-center/spotlight.png";
+        if (k === "cc") return "control-center/control-center.png";
+        if (k === "appstore") return "menu/appstore.png";
+        if (k === "lock") return "control-center/lock.png";
+        if (k === "power") return "menu/shutdown.png";
+        if (k === "restart") return "menu/restart.png";
+        if (k === "logout") return "menu/log-out.png";
+        if (k === "contrast") return "control-center/appearance-darkmode.png";
+        if (k === "check") return "menu/checkmark.png";
+        if (k === "chevL") return "menu/chevron-left.png";
+        if (k === "chevR") return "menu/chevron-right.png";
+        if (k === "bell") return "control-center/notifications.png";
+        if (k === "gear" || k === "m_settings") return "menu/settings.png";
+        if (k === "m_about") return "menu/about.png";
+        if (k === "m_sleep") return "menu/sleep.png";
+        if (k === "m_restart") return "menu/restart.png";
+        if (k === "m_power") return "menu/shutdown.png";
+        if (k === "m_lock") return "menu/lock-screen.png";
+        if (k === "m_logout") return "menu/log-out.png";
+        if (k === "m_emoji") return "menu/emoji-symbols.png";
+        if (k === "m_kbviewer") return "menu/keyboard-viewer.png";
+        return "";
+    }
+    readonly property bool useTahoeSymbol: tahoeSymbolRel !== "" && symImg.status === Image.Ready
+    readonly property bool needsTint: root.color.r < 0.99 || root.color.g < 0.99 || root.color.b < 0.99
+
+    Image {
+        id: symImg
+        anchors.centerIn: parent
+        width: Math.round(parent.width * 1.38)
+        height: Math.round(parent.height * 1.38)
+        visible: root.useTahoeSymbol
+        source: root.tahoeSymbolRel !== "" ? (root.tahoeSymbolBase + root.tahoeSymbolRel) : ""
+        sourceSize: Qt.size(Math.max(32, Math.round(width * 2)), Math.max(32, Math.round(height * 2)))
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+        opacity: root.color.a
+        layer.enabled: visible && root.needsTint
+        layer.effect: MultiEffect {
+            colorization: 1.0
+            colorizationColor: Qt.rgba(root.color.r, root.color.g, root.color.b, 1.0)
+        }
+        onStatusChanged: root.paintIfVisible()
+    }
+
     readonly property var kinds: [
         "arch", "wifi", "bluetooth", "airplane", "moon", "sun", "nightshift", "coffee",
         "speaker", "airplayaudio", "record", "stoprec", "mic", "keyboard", "headphones", "monitor", "camera",
@@ -19,7 +90,8 @@ Canvas {
         "volume", "bolt", "appstore", "folder", "layers", "clipboard", "smile", "doc", "link",
         "photo", "return", "dots", "lock", "power", "restart", "logout", "contrast", "check",
         "chevL", "chevR", "bell", "close", "gear",
-        "m_about", "m_settings", "m_sleep", "m_restart", "m_power", "m_lock", "m_logout"
+        "m_about", "m_settings", "m_sleep", "m_restart", "m_power", "m_lock", "m_logout",
+        "m_emoji", "m_kbviewer"
     ]
 
     readonly property bool knownKind: kinds.indexOf(kind) >= 0
@@ -48,6 +120,8 @@ Canvas {
     onPaint: {
         var ctx = getContext("2d");
         ctx.reset();
+        if (useTahoeSymbol)
+            return;
 
         var s = Math.min(width, height) / 18;
         if (s <= 0)
@@ -444,28 +518,34 @@ Canvas {
         }
         if (k.indexOf("m_") === 0) {
             if (k === "m_about") {
-                ctx.beginPath();
-                ctx.moveTo(6.4, 6.8);
-                ctx.arc(9.0, 5.2, 2.6, Math.PI, 0);
-                ctx.quadraticCurveTo(13.2, 9.6, 13.0, 13.2);
-                ctx.quadraticCurveTo(9.0, 15.2, 5.0, 13.2);
-                ctx.quadraticCurveTo(4.8, 9.6, 6.4, 6.8);
-                ctx.closePath(); ctx.stroke();
-                ring(9.0, 11.4, 2.2, Math.PI, 0);
-                dot(9.0, 5.6, 0.85);
+                box(2.2, 3.2, 13.6, 8.8, 1.6);
+                seg(9.0, 12.0, 9.0, 14.6);
+                seg(5.8, 14.6, 12.2, 14.6);
                 return;
             }
             if (k === "m_settings") {
-                ring(9, 9, 6.2); ring(9, 9, 3.2);
-                ctx.beginPath(); ctx.arc(9, 9, 3.2, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
+                ctx.lineWidth = 1.35;
+                ring(9, 9, 2.3); ring(9, 9, 4.6);
+                for (var si = 0; si < 8; si++) {
+                    var sa = si * Math.PI / 4;
+                    seg(9 + Math.cos(sa) * 4.8, 9 + Math.sin(sa) * 4.8, 9 + Math.cos(sa) * 6.5, 9 + Math.sin(sa) * 6.5);
+                }
+                ctx.lineWidth = 1.5;
                 return;
             }
             if (k === "m_sleep") {
-                ring(9, 9, 6.2);
-                ctx.beginPath(); ctx.arc(9, 9, 6.2, 0, Math.PI); ctx.closePath(); ctx.fill();
+                ctx.lineWidth = 1.35;
+                ring(9, 9, 5.8);
+                seg(3.6, 9.0, 14.4, 9.0);
+                ctx.lineWidth = 1.5;
                 return;
             }
-            if (k === "m_restart") { path([13.2, 4.0, 4.4, 9.0, 13.2, 14.0], "both"); return; }
+            if (k === "m_restart") {
+                ctx.lineWidth = 1.35;
+                path([13.2, 4.2, 4.6, 9.0, 13.2, 13.8], "stroke");
+                ctx.lineWidth = 1.5;
+                return;
+            }
             if (k === "m_power") { ring(9.0, 9.5, 5.2, -0.32 * Math.PI, 1.32 * Math.PI); seg(9.0, 2.6, 9.0, 8.4); return; }
             if (k === "m_lock") {
                 box(4.4, 8.2, 9.2, 7.0, 1.4);

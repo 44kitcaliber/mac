@@ -42,7 +42,7 @@ Scope {
     readonly property string boldFontFamily: hub && hub.boldFontFamily ? hub.boldFontFamily : "Open Runde Semibold"
     function fontForWeight(weight, regularFamily) { return Theme.fontForWeight(weight, regularFamily); }
 
-    readonly property int barHeight: cfg.barHeight !== undefined ? cfg.barHeight : 28
+    readonly property int barHeight: cfg.barHeight !== undefined ? cfg.barHeight : 30
     readonly property bool uiScaleAuto: cfg.uiScaleAuto !== false
     readonly property real uiScaleManual: cfg.uiScaleManual !== undefined ? cfg.uiScaleManual : 1.0
     readonly property real autoUiScale: {
@@ -54,8 +54,8 @@ Scope {
     }
     readonly property real uiScale: Math.max(0.5, Math.min(1.25, (uiScaleAuto ? autoUiScale : 1) * uiScaleManual))
     readonly property int barH: Math.max(14, Math.round(barHeight * uiScale))
-    readonly property real barWidgetScale: Math.max(0.45, Math.min(1.55, barHeight / 28 * uiScale))
-    readonly property real barPopupScale: Math.max(0.5, Math.min(1.25, (1 + (barHeight - 28) / 60) * uiScale))
+    readonly property real barWidgetScale: Math.max(0.45, Math.min(1.55, barHeight / 30 * uiScale))
+    readonly property real barPopupScale: Math.max(0.5, Math.min(1.25, (1 + (barHeight - 30) / 60) * uiScale))
 
     // Refresh captures and tone measurement after Hyprland settles re-tiling on bar resize.
     signal barRelayout()
@@ -398,7 +398,16 @@ Scope {
     Binding { target: ImeService; property: "enabled"; value: root.barEnabled }
     readonly property bool imeAvailable: ImeService.available
     readonly property string imeLabel: ImeService.shortLabel
+    readonly property string imeName: ImeService.name
+    readonly property string imeDisplayName: ImeService.currentDisplayName
+    readonly property var imeItems: ImeService.items
+    readonly property bool imeShowName: ImeService.showName
     function toggleIme() { ImeService.toggle(); }
+    function setIme(id) { ImeService.setCurrent(id); }
+    function refreshIme() { ImeService.refresh(); }
+    function toggleImeShowName() { ImeService.toggleShowName(); }
+    function openEmojiPicker() { spotOpen("emoji"); }
+    function openKeyboardViewer() { Quickshell.execDetached(["fcitx5-configtool"]); }
 
     readonly property var privacy: PrivacyService.privacy
     readonly property bool privacyAny: PrivacyService.privacyAny
@@ -687,6 +696,31 @@ Scope {
                 readonly property var barPalette: screenPals.bar
                 function openCalendar() { barWin.panelRef.openPop("cal", 0); }
                 function openNotifications() { barWin.panelRef.openPop("notif", barWin.width - 60); }
+            }
+
+            // Tahoe desktop-only legibility scrim (71 px, above wallpaper, below all app windows).
+            PanelWindow {
+                id: barScrimWin
+                screen: perScreen.modelData
+                visible: root.barEnabled && root.barBackgroundMode !== "solid"
+                anchors { left: true; right: true; top: true }
+                implicitHeight: 71
+                color: "transparent"
+                exclusionMode: ExclusionMode.Ignore
+                mask: Region {}
+                WlrLayershell.namespace: "lerp-bar-scrim"
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.26) }
+                        GradientStop { position: 0.11; color: Qt.rgba(0, 0, 0, 0.26) }
+                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.11) }
+                        GradientStop { position: 0.96; color: Qt.rgba(0, 0, 0, 0.0) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                    }
+                }
             }
 
             // Separate background layer stays below the popover-bearing bar window.
