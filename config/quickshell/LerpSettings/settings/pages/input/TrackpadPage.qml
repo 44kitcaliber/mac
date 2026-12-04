@@ -68,7 +68,8 @@ PageBase {
     }
 
     Segmented {
-        width: parent.width
+        anchors.horizontalCenter: parent.horizontalCenter
+        segWidth: Math.max(96, Math.floor((parent.width - 6) / 3))
         label: I18n.tr("Trackpad sections")
         model: [I18n.tr("Point & Click"), I18n.tr("Scroll & Zoom"), I18n.tr("More Gestures")]
         current: page.activeTab
