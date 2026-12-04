@@ -11,8 +11,17 @@ PanelWindow {
     id: win
     required property var host
     required property var screenInfo
+    property bool externalGlass: false
     readonly property var mon: screenInfo || ({})
     readonly property bool solid: GlassPolicy.panelSolid
+    readonly property real glassX: dock.x
+    readonly property real glassY: dock.y
+    readonly property real glassW: dock.width
+    readonly property real glassH: dock.height
+    readonly property bool tipShown: ui.tipOn
+    readonly property var tipCellData: ui.tipCell ? ui.tipCell.cellData : ui.tipCellData
+    readonly property real tipAnchorX: dock.x + ui.tipAnchorX
+    readonly property real tipAnchorY: dock.y + ui.tipAnchorY
     screen: screenInfo
     readonly property var sd: {
         Settings.generation;
@@ -279,7 +288,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: win.dHideMode === "never" ? win.dBgHeight + win.dMargin : 0
 
-    WlrLayershell.namespace: "lerp-dock"
+    WlrLayershell.namespace: win.externalGlass ? "lerp-dock-drag" : "lerp-dock"
     WlrLayershell.layer: (OverviewService.open || OverviewService.nativeOpen) ? WlrLayer.Overlay : WlrLayer.Top
 
     mask: Region { item: maskItem }
@@ -583,6 +592,7 @@ PanelWindow {
             Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 
             DockGlassChrome {
+                visible: !win.externalGlass
                 anchors.fill: parent
                 host: win.host
                 solid: win.solid
@@ -816,7 +826,7 @@ PanelWindow {
             DockHoverLabel {
                 id: sharedTip
                 z: 20
-                visible: opacity > 0.001
+                visible: !win.externalGlass && opacity > 0.001
                 opacity: ui.tipOn ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                 host: win.host
@@ -879,27 +889,46 @@ PanelWindow {
             onClose: ui.stackItem = null
         }
 
-        MouseArea {
-            anchors.fill: parent
-            z: 50
-            visible: ui.menuOpen
-            enabled: ui.menuOpen
-            acceptedButtons: Qt.AllButtons
-            onPressed: ui.menuItem = null
-        }
+        PanelWindow {
+            id: menuWin
+            screen: win.screenInfo
+            anchors { left: true; right: true; top: true; bottom: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            visible: ui.menuOpen || menu.opacity > 0
+            WlrLayershell.namespace: "lerp-dock"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            mask: Region { item: ui.menuOpen ? menuScrim : null }
 
-        DockContextMenu {
-            id: menu
-            host: win.host
-            open: ui.menuOpen
-            menuModel: ui.menuModel
-            menuCx: ui.menuCx
-            menuIconTop: ui.menuIconTop
-            panelWidth: ui.width
-            fallbackY: ui.height - win.dMargin - win.dBgHeight - win.dIconSize * (win.dEffMag - 1)
-            shadowDark: 0.20
-            shadowLight: 0.18
-            onDismissed: ui.menuItem = null
+            MouseArea {
+                id: menuScrim
+                anchors.fill: parent
+                enabled: ui.menuOpen
+                acceptedButtons: Qt.AllButtons
+                onPressed: ui.menuItem = null
+            }
+
+            Item {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: win.dWindowHeight
+
+                DockContextMenu {
+                    id: menu
+                    host: win.host
+                    open: ui.menuOpen
+                    menuModel: ui.menuModel
+                    menuCx: ui.menuCx
+                    menuIconTop: ui.menuIconTop
+                    panelWidth: ui.width
+                    fallbackY: ui.height - win.dMargin - win.dBgHeight - win.dIconSize * (win.dEffMag - 1)
+                    shadowDark: 0.20
+                    shadowLight: 0.18
+                    onDismissed: ui.menuItem = null
+                }
+            }
         }
     }
 }
