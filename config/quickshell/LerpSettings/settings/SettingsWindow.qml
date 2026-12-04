@@ -188,13 +188,35 @@ Window {
         navRouter.closeSearch();
     }
 
-    function startFloat() {
-        floatTries = 0;
-        floatTimer.restart();
+    function selfClient() {
+        var tls = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        for (var i = 0; i < tls.length; i++) {
+            var c = tls[i] && tls[i].lastIpcObject;
+            if (!c) continue;
+            if (c.class === "org.lerp.Settings" || c.title === prefsWindow.title)
+                return c;
+        }
+        return null;
+    }
+
+    function syncFloatingState() {
+        var cl = selfClient();
+        if (cl)
+            isFloating = cl.floating === true;
+        return cl;
+    }
+
+    function startWindowSync(reposition) {
+        syncTries = 0;
+        if (reposition)
+            positionedFloating = false;
+        if (Hyprland.refreshToplevels) Hyprland.refreshToplevels();
+        syncFloatingState();
+        windowSyncTimer.restart();
     }
 
     onVisibleChanged: if (visible) {
-        showNormal(); applyScaledSize(); startFloat();
+        showNormal(); applyScaledSize(); startWindowSync(true);
     } else {
         if (saveSizeTimer.running) {
             saveSizeTimer.stop();
@@ -204,10 +226,12 @@ Window {
     }
     onScreenChanged: {
         applyScaledSize();
-        if (visible) startFloat();
+        if (visible) startWindowSync(false);
     }
 
-    property int floatTries: 0
+    property int syncTries: 0
+    property bool isFloating: false
+    property bool positionedFloating: false
     property int userWidth: 0
     property int userHeight: 0
     property bool applyingSize: false
@@ -240,7 +264,7 @@ Window {
         saveSizeTimer.restart();
     }
     function maybeRecordSize() {
-        if (visible && !applyingSize && !floatTimer.running && width >= minimumWidth && height >= minimumHeight)
+        if (visible && isFloating && !applyingSize && !windowSyncTimer.running && width >= minimumWidth && height >= minimumHeight)
             recordUserSize(width, height);
     }
     Timer {
@@ -254,11 +278,12 @@ Window {
 
     // Edge grips resize once on release; left/top drags also shift to anchor the opposite edge.
     property var rs: null
-    function rsBegin(edges, p) { floatTimer.stop(); rs = { e: edges, x: p.x, y: p.y, w: width, h: height }; }
+    function rsBegin(edges, p) { windowSyncTimer.stop(); rs = { e: edges, x: p.x, y: p.y, w: width, h: height }; }
     function rsEnd(p) {
         if (!rs) return;
         var e = rs.e, dx = p.x - rs.x, dy = p.y - rs.y;
         rs = null;
+        if (!isFloating) return;
         var minW = Math.round(600 * uiScale), minH = Math.round(420 * uiScale);
         var nw = width, nh = height;
         if (e & Qt.RightEdge)  nw = width + dx;
@@ -280,7 +305,9 @@ Window {
     function applyScaledSize() {
         applyingSize = true;
         minimumWidth = Math.round(600 * uiScale); minimumHeight = Math.round(420 * uiScale);
-        width = targetWidth; height = targetHeight;
+        if (!visible || isFloating) {
+            width = targetWidth; height = targetHeight;
+        }
         applyingSize = false;
     }
     Component.onCompleted: applyScaledSize()
@@ -288,25 +315,52 @@ Window {
         target: prefsWindow.dock
         function onUiSChanged() {
             prefsWindow.applyScaledSize();
-            if (prefsWindow.visible) prefsWindow.startFloat();
+            if (prefsWindow.visible) prefsWindow.startWindowSync(false);
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!prefsWindow.visible) return;
+            var n = event.name;
+            if (n === "changefloatingmode" || n === "openwindow" || n === "movewindow" || n === "movewindowv2") {
+                if (Hyprland.refreshToplevels) Hyprland.refreshToplevels();
+                prefsWindow.syncFloatingState();
+            }
+        }
+    }
+    Connections {
+        target: Hyprland.toplevels
+        function onValuesChanged() { prefsWindow.syncFloatingState(); }
+    }
+    Instantiator {
+        active: prefsWindow.visible
+        model: Hyprland.toplevels
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onLastIpcObjectChanged() { prefsWindow.syncFloatingState(); }
         }
     }
     Timer {
-        id: floatTimer
+        id: windowSyncTimer
         interval: 40
         repeat: true
-        running: prefsWindow.visible && prefsWindow.floatTries < 6
+        running: prefsWindow.visible && prefsWindow.syncTries < 6
         onTriggered: {
             // Compositor maps the window slightly after visible=true; retry briefly until applied.
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels();
+            var cl = prefsWindow.syncFloatingState();
             var sel = 'window = "title:^(' + prefsWindow.title + ')$"';
-            Hyprland.dispatch('hl.dsp.window.float({ action = "enable", ' + sel + ' })');
-            Hyprland.dispatch('hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", ' + sel + ' })');
             Hyprland.dispatch('hl.dsp.window.set_prop({ prop = "rounding", value = "' + Math.round(frame.radius * prefsWindow.uiScale) + '", ' + sel + ' })');
-            if (prefsWindow.floatTries >= 1) {
-                Hyprland.dispatch('hl.dsp.window.resize({ x = ' + prefsWindow.targetWidth + ', y = ' + prefsWindow.targetHeight + ', "exact", ' + sel + ' })');
-                Hyprland.dispatch('hl.dsp.window.center({ ' + sel + ' })');
+            if (prefsWindow.syncTries >= 1 && cl && !prefsWindow.positionedFloating) {
+                prefsWindow.positionedFloating = true;
+                if (cl.floating === true && !(cl.fullscreen | 0)) {
+                    Hyprland.dispatch('hl.dsp.window.resize({ x = ' + prefsWindow.targetWidth + ', y = ' + prefsWindow.targetHeight + ', "exact", ' + sel + ' })');
+                    Hyprland.dispatch('hl.dsp.window.center({ ' + sel + ' })');
+                }
             }
-            if (++prefsWindow.floatTries >= 6) stop();
+            if (++prefsWindow.syncTries >= 6 || prefsWindow.positionedFloating) stop();
         }
     }
 
@@ -376,6 +430,7 @@ Window {
         WindowResizeHandles {
             anchors.fill: parent
             z: 1000
+            visible: prefsWindow.isFloating
             onResizeStarted: (edges, p) => prefsWindow.rsBegin(edges, p)
             onResizeFinished: p => prefsWindow.rsEnd(p)
         }
