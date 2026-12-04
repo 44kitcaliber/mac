@@ -87,6 +87,14 @@ Item {
         fillMode: ic.isPicture ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         sourceSize: Qt.size(ic.sourcePx, ic.sourcePx)
         source: ic.source
+        layer.enabled: ic.item !== null && ic.item.isApp === true && Theme.iconStyle === "tinted" && String(Theme.iconTintShaderUrl) !== ""
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property color tintColor: Theme.accent
+            property real darkTheme: Theme.dark ? 1.0 : 0.0
+            property real pressed: 0.0
+            fragmentShader: Theme.iconTintShaderUrl
+        }
     }
 
     Text {

@@ -13,6 +13,7 @@ QtObject {
     property bool highContrast: false
     property string fontFamily: "Inter"
     property string iconStyle: "default"    // "default" | "dark" | "clear" | "tinted"
+    property url iconTintShaderUrl: ""
     readonly property var accentPalette: [
         { key: "blue",     name: "Blue",     c: "#0a84ff" },
         { key: "purple",   name: "Purple",   c: "#bf5af2" },

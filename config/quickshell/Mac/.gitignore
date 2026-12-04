@@ -2,6 +2,7 @@
 # Committed fallbacks used when qsb is unavailable at runtime.
 !liquidglass.frag.qsb
 !spotlightmeta.frag.qsb
+!icontint.frag.qsb
 !ui/dust.frag.qsb
 *.bak
 .pre*

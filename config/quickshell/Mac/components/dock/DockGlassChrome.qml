@@ -15,6 +15,14 @@ Item {
         radius: chrome.cornerRadius
         color: chrome.paneColor
         border.width: 0
+        // Light-mode Dock keeps a subtle dark veil in Clear style so white glyphs stay readable.
+        Rectangle {
+            visible: chrome.host.nativeActive && !chrome.host.dockDark && Theme.iconStyle === "clear"
+            anchors.fill: parent
+            radius: parent.radius
+            color: Qt.rgba(8 / 255, 16 / 255, 28 / 255, 0.24)
+            border.width: 0
+        }
         Rectangle {
             visible: !chrome.host.nativeActive
             anchors.fill: parent

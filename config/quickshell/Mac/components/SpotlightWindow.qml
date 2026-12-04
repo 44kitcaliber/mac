@@ -532,6 +532,14 @@ PanelWindow {
                                             fillMode: Image.PreserveAspectFit
                                             asynchronous: true
                                             smooth: true
+                                            layer.enabled: !rr.twoLine && Theme.iconStyle === "tinted" && String(Theme.iconTintShaderUrl) !== ""
+                                            layer.smooth: true
+                                            layer.effect: ShaderEffect {
+                                                property color tintColor: Theme.accent
+                                                property real darkTheme: Theme.dark ? 1.0 : 0.0
+                                                property real pressed: 0.0
+                                                fragmentShader: Theme.iconTintShaderUrl
+                                            }
                                         }
                                         BarGlyph {
                                             visible: rr.ico === ""
@@ -1031,6 +1039,14 @@ PanelWindow {
                                     sourceSize: Qt.size(64, 64)
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
+                                    layer.enabled: Theme.iconStyle === "tinted" && String(Theme.iconTintShaderUrl) !== ""
+                                    layer.smooth: true
+                                    layer.effect: ShaderEffect {
+                                        property color tintColor: Theme.accent
+                                        property real darkTheme: Theme.dark ? 1.0 : 0.0
+                                        property real pressed: 0.0
+                                        fragmentShader: Theme.iconTintShaderUrl
+                                    }
                                 }
                                 Text {
                                     x: 48; anchors.verticalCenter: parent.verticalCenter

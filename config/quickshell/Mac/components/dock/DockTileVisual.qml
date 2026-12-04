@@ -54,10 +54,14 @@ Item {
         color: vis.host.dockDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.22)
     }
 
+    readonly property bool isAppTile: !vis.isSep && !!vis.cellData && vis.cellData.kind === "app" && vis.cellData.special !== "trash"
+    readonly property bool useTintShader: vis.isAppTile && !vis.iconTint && Theme.iconStyle === "tinted" && String(Theme.iconTintShaderUrl) !== ""
+    readonly property bool useBadgeTintShader: !vis.isSep && !!vis.cellData && vis.cellData.kind === "win" && !vis.iconTint && Theme.iconStyle === "tinted" && String(Theme.iconTintShaderUrl) !== ""
+
     Image {
         id: img
-        // Drawn directly unless the tint/press effect is needed (the effect costs a pass).
-        visible: !vis.isSep && !vis.thumbReady && !(vis.iconTint || vis.pressed)
+        // Drawn directly unless the explicit tint/press MultiEffect is active.
+        visible: !vis.isSep && !vis.thumbReady && !(vis.iconTint || (vis.pressed && !vis.useTintShader))
         property real lift: 0
         readonly property real mscale: {
             var sc = 1.5;
@@ -92,10 +96,18 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: magPhysPx > restPhysPx * 1.85
+        layer.enabled: vis.useTintShader
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property color tintColor: Theme.accent
+            property real darkTheme: Theme.dark ? 1.0 : 0.0
+            property real pressed: vis.pressed ? 1.0 : 0.0
+            fragmentShader: Theme.iconTintShaderUrl
+        }
     }
 
     MultiEffect {
-        visible: !vis.isSep && !vis.thumbReady && (vis.iconTint || vis.pressed)
+        visible: !vis.isSep && !vis.thumbReady && (vis.iconTint || (vis.pressed && !vis.useTintShader))
         source: img
         anchors.fill: img
         shadowEnabled: false
@@ -155,6 +167,14 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
+        layer.enabled: vis.useBadgeTintShader
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property color tintColor: Theme.accent
+            property real darkTheme: Theme.dark ? 1.0 : 0.0
+            property real pressed: 0.0
+            fragmentShader: Theme.iconTintShaderUrl
+        }
     }
 
     Rectangle {
