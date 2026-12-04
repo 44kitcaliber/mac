@@ -69,10 +69,87 @@ Canvas {
             break;
 
         case "sleep":
+        case "moon":
             ctx.beginPath();
             ctx.arc(9.8, 9, 5.6, 0.35 * PI, 1.68 * PI, false);
             ctx.arc(12.2, 7.6, 4.4, 1.52 * PI, 0.56 * PI, true);
             ctx.closePath();
+            ctx.stroke();
+            break;
+
+        case "sun":
+            circ(9, 9, 3.1); ctx.stroke();
+            for (var r = 0; r < 8; r++) {
+                var a = r * PI / 4;
+                line(9 + Math.cos(a) * 5.2, 9 + Math.sin(a) * 5.2,
+                     9 + Math.cos(a) * 6.9, 9 + Math.sin(a) * 6.9);
+            }
+            break;
+
+        case "accessibility":
+            circ(9, 9, 7.1); ctx.stroke();
+            circ(9, 5.4, 1.15); ctx.fill();
+            line(5.4, 8.2, 12.6, 8.2);
+            line(9, 8.2, 9, 10.8);
+            line(9, 10.8, 6.7, 14.1);
+            line(9, 10.8, 11.3, 14.1);
+            break;
+
+        case "eye":
+            ctx.beginPath();
+            ctx.moveTo(2.0, 9.0);
+            ctx.quadraticCurveTo(9.0, 2.8, 16.0, 9.0);
+            ctx.quadraticCurveTo(9.0, 15.2, 2.0, 9.0);
+            ctx.closePath();
+            ctx.stroke();
+            circ(9.0, 9.0, 2.2); ctx.stroke();
+            break;
+
+        case "eye-off":
+            ctx.beginPath();
+            ctx.moveTo(2.0, 9.0);
+            ctx.quadraticCurveTo(9.0, 2.8, 16.0, 9.0);
+            ctx.quadraticCurveTo(9.0, 15.2, 2.0, 9.0);
+            ctx.closePath();
+            ctx.stroke();
+            circ(9.0, 9.0, 2.0); ctx.stroke();
+            line(3.0, 15.0, 15.0, 3.0);
+            break;
+
+        case "session":
+            ctx.beginPath();
+            ctx.roundedRect(2.6, 3.2, 12.8, 8.6, 1.8, 1.8);
+            ctx.stroke();
+            line(6.2, 14.6, 11.8, 14.6);
+            line(9.0, 11.8, 9.0, 14.6);
+            break;
+
+        case "chevron-down":
+            ctx.beginPath();
+            ctx.moveTo(4.8, 7.2); ctx.lineTo(9.0, 11.4); ctx.lineTo(13.2, 7.2);
+            ctx.stroke();
+            break;
+
+        case "close":
+            line(4.8, 4.8, 13.2, 13.2);
+            line(13.2, 4.8, 4.8, 13.2);
+            break;
+
+        case "backspace":
+            ctx.beginPath();
+            ctx.moveTo(6.2, 4.5); ctx.lineTo(15.2, 4.5); ctx.lineTo(15.2, 13.5);
+            ctx.lineTo(6.2, 13.5); ctx.lineTo(2.4, 9.0); ctx.closePath();
+            ctx.stroke();
+            line(8.6, 7.0, 12.4, 11.0);
+            line(12.4, 7.0, 8.6, 11.0);
+            break;
+
+        case "shift":
+            ctx.beginPath();
+            ctx.moveTo(9, 3.2); ctx.lineTo(15.0, 9.6); ctx.lineTo(11.8, 9.6);
+            ctx.lineTo(11.8, 14.6); ctx.lineTo(6.2, 14.6); ctx.lineTo(6.2, 9.6);
+            ctx.lineTo(3.0, 9.6); ctx.closePath();
+            if (gl.flag) ctx.fill();
             ctx.stroke();
             break;
 

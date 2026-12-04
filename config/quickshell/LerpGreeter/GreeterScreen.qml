@@ -17,7 +17,8 @@ Item {
 
     property bool shown: false
     property bool enterHeld: false
-    property bool powerMenuOpen: false
+    property string openMenu: ""      // "" | "kb" | "a11y" | "power" | "session"
+    property bool showPassword: false
     property string activeField: st.customUserMode ? "username" : "password"
 
     readonly property real u: {
@@ -25,13 +26,23 @@ Item {
         var h = height > 0 ? height : 1080;
         return Math.max(0.7, Math.min(1.0, Math.min(w / 1024, h / 600)));
     }
+    readonly property real ts: st.largeText ? 1.20 : 1.0
     readonly property real clockTopY: Math.round(Math.max(42 * u, Math.min(124 * u, (height > 0 ? height : 1080) * 0.075)))
-    readonly property real loginBottomMargin: Math.round(Math.max(22 * u, Math.min(64 * u, (height > 0 ? height : 1080) * 0.05)))
+    readonly property real baseLoginBottom: Math.round(Math.max(24 * u, Math.min(64 * u, (height > 0 ? height : 1080) * 0.05)))
+    readonly property real loginBottomMargin: st.oskOpen ? (baseLoginBottom + oskPanel.height + 16 * u) : baseLoginBottom
     readonly property string fam: "Open Runde"
     readonly property bool leaving: st.leaving
     readonly property bool animOn: !st.reduceMotion
     readonly property int animBase: animOn ? 560 : 1
     readonly property int animFast: animOn ? 220 : 1
+
+    readonly property bool dark: st.darkMode
+    readonly property bool hc: st.highContrast
+    readonly property color pillInk: hc ? (dark ? "#ffffff" : "#000000") : (dark ? "#ffffff" : "#14161c")
+    readonly property color pillMuted: hc
+        ? (dark ? Qt.rgba(1, 1, 1, 0.80) : Qt.rgba(0, 0, 0, 0.76))
+        : (dark ? Qt.rgba(1, 1, 1, 0.62) : Qt.rgba(0.08, 0.09, 0.12, 0.56))
+    readonly property color capsTint: dark ? "#ffd60a" : "#b25000"
 
     readonly property var ck: st.clockCfg || ({})
     readonly property real clockPx: Math.max(56 * u, Math.min((ck.size ? ck.size : 138) * u, (height > 0 ? height : 1080) * 0.175, (width > 0 ? width : 1920) * 0.26))
@@ -39,12 +50,35 @@ Item {
     readonly property real ckIntensity: ck.intensity !== undefined ? ck.intensity : 0.72
     readonly property bool ckShortDate: ck.shortDate !== false
 
-    readonly property string shortKb: {
-        var raw = st.kbLayout || "";
-        if (!raw) return "";
-        if (/arabic/i.test(raw)) return "AR";
-        if (/english/i.test(raw)) return "U.S.";
-        return raw.slice(0, 3).toUpperCase();
+    readonly property string shortKb: st.kbShortCode || ""
+    readonly property bool revealPassword: st.echoInput || showPassword
+
+    function toggleMenu(name) {
+        openMenu = (openMenu === name) ? "" : name;
+        if (openMenu !== "power") st.pendingPowerAction = "";
+    }
+
+    function submitAuth() {
+        showPassword = false;
+        st.submit();
+    }
+
+    function typeIntoActive(ch) {
+        if (st.busy || leaving) return;
+        st.poke();
+        if (st.customUserMode && activeField === "username")
+            st.setCustomUsername(st.customUsername + ch);
+        else
+            st.input += ch;
+    }
+
+    function backspaceActive(clearAll) {
+        if (st.busy || leaving) return;
+        st.poke();
+        if (st.customUserMode && activeField === "username")
+            st.setCustomUsername(clearAll ? "" : st.customUsername.slice(0, -1));
+        else
+            st.input = clearAll ? "" : st.input.slice(0, -1);
     }
 
     focus: isPrimary
@@ -53,8 +87,16 @@ Item {
         target: gs.st
         function onCustomUserModeChanged() {
             gs.activeField = gs.st.customUserMode ? "username" : "password";
+            gs.showPassword = false;
+        }
+        function onActiveUsernameChanged() {
+            gs.showPassword = false;
+        }
+        function onInputChanged() {
+            if (gs.st.input.length === 0) gs.showPassword = false;
         }
         function onFailureCountChanged() {
+            gs.showPassword = false;
             if (gs.st.failureCount > 0 && gs.animOn) shakeAnim.restart();
         }
     }
@@ -78,7 +120,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#0b0c12"
+        color: gs.dark ? "#0b0c12" : "#cfdbe8"
     }
 
     Item {
@@ -89,9 +131,9 @@ Item {
             anchors.fill: parent
             visible: wall.status !== Image.Ready && !wallVideo.active
             gradient: Gradient {
-                GradientStop { position: 0.0; color: gs.st.darkMode ? "#161b2c" : "#5679a6" }
-                GradientStop { position: 0.5; color: gs.st.darkMode ? "#1e2033" : "#7c9ac0" }
-                GradientStop { position: 1.0; color: gs.st.darkMode ? "#0d1018" : "#3a5373" }
+                GradientStop { position: 0.0; color: gs.dark ? "#161b2c" : "#648fc4" }
+                GradientStop { position: 0.5; color: gs.dark ? "#1e2033" : "#8eb1d8" }
+                GradientStop { position: 1.0; color: gs.dark ? "#0d1018" : "#4a6c96" }
             }
         }
 
@@ -131,10 +173,10 @@ Item {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, gs.st.highContrast ? 0.50 : 0.18) }
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, gs.hc ? 0.52 : (gs.dark ? 0.24 : 0.14)) }
                 GradientStop { position: 0.24; color: Qt.rgba(0, 0, 0, 0.0) }
                 GradientStop { position: 0.78; color: Qt.rgba(0, 0, 0, 0.0) }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, gs.st.highContrast ? 0.58 : 0.26) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, gs.hc ? 0.60 : (gs.dark ? 0.30 : 0.18)) }
             }
         }
     }
@@ -182,7 +224,7 @@ Item {
         anchors.leftMargin: 18 * gs.u
         anchors.topMargin: 12 * gs.u
         width: prevLbl.implicitWidth + 18 * gs.u
-        height: 24 * gs.u
+        height: 24 * gs.u * gs.ts
         z: 10
 
         Rectangle {
@@ -196,9 +238,9 @@ Item {
             id: prevLbl
             anchors.centerIn: parent
             text: "Preview · Esc / Ctrl+Q"
-            color: Qt.rgba(1, 1, 1, 0.9)
+            color: Qt.rgba(1, 1, 1, 0.92)
             font.family: gs.fam
-            font.pixelSize: 11.5 * gs.u
+            font.pixelSize: 11.5 * gs.u * gs.ts
             font.weight: Font.Medium
         }
         MouseArea {
@@ -210,46 +252,143 @@ Item {
         }
     }
 
+    Text {
+        visible: gs.isPrimary && !gs.preview && gs.st.config.showHostname && gs.st.hostname !== ""
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.leftMargin: 20 * gs.u
+        anchors.topMargin: 14 * gs.u
+        text: gs.st.hostname
+        color: Qt.rgba(1, 1, 1, 0.86)
+        font.family: gs.fam
+        font.pixelSize: 12.5 * gs.u * gs.ts
+        font.weight: Font.Medium
+        opacity: gs.shown && !gs.leaving ? 0.92 : 0
+        z: 10
+        Behavior on opacity { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
+        layer.enabled: true
+        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.5; shadowOpacity: 0.35; shadowVerticalOffset: 1 }
+    }
+
     Row {
         id: topStatus
         visible: gs.isPrimary
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 13 * gs.u
-        anchors.rightMargin: 20 * gs.u
-        spacing: 12 * gs.u
-        opacity: gs.shown && !gs.leaving ? 0.94 : 0
+        anchors.topMargin: 11 * gs.u
+        anchors.rightMargin: 18 * gs.u
+        spacing: 8 * gs.u
+        opacity: gs.shown && !gs.leaving ? 0.96 : 0
         z: 10
         Behavior on opacity { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
 
-        Row {
+        Item {
+            id: kbBtn
             visible: gs.shortKb !== ""
-            spacing: 5 * gs.u
+            width: kbRow.implicitWidth + 14 * gs.u
+            height: 26 * gs.u * gs.ts
             anchors.verticalCenter: parent.verticalCenter
 
-            Text {
-                text: gs.shortKb
-                color: "white"
-                font.family: gs.fam
-                font.pixelSize: 12.5 * gs.u
-                font.weight: Font.Medium
-                anchors.verticalCenter: parent.verticalCenter
-                opacity: kbMa.containsMouse ? 1.0 : 0.92
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: gs.openMenu === "kb"
+                    ? Qt.rgba(1, 1, 1, 0.24)
+                    : (kbMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
             }
-            Glyph {
-                kind: "keyboard"
-                width: 15 * gs.u
-                height: width
-                anchors.verticalCenter: parent.verticalCenter
-                opacity: kbMa.containsMouse ? 1.0 : 0.88
+
+            Row {
+                id: kbRow
+                anchors.centerIn: parent
+                spacing: 5 * gs.u
+
+                Text {
+                    text: gs.shortKb
+                    color: "white"
+                    font.family: gs.fam
+                    font.pixelSize: 12.5 * gs.u * gs.ts
+                    font.weight: Font.Medium
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Glyph {
+                    kind: "keyboard"
+                    width: 15 * gs.u * gs.ts
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
+
             MouseArea {
                 id: kbMa
                 anchors.fill: parent
-                anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: gs.st.cycleKeyboardLayout()
+                onClicked: gs.toggleMenu("kb")
+            }
+        }
+
+        Item {
+            id: themeBtn
+            width: 26 * gs.u * gs.ts
+            height: width
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: themeMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
+            }
+
+            Glyph {
+                anchors.centerIn: parent
+                kind: gs.dark ? "sun" : "moon"
+                width: 15.5 * gs.u * gs.ts
+                height: width
+                opacity: themeMa.containsMouse ? 1.0 : 0.90
+            }
+
+            MouseArea {
+                id: themeMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    gs.st.toggleDarkMode();
+                    gs.st.poke();
+                }
+            }
+        }
+
+        Item {
+            id: a11yBtn
+            width: 26 * gs.u * gs.ts
+            height: width
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: gs.openMenu === "a11y"
+                    ? Qt.rgba(1, 1, 1, 0.24)
+                    : (gs.st.anyA11yActive
+                        ? Qt.rgba(0.04, 0.52, 1.0, 0.65)
+                        : (a11yMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"))
+            }
+
+            Glyph {
+                anchors.centerIn: parent
+                kind: "accessibility"
+                width: 16 * gs.u * gs.ts
+                height: width
+                opacity: a11yMa.containsMouse || gs.openMenu === "a11y" || gs.st.anyA11yActive ? 1.0 : 0.90
+            }
+
+            MouseArea {
+                id: a11yMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: gs.toggleMenu("a11y")
             }
         }
 
@@ -311,32 +450,43 @@ Item {
         }
 
         Item {
-            width: 18 * gs.u
-            height: 18 * gs.u
+            id: pwrBtn
+            width: 26 * gs.u * gs.ts
+            height: width
             anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: gs.openMenu === "power"
+                    ? Qt.rgba(1, 1, 1, 0.24)
+                    : (pwrBtnMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent")
+            }
 
             Glyph {
                 anchors.centerIn: parent
                 kind: "shutdown"
-                width: 15.5 * gs.u
+                width: 15.5 * gs.u * gs.ts
                 height: width
-                opacity: pwrBtnMa.containsMouse || gs.powerMenuOpen ? 1.0 : 0.88
+                opacity: pwrBtnMa.containsMouse || gs.openMenu === "power" ? 1.0 : 0.90
             }
+
             MouseArea {
                 id: pwrBtnMa
                 anchors.fill: parent
-                anchors.margins: -5
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: gs.powerMenuOpen = !gs.powerMenuOpen
+                onClicked: gs.toggleMenu("power")
             }
         }
     }
 
     GreeterMenu {
-        visible: gs.isPrimary && gs.powerMenuOpen
+        visible: gs.isPrimary && (gs.openMenu === "power" || gs.openMenu === "kb" || gs.openMenu === "a11y")
+        mode: gs.openMenu === "kb" ? "keyboard" : (gs.openMenu === "a11y" ? "a11y" : "power")
+        preview: gs.preview
         anchors.top: topStatus.bottom
-        anchors.topMargin: 10 * gs.u
+        anchors.topMargin: 8 * gs.u
         anchors.right: parent.right
         anchors.rightMargin: 16 * gs.u
         z: 30
@@ -345,9 +495,9 @@ Item {
         glassFrame: gs
         u: gs.u
         fontFamily: gs.fam
-        onClosed: gs.powerMenuOpen = false
+        onClosed: gs.openMenu = ""
         onPickOtherUser: {
-            gs.powerMenuOpen = false;
+            gs.openMenu = "";
             if (gs.st.customUserMode && gs.st.users.length > 0) {
                 gs.st.selectUserByIndex(0);
                 gs.activeField = "password";
@@ -363,8 +513,8 @@ Item {
         id: clockBlock
         anchors.horizontalCenter: parent.horizontalCenter
         y: gs.shown && !gs.leaving ? gs.clockTopY : Math.round(gs.clockTopY * 0.56)
-        width: Math.max(dateTxt.implicitWidth, timeItem.width)
-        height: dateTxt.implicitHeight + timeItem.height
+        width: Math.max(dateTxt.implicitWidth, timeItem.width, bannerTxt.visible ? bannerTxt.implicitWidth : 0)
+        height: dateTxt.implicitHeight + timeItem.height + (bannerTxt.visible ? bannerTxt.implicitHeight + 8 * gs.u : 0)
         Behavior on y { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
 
         MorphText {
@@ -375,7 +525,7 @@ Item {
             text: I18n.locale().toString(gs.st.now, gs.ckShortDate ? I18n.tr("ddd MMM d") : I18n.tr("dddd, MMMM d"))
             color: Qt.rgba(1, 1, 1, 0.92)
             font.family: gs.fam
-            font.pixelSize: 23 * gs.u
+            font.pixelSize: 23 * gs.u * (gs.st.largeText ? 1.12 : 1.0)
             font.weight: Font.DemiBold
             layer.enabled: true
             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.6; shadowOpacity: 0.28; shadowVerticalOffset: 1 }
@@ -510,6 +660,23 @@ Item {
                 color: Qt.rgba(1, 1, 1, 0.9)
             }
         }
+
+        Text {
+            id: bannerTxt
+            visible: gs.st.config.bannerMessage !== ""
+            anchors.top: timeItem.bottom
+            anchors.topMargin: 6 * gs.u
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(implicitWidth, 480 * gs.u)
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: gs.st.config.bannerMessage
+            color: Qt.rgba(1, 1, 1, 0.86)
+            font.family: gs.fam
+            font.pixelSize: 12.5 * gs.u * gs.ts
+            layer.enabled: true
+            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.45; shadowOpacity: 0.35; shadowVerticalOffset: 1 }
+        }
     }
 
     Column {
@@ -518,8 +685,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: gs.loginBottomMargin
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: gs.animFast; easing.type: Easing.OutCubic } }
         spacing: 9 * gs.u
-        width: Math.max(250 * gs.u, userRow.implicitWidth)
+        width: Math.max(272 * gs.u * (gs.st.largeText ? 1.12 : 1.0), userRow.implicitWidth)
 
         property real shakeOffset: 0
         transform: Translate { x: loginCluster.shakeOffset }
@@ -556,8 +724,8 @@ Item {
                         anchors.fill: parent
                         radius: width / 2
                         color: Qt.rgba(1, 1, 1, 0.16)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, uTile.selected ? 0.34 : 0.18)
+                        border.width: gs.hc && uTile.selected ? 2 : 1
+                        border.color: Qt.rgba(1, 1, 1, uTile.selected ? (gs.hc ? 0.95 : 0.34) : 0.18)
                         clip: true
 
                         Image {
@@ -620,7 +788,7 @@ Item {
             text: gs.st.activeDisplayName
             color: "white"
             font.family: gs.fam
-            font.pixelSize: 14.5 * gs.u
+            font.pixelSize: 14.5 * gs.u * gs.ts
             font.weight: Font.DemiBold
             layer.enabled: true
             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.5; shadowOpacity: 0.35; shadowVerticalOffset: 1 }
@@ -630,32 +798,41 @@ Item {
             id: userBox
             visible: gs.st.customUserMode
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 204 * gs.u
-            height: 34 * gs.u
+            width: Math.round(228 * gs.u * (gs.st.largeText ? 1.12 : 1.0))
+            height: Math.round(36 * gs.u * gs.ts)
 
             Glass {
+                visible: !gs.hc
                 anchors.fill: parent
                 src: glassTex
                 frame: gs
                 cornerR: height / 2
                 thickness: 18
                 uiScale: gs.u
-                tint: 0.48
+                tint: gs.dark ? 0.50 : 0.72
                 rim: 0.45
                 shadowAmt: 0.38
-                dark: gs.st.darkMode
+                dark: gs.dark
+            }
+            Rectangle {
+                visible: gs.hc
+                anchors.fill: parent
+                radius: height / 2
+                color: gs.dark ? "#0d0f14" : "#ffffff"
+                border.width: 2
+                border.color: gs.dark ? "#ffffff" : "#111318"
             }
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 14 * gs.u
+                anchors.leftMargin: 15 * gs.u
                 anchors.right: parent.right
-                anchors.rightMargin: 14 * gs.u
+                anchors.rightMargin: 15 * gs.u
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
                 text: gs.st.customUsername !== "" ? gs.st.customUsername : I18n.tr("Username")
-                color: gs.st.customUsername !== "" ? "white" : Qt.rgba(1, 1, 1, 0.62)
+                color: gs.st.customUsername !== "" ? gs.pillInk : gs.pillMuted
                 font.family: gs.fam
-                font.pixelSize: 13 * gs.u
+                font.pixelSize: 13 * gs.u * gs.ts
             }
             MouseArea {
                 anchors.fill: parent
@@ -671,31 +848,43 @@ Item {
         Item {
             id: pwBox
             anchors.horizontalCenter: parent.horizontalCenter
-            width: (gs.st.input.length > 0 || gs.st.engaged ? 228 : 204) * gs.u
-            height: 34 * gs.u
+            width: Math.round((gs.st.input.length > 0 || gs.st.engaged ? 256 : 228) * gs.u * (gs.st.largeText ? 1.12 : 1.0))
+            height: Math.round(36 * gs.u * gs.ts)
             Behavior on width { NumberAnimation { duration: gs.animOn ? 420 : 1; easing.type: Easing.OutQuint } }
 
             readonly property bool pressed: pwMa.pressed || gs.enterHeld
+            readonly property bool showEye: !gs.st.echoInput && (gs.st.input.length > 0 || gs.showPassword || pwMa.containsMouse || eyeMa.containsMouse)
+
             transform: Scale {
                 origin.x: pwBox.width / 2
                 origin.y: pwBox.height / 2
-                xScale: pwBox.pressed ? 1.04 : 1.0
-                yScale: pwBox.pressed ? 0.88 : 1.0
+                xScale: pwBox.pressed ? 1.03 : 1.0
+                yScale: pwBox.pressed ? 0.90 : 1.0
                 Behavior on xScale { NumberAnimation { duration: gs.animOn ? (pwBox.pressed ? 130 : 380) : 1; easing.type: Easing.OutQuint } }
                 Behavior on yScale { NumberAnimation { duration: gs.animOn ? (pwBox.pressed ? 130 : 380) : 1; easing.type: Easing.OutQuint } }
             }
 
             Glass {
+                visible: !gs.hc
                 anchors.fill: parent
                 src: glassTex
                 frame: gs
                 cornerR: height / 2
                 thickness: 18
                 uiScale: gs.u
-                tint: gs.st.highContrast ? 0.72 : 0.48
+                tint: gs.dark ? 0.50 : 0.72
                 rim: 0.45
                 shadowAmt: 0.38
-                dark: gs.st.darkMode
+                dark: gs.dark
+            }
+
+            Rectangle {
+                visible: gs.hc
+                anchors.fill: parent
+                radius: height / 2
+                color: gs.dark ? "#0d0f14" : "#ffffff"
+                border.width: 2
+                border.color: gs.dark ? "#ffffff" : "#111318"
             }
 
             MouseArea {
@@ -711,6 +900,7 @@ Item {
             }
 
             ContourGlow {
+                visible: !gs.hc
                 cornerR: pwBox.height / 2
                 pad: 14 * gs.u
                 hovered: pwMa.containsMouse || pwBox.pressed
@@ -722,12 +912,12 @@ Item {
             Rectangle {
                 id: caret
                 visible: gs.st.input.length === 0 && gs.activeField === "password" && !gs.st.busy
-                x: 13 * gs.u
+                x: 14 * gs.u
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1.5 * gs.u
-                height: 15 * gs.u
+                height: 15 * gs.u * gs.ts
                 radius: 1
-                color: Qt.rgba(1, 1, 1, 0.85)
+                color: gs.pillInk
 
                 SequentialAnimation on opacity {
                     loops: Animation.Infinite
@@ -737,39 +927,165 @@ Item {
                 }
             }
 
+            Row {
+                id: pwControls
+                anchors.right: parent.right
+                anchors.rightMargin: 5 * gs.u
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4 * gs.u
+                z: 4
+
+                Item {
+                    id: capsIcon
+                    visible: gs.st.capsLock
+                    width: 22 * gs.u * gs.ts
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: gs.dark ? Qt.rgba(1.0, 0.84, 0.04, 0.22) : Qt.rgba(0.70, 0.31, 0.0, 0.15)
+                    }
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        kind: "capslock"
+                        color: gs.capsTint
+                        width: 13.5 * gs.u * gs.ts
+                        height: width
+                    }
+                }
+
+                Item {
+                    id: eyeBtn
+                    visible: pwBox.showEye
+                    width: 24 * gs.u * gs.ts
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: eyeMa.containsMouse
+                            ? (gs.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.10))
+                            : "transparent"
+                    }
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        kind: gs.showPassword ? "eye-off" : "eye"
+                        color: gs.pillInk
+                        opacity: eyeMa.containsMouse || gs.showPassword ? 0.96 : 0.72
+                        width: 15 * gs.u * gs.ts
+                        height: width
+                    }
+
+                    MouseArea {
+                        id: eyeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            gs.showPassword = !gs.showPassword;
+                            gs.st.poke();
+                            gs.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Item {
+                    id: goBtn
+                    readonly property bool on: gs.st.input.length > 0 || gs.st.busy
+                    visible: on
+                    width: 25 * gs.u * gs.ts
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: gs.dark
+                            ? Qt.rgba(1, 1, 1, goMa.pressed ? 0.42 : 0.26)
+                            : Qt.rgba(0, 0, 0, goMa.pressed ? 0.24 : 0.14)
+                        visible: !gs.st.busy
+                    }
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        visible: !gs.st.busy
+                        kind: "arrow"
+                        color: gs.pillInk
+                        width: 16 * gs.u * gs.ts
+                        height: width
+                    }
+
+                    Canvas {
+                        anchors.fill: parent
+                        visible: gs.st.busy
+                        onWidthChanged: requestPaint()
+                        onPaint: {
+                            var c = getContext("2d");
+                            c.reset();
+                            var w = width;
+                            c.strokeStyle = gs.pillInk;
+                            c.lineWidth = Math.max(1.6, w * 0.09);
+                            c.lineCap = "round";
+                            c.beginPath();
+                            c.arc(w / 2, w / 2, w * 0.36, 0, Math.PI * 1.4);
+                            c.stroke();
+                        }
+                        RotationAnimator on rotation {
+                            from: 0
+                            to: 360
+                            duration: 800
+                            loops: Animation.Infinite
+                            running: gs.st.busy
+                        }
+                    }
+
+                    MouseArea {
+                        id: goMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: gs.submitAuth()
+                    }
+                }
+            }
+
             Text {
                 anchors.left: parent.left
                 anchors.leftMargin: 16 * gs.u
-                anchors.right: goBtn.left
-                anchors.rightMargin: 8 * gs.u
+                anchors.right: pwControls.left
+                anchors.rightMargin: 6 * gs.u
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
                 text: gs.st.promptMessage !== "" ? gs.st.promptMessage : I18n.tr("Enter Password")
-                color: Qt.rgba(1, 1, 1, 0.64)
+                color: gs.pillMuted
                 font.family: gs.fam
-                font.pixelSize: 13 * gs.u
+                font.pixelSize: 13 * gs.u * gs.ts
                 opacity: gs.st.input.length === 0 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 140 } }
             }
 
             Text {
-                visible: gs.st.echoInput && gs.st.input.length > 0
+                visible: gs.revealPassword && gs.st.input.length > 0
                 anchors.left: parent.left
                 anchors.leftMargin: 15 * gs.u
-                anchors.right: goBtn.left
-                anchors.rightMargin: 8 * gs.u
+                anchors.right: pwControls.left
+                anchors.rightMargin: 6 * gs.u
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideLeft
                 text: gs.st.input
-                color: "white"
+                color: gs.pillInk
                 font.family: gs.fam
-                font.pixelSize: 13 * gs.u
+                font.pixelSize: 13 * gs.u * gs.ts
             }
 
             ListModel { id: dotModel }
 
             function syncDots() {
-                var want = gs.st.echoInput ? 0 : gs.st.input.length;
+                var want = gs.revealPassword ? 0 : gs.st.input.length;
                 var alive = 0;
                 for (var i = 0; i < dotModel.count; i++) {
                     if (!dotModel.get(i).dying) alive++;
@@ -792,14 +1108,19 @@ Item {
                 function onEchoInputChanged() { pwBox.syncDots(); }
             }
 
+            Connections {
+                target: gs
+                function onShowPasswordChanged() { pwBox.syncDots(); }
+            }
+
             Item {
-                visible: !gs.st.echoInput
+                visible: !gs.revealPassword
                 anchors.left: parent.left
                 anchors.leftMargin: 15 * gs.u
-                anchors.right: gs.st.capsLock ? capsIcon.left : goBtn.left
-                anchors.rightMargin: 8 * gs.u
+                anchors.right: pwControls.left
+                anchors.rightMargin: 6 * gs.u
                 anchors.verticalCenter: parent.verticalCenter
-                height: 12 * gs.u
+                height: 14 * gs.u * gs.ts
                 clip: true
 
                 Row {
@@ -813,8 +1134,8 @@ Item {
                             id: dotCell
                             required property bool dying
                             property real grow: 0
-                            width: 11 * gs.u * grow
-                            height: 12 * gs.u
+                            width: 11 * gs.u * gs.ts * grow
+                            height: 14 * gs.u * gs.ts
                             Component.onCompleted: grow = 1
                             onDyingChanged: if (dying) { grow = 0; dotGone.start(); }
                             Behavior on grow { NumberAnimation { duration: gs.animOn ? (dotCell.dying ? 180 : 220) : 1; easing.type: Easing.OutCubic } }
@@ -822,10 +1143,10 @@ Item {
                             Rectangle {
                                 x: 2 * gs.u
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 6.5 * gs.u
+                                width: 6.5 * gs.u * gs.ts
                                 height: width
                                 radius: width / 2
-                                color: "white"
+                                color: gs.pillInk
                                 opacity: dotCell.grow
                                 scale: 0.35 + 0.65 * dotCell.grow
                             }
@@ -847,80 +1168,6 @@ Item {
                     }
                 }
             }
-
-            Glyph {
-                id: capsIcon
-                kind: "capslock"
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: goBtn.on ? goBtn.left : parent.right
-                anchors.rightMargin: goBtn.on ? 6 * gs.u : 11 * gs.u
-                width: 17 * gs.u
-                height: width
-                opacity: gs.st.capsLock ? 0.92 : 0
-                scale: gs.st.capsLock ? 1 : 0.5
-                Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
-            }
-
-            Item {
-                id: goBtn
-                anchors.right: parent.right
-                anchors.rightMargin: 5 * gs.u
-                anchors.verticalCenter: parent.verticalCenter
-                width: 24 * gs.u
-                height: width
-                readonly property bool on: gs.st.input.length > 0 || gs.st.busy
-                opacity: on ? 1 : 0
-                scale: on ? 1 : 0.4
-                Behavior on opacity { NumberAnimation { duration: 180 } }
-                Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: width / 2
-                    color: Qt.rgba(1, 1, 1, goMa.pressed ? 0.42 : 0.26)
-                    visible: !gs.st.busy
-                }
-
-                Glyph {
-                    anchors.centerIn: parent
-                    visible: !gs.st.busy
-                    kind: "arrow"
-                    width: 17 * gs.u
-                    height: width
-                }
-
-                Canvas {
-                    anchors.fill: parent
-                    visible: gs.st.busy
-                    onWidthChanged: requestPaint()
-                    onPaint: {
-                        var c = getContext("2d");
-                        c.reset();
-                        var w = width;
-                        c.strokeStyle = "white";
-                        c.lineWidth = Math.max(1.6, w * 0.09);
-                        c.lineCap = "round";
-                        c.beginPath();
-                        c.arc(w / 2, w / 2, w * 0.36, 0, Math.PI * 1.4);
-                        c.stroke();
-                    }
-                    RotationAnimator on rotation {
-                        from: 0
-                        to: 360
-                        duration: 800
-                        loops: Animation.Infinite
-                        running: gs.st.busy
-                    }
-                }
-
-                MouseArea {
-                    id: goMa
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: gs.st.submit()
-                }
-            }
         }
 
         MorphText {
@@ -928,21 +1175,143 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: gs.st.errorMessage !== ""
                 ? I18n.tr(gs.st.errorMessage)
-                : (gs.st.infoMessage !== "" ? gs.st.infoMessage : I18n.tr("Your password is required to log in"))
+                : (gs.st.infoMessage !== ""
+                    ? gs.st.infoMessage
+                    : (gs.st.capsLock
+                        ? I18n.tr("Caps Lock is on")
+                        : I18n.tr("Your password is required to log in")))
             color: gs.st.errorMessage !== ""
-                ? Qt.rgba(1, 0.78, 0.76, 0.96)
-                : Qt.rgba(1, 1, 1, 0.72)
+                ? Qt.rgba(1, 0.78, 0.76, 0.98)
+                : (gs.st.capsLock ? "#ffe066" : Qt.rgba(1, 1, 1, 0.78))
             font.family: gs.fam
-            font.pixelSize: 11.5 * gs.u
+            font.pixelSize: 11.5 * gs.u * gs.ts
+            font.weight: gs.st.capsLock || gs.st.errorMessage !== "" ? Font.Medium : Font.Normal
             layer.enabled: true
             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.4; shadowOpacity: 0.35; shadowVerticalOffset: 1 }
         }
     }
 
-    // Kernel LED brightness lags a frame behind Key_CapsLock press.
+    Item {
+        id: sessionPill
+        visible: gs.isPrimary && gs.st.sessions.length > 0 && gs.st.activeSession !== null
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 20 * gs.u
+        anchors.bottomMargin: 18 * gs.u
+        width: sessRow.implicitWidth + 22 * gs.u
+        height: Math.round(30 * gs.u * gs.ts)
+        opacity: gs.shown && !gs.leaving ? 1 : 0
+        z: 12
+        Behavior on opacity { NumberAnimation { duration: gs.animBase; easing.type: Easing.OutQuint } }
+
+        Glass {
+            visible: !gs.hc
+            anchors.fill: parent
+            src: glassTex
+            frame: gs
+            cornerR: height / 2
+            thickness: 16
+            uiScale: gs.u
+            tint: gs.dark ? 0.50 : 0.72
+            rim: 0.45
+            shadowAmt: 0.35
+            dark: gs.dark
+        }
+
+        Rectangle {
+            visible: gs.hc
+            anchors.fill: parent
+            radius: height / 2
+            color: gs.dark ? "#0d0f14" : "#ffffff"
+            border.width: 2
+            border.color: gs.dark ? "#ffffff" : "#111318"
+        }
+
+        Row {
+            id: sessRow
+            anchors.centerIn: parent
+            spacing: 6 * gs.u
+
+            Glyph {
+                kind: "session"
+                color: gs.pillInk
+                width: 14 * gs.u * gs.ts
+                height: width
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                text: gs.st.activeSession ? gs.st.activeSession.name : ""
+                color: gs.pillInk
+                font.family: gs.fam
+                font.pixelSize: 12 * gs.u * gs.ts
+                font.weight: Font.Medium
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Glyph {
+                visible: gs.st.sessions.length > 1
+                kind: "chevron-down"
+                color: gs.pillMuted
+                width: 12 * gs.u * gs.ts
+                height: width
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: gs.st.sessions.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: {
+                if (gs.st.sessions.length > 1) gs.toggleMenu("session");
+            }
+        }
+    }
+
+    GreeterMenu {
+        visible: gs.isPrimary && gs.openMenu === "session"
+        mode: "session"
+        preview: gs.preview
+        anchors.right: sessionPill.right
+        anchors.bottom: sessionPill.top
+        anchors.bottomMargin: 8 * gs.u
+        z: 30
+        st: gs.st
+        glassSrc: glassTex
+        glassFrame: gs
+        u: gs.u
+        fontFamily: gs.fam
+        onClosed: gs.openMenu = ""
+    }
+
+    GreeterOsk {
+        id: oskPanel
+        visible: gs.isPrimary && gs.st.oskOpen
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16 * gs.u
+        z: 25
+        st: gs.st
+        glassSrc: glassTex
+        glassFrame: gs
+        u: gs.u
+        fontFamily: gs.fam
+        onTypeChar: ch => gs.typeIntoActive(ch)
+        onBackspace: gs.backspaceActive(false)
+        onSubmit: {
+            if (gs.st.customUserMode && gs.activeField === "username")
+                gs.activeField = "password";
+            else
+                gs.submitAuth();
+        }
+        onCloseRequested: gs.st.toggleOsk()
+    }
+
+    // Kernel LED / XKB state lags slightly behind Key_CapsLock press.
     Timer {
         id: capsSoon
-        interval: 210
+        interval: 120
         running: false
         onTriggered: gs.st.checkCaps()
     }
@@ -955,7 +1324,10 @@ Item {
     Keys.onPressed: event => {
         if (!gs.isPrimary) gs.requestPrimary();
         gs.st.poke();
-        if (event.key === Qt.Key_CapsLock) capsSoon.restart();
+        if (event.key === Qt.Key_CapsLock) {
+            if (gs.preview) gs.st.togglePreviewCaps();
+            else capsSoon.restart();
+        }
 
         var ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         if (gs.preview && ctrl && event.key === Qt.Key_Q) {
@@ -964,6 +1336,12 @@ Item {
             return;
         }
         if (gs.st.busy || gs.leaving) {
+            event.accepted = true;
+            return;
+        }
+
+        if (ctrl && event.key === Qt.Key_H && !gs.st.echoInput) {
+            gs.showPassword = !gs.showPassword;
             event.accepted = true;
             return;
         }
@@ -980,16 +1358,18 @@ Item {
                 gs.activeField = "password";
             } else {
                 gs.enterHeld = true;
-                if (!event.isAutoRepeat) gs.st.submit();
+                if (!event.isAutoRepeat) gs.submitAuth();
             }
             event.accepted = true;
             return;
         }
 
         if (event.key === Qt.Key_Escape) {
-            if (gs.powerMenuOpen) {
-                gs.powerMenuOpen = false;
+            if (gs.openMenu !== "") {
+                gs.openMenu = "";
                 gs.st.pendingPowerAction = "";
+            } else if (gs.st.oskOpen) {
+                gs.st.toggleOsk();
             } else if (gs.st.input.length > 0) {
                 gs.st.input = "";
             } else if (gs.st.machine.sessionActive) {
@@ -1010,24 +1390,20 @@ Item {
             }
         }
 
-        var editingUser = gs.st.customUserMode && gs.activeField === "username";
         if (event.key === Qt.Key_Backspace) {
-            if (editingUser) gs.st.setCustomUsername(ctrl ? "" : gs.st.customUsername.slice(0, -1));
-            else gs.st.input = ctrl ? "" : gs.st.input.slice(0, -1);
+            gs.backspaceActive(ctrl);
             event.accepted = true;
             return;
         }
 
         if (ctrl && event.key === Qt.Key_U) {
-            if (editingUser) gs.st.setCustomUsername("");
-            else gs.st.input = "";
+            gs.backspaceActive(true);
             event.accepted = true;
             return;
         }
 
         if (event.text !== "" && event.text.charCodeAt(0) >= 32 && !ctrl) {
-            if (editingUser) gs.st.setCustomUsername(gs.st.customUsername + event.text);
-            else gs.st.input += event.text;
+            gs.typeIntoActive(event.text);
             event.accepted = true;
         }
     }
@@ -1044,7 +1420,7 @@ Item {
         }
         onClicked: {
             if (!gs.isPrimary) gs.requestPrimary();
-            gs.powerMenuOpen = false;
+            gs.openMenu = "";
             gs.st.pendingPowerAction = "";
             gs.forceActiveFocus();
             gs.st.poke();

@@ -31,10 +31,10 @@ ShellRoot {
             shell.primaryScreenName = screen.name;
     }
 
-    Repeater {
+    Variants {
         model: Quickshell.screens
 
-        delegate: PanelWindow {
+        PanelWindow {
             id: win
             required property var modelData
             screen: modelData
