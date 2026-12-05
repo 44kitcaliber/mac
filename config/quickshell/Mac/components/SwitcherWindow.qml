@@ -253,6 +253,10 @@ PanelWindow {
                 width: labelW
                 x: Math.max(dockPanel.pad, Math.min(dockPanel.width - dockPanel.pad - labelW, desiredCenterX - labelW / 2))
                 visible: dockPanel.activeLabel.length > 0
+                animateWidth: false
+                stretch: false
+                horizontalAlignment: Text.AlignHCenter
+                font: labelMetrics.font
                 text: labelMetrics.elidedText
                 color: (swWin.barPal && swWin.barPal.fg) ? swWin.barPal.fg : "#ffffff"
 

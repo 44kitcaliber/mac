@@ -177,7 +177,6 @@ Item {
     onTextChanged: {
         if (!root._ready)
             return;
-        root._animatedWidth = probe.implicitWidth;
         var current = root._activeSlot === 0 ? slot0 : slot1;
         var next = root._activeSlot === 0 ? slot1 : slot0;
         if (Theme.reduceMotion || root.duration <= 0) {
@@ -206,8 +205,6 @@ Item {
         slot0.slotScale = 1;
         slot1.slotOpacity = 0;
         slot1.slotScale = 1;
-        root._animatedWidth = probe.implicitWidth;
-        root._alignFactor = root._targetAlignFactor;
         root._ready = true;
     }
 }
