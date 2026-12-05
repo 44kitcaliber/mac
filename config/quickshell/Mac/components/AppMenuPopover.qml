@@ -44,6 +44,8 @@ MenuPopoverBase {
     height: Math.min(menuCol.height + 10, (popBottom - y) / host.barPopupScale)
     glassTint: host.panelDarkMode ? Math.max(host.glassOpacity, 0.55) : host.glassOpacity
     rowCount: rows.length
+    acceptsLetters: true
+    readonly property bool showMnemonics: kbNav || altHeld || panel.menuKbMode
     rowValidFn: function (i) {
         var r = rows[i];
         return !!r && r.visible && !r.separator && r.enabled;
@@ -60,7 +62,7 @@ MenuPopoverBase {
             cascadeY = cascade.y;
         }
         flick.contentY = 0;
-        kbNav = level > 0 && !!cascade && cascade.keys;
+        kbNav = level > 0 ? (!!cascade && cascade.keys) : panel.menuKbMode;
         sel = level === 0 || kbNav ? firstValid() : -1;
         liveItem.aboutToShow();
     }
@@ -77,6 +79,21 @@ MenuPopoverBase {
         }
         panel.closeAppSubmenus(level - 1);
         if (parentLevel) parentLevel.forceActiveFocus();
+    }
+
+    onLetterPressed: (ch, alt) => {
+        if (!alt) {
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                if (!r || !r.visible || r.separator || !r.enabled || r.mnemonicIndex < 0) continue;
+                if (r.label.charAt(r.mnemonicIndex).toLowerCase() !== ch) continue;
+                sel = i;
+                kbNav = true;
+                activate(i);
+                return;
+            }
+        }
+        panel.mnemonicMenu(ch);
     }
 
     function openSubmenu(i, keys) {
@@ -151,6 +168,8 @@ MenuPopoverBase {
                         : (modelData.toggleState < 0 ? "mixed" : (modelData.toggleType === "radio" ? "radio" : "check"))
                     label: modelData.label
                     shortcut: modelData.shortcut
+                    mnemonicIndex: modelData.mnemonicIndex
+                    showMnemonic: root.showMnemonics
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: it.separator ? "" : it.modelData.label
                     Accessible.checkable: it.modelData.toggleType !== "none"

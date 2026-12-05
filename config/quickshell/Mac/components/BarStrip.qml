@@ -112,6 +112,13 @@ Rectangle {
     function titleText(title) {
         return title.item ? title.label : I18n.tr(title.label);
     }
+    function titleMarkup(title) {
+        var s = titleText(title);
+        var i = title.item && panel.menuKbMode ? title.mnemonicIndex : -1;
+        function esc(x) { return x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+        if (i === undefined || i < 0 || i >= s.length) return esc(s);
+        return esc(s.slice(0, i)) + "<u>" + esc(s.charAt(i)) + "</u>" + esc(s.slice(i + 1));
+    }
     function menuTitleX(id) {
         for (var i = 0; i < leftRow.children.length; i++) {
             var child = leftRow.children[i];
@@ -216,7 +223,8 @@ Rectangle {
                         visible: mt.modelData.id !== "system"
                         anchors.centerIn: parent
                         anchors.horizontalCenterOffset: -wsBox.width / 2
-                        text: barBg.titleText(mt.modelData)
+                        textFormat: Text.StyledText
+                        text: barBg.titleMarkup(mt.modelData)
                         color: mt.open ? "#FFFFFF" : barPal.fg
                         font.family: host.fontForWeight(mt.activeApp ? Font.Bold : Font.Normal, host.fontFamily)
                         font.pixelSize: 13

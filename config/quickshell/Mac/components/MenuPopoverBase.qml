@@ -23,6 +23,9 @@ Item {
     signal leftPressed()
     signal rightPressed()
     signal backspacePressed()
+    // Opt-in (app menus): plain or Alt+letter presses for mnemonic access.
+    property bool acceptsLetters: false
+    signal letterPressed(string ch, bool alt)
 
     default property alias content: body.data
 
@@ -84,6 +87,8 @@ Item {
         else if (event.key === Qt.Key_Right) base.rightPressed();
         else if (event.key === Qt.Key_Left) base.leftPressed();
         else if (event.key === Qt.Key_Backspace) base.backspacePressed();
+        else if (base.acceptsLetters && ((event.key >= Qt.Key_A && event.key <= Qt.Key_Z) || (event.key >= Qt.Key_0 && event.key <= Qt.Key_9)))
+            base.letterPressed(String.fromCharCode(event.key).toLowerCase(), (event.modifiers & Qt.AltModifier) !== 0);
         else return;
         event.accepted = true;
     }

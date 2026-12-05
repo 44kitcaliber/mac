@@ -444,6 +444,78 @@ PageBase {
         }
     }
 
+    // Compositor window shadows (HyprConfigService applies them; soft, inactive and rim need hyprlerp).
+    readonly property bool shadowsOn: appearanceData.windowShadows !== false
+    function shadowNum(key, fallback) { var v = appearanceData[key]; return v === undefined ? fallback : Number(v); }
+    function setAppearance(key, value) { if (settings) settings.set("appearance", key, value); }
+
+    Section {
+        title: I18n.tr("Window shadows")
+
+        Field {
+            title: I18n.tr("Shadows")
+            subtitle: I18n.tr("Draw a drop shadow behind windows.")
+            Toggle {
+                checked: page.shadowsOn
+                onToggled: v => page.setAppearance("windowShadows", v)
+            }
+        }
+        Field {
+            title: I18n.tr("Size")
+            subtitle: I18n.tr("How far the shadow of the focused window spreads.")
+            opacity: page.shadowsOn ? 1 : 0.45
+            Slider {
+                width: 200
+                enabled: page.shadowsOn
+                from: 0; to: 60; stepSize: 1
+                leftLabel: I18n.tr("Tight"); rightLabel: I18n.tr("Wide")
+                value: page.shadowNum("shadowSize", 18)
+                onMoved: v => page.setAppearance("shadowSize", Math.round(v))
+            }
+        }
+        Field {
+            title: I18n.tr("Soft falloff")
+            subtitle: I18n.tr("Fade the shadow like a Gaussian blur, as on macOS Tahoe.")
+            opacity: page.shadowsOn ? 1 : 0.45
+            Toggle {
+                enabled: page.shadowsOn
+                checked: appearanceData.shadowSoft === true
+                onToggled: v => page.setAppearance("shadowSoft", v)
+            }
+        }
+        Field {
+            title: I18n.tr("Smaller on inactive windows")
+            subtitle: I18n.tr("Give background windows a shorter shadow so the focused one stands out.")
+            opacity: page.shadowsOn ? 1 : 0.45
+            Toggle {
+                enabled: page.shadowsOn
+                checked: page.shadowNum("shadowInactiveSize", -1) >= 0
+                onToggled: v => page.setAppearance("shadowInactiveSize", v ? Math.round(page.shadowNum("shadowSize", 18) * 0.5) : -1)
+            }
+        }
+        Field {
+            title: I18n.tr("Inactive size")
+            visible: page.shadowNum("shadowInactiveSize", -1) >= 0
+            opacity: page.shadowsOn ? 1 : 0.45
+            Slider {
+                width: 200
+                enabled: page.shadowsOn
+                from: 0; to: 60; stepSize: 1
+                leftLabel: I18n.tr("Tight"); rightLabel: I18n.tr("Wide")
+                value: Math.max(0, page.shadowNum("shadowInactiveSize", 9))
+                onMoved: v => page.setAppearance("shadowInactiveSize", Math.round(v))
+            }
+        }
+        Field {
+            title: I18n.tr("Window edge highlight")
+            subtitle: I18n.tr("A hairline just inside every window edge.")
+            Toggle {
+                checked: appearanceData.windowRim === true
+                onToggled: v => page.setAppearance("windowRim", v)
+            }
+        }
+    }
+
     Card {
         Item {
             width: parent.width

@@ -140,6 +140,7 @@ Scope {
     property int spotRequest: 0
     property string spotWant: "home"
     signal ccRequest(bool open)
+    signal menuBarFocusRequest()
     signal spotQueryRequested(string query)
     signal spotCloseAppsRequested()
     signal notifPopToggleRequested()
@@ -269,7 +270,7 @@ Scope {
         var items = MenuService.appMenu.items, out = [];
         for (var i = 0; i < items.length; i++) {
             var item = items[i];
-            if (item && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item });
+            if (item && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item, mnemonicIndex: item.mnemonicIndex });
         }
         return out;
     }
@@ -461,6 +462,7 @@ Scope {
         function onWifiJoinRequested(ssid) { root.wifiJoinRequested(ssid); }
         function onSettingsRequested(pane) { root.openSettings(pane); }
         function onControlCentreRequested(open) { root.ccRequest(open); }
+        function onMenuBarFocusRequested() { root.menuBarFocusRequest(); }
         function onSpotlightSearchRequested() { root.search(); }
         function onSpotlightPanelRequested(mode) { root.spotOpen(mode); }
         function onSpotlightQueryRequested(q) { root.spotQuery(q); }

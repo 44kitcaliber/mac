@@ -28,7 +28,8 @@ PanelWindow {
     WlrLayershell.namespace: "lerp-bar"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.margins.top: -host.barH
-    WlrLayershell.keyboardFocus: ui.pop !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // Keyboard-opened menus (⌃F2) need focus without a click.
+    WlrLayershell.keyboardFocus: ui.pop !== "" ? (ui.menuKbMode ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
 
     mask: Region {
         Region { item: menuPop.visible ? menuPop : null }
@@ -36,6 +37,10 @@ PanelWindow {
         Region { item: appMenu1.visible ? appMenu1 : null }
         Region { item: appMenu2.visible ? appMenu2 : null }
         Region { item: appMenu3.visible ? appMenu3 : null }
+        Region { item: appMenu4.visible ? appMenu4 : null }
+        Region { item: appMenu5.visible ? appMenu5 : null }
+        Region { item: appMenu6.visible ? appMenu6 : null }
+        Region { item: appMenu7.visible ? appMenu7 : null }
         Region { item: ccMask.active ? ccMask : null }
         Region { item: calMask.active ? calMask : null }
         Region { item: wifiPop.visible ? wifiPop : null }
@@ -135,6 +140,11 @@ PanelWindow {
 
         Connections {
             target: host
+            function onMenuBarFocusRequest() {
+                var fm = Hyprland.focusedMonitor;
+                if (fm && fm.name !== screenInfo.name && Quickshell.screens.length > 1) return;
+                ui.focusMenuBar();
+            }
             function onCcRequest(open) {
                 if (!ui.toastScreen || !host.ccEnabled) return;
                 ui.pop = (open && ui.pop !== "cc") ? "cc" : "";
@@ -400,6 +410,32 @@ PanelWindow {
                 }
             }
         }
+        // Menus opened from the keyboard (⌃F2 or a mnemonic) show mnemonics and hold focus.
+        property bool menuKbMode: false
+        function openMenuFromKeys(id) {
+            var x = stripRef ? stripRef.menuTitleX(id) : -1;
+            menuKbMode = true;
+            if (pop === id) return;
+            openPop(id, x >= 0 ? x : menuDropX);
+        }
+        // Alt+letter (or a letter no row claims) jumps to the app menu title with that mnemonic.
+        function mnemonicMenu(ch) {
+            var titles = visibleMenuTitles;
+            for (var i = 0; i < titles.length; i++) {
+                var t = titles[i];
+                if (!t.item || t.mnemonicIndex === undefined || t.mnemonicIndex < 0) continue;
+                if (t.label.charAt(t.mnemonicIndex).toLowerCase() === ch) { openMenuFromKeys(t.id); return true; }
+            }
+            return false;
+        }
+        function focusMenuBar() {
+            var titles = visibleMenuTitles;
+            var target = "";
+            for (var i = 0; i < titles.length && target === ""; i++) if (titles[i].item) target = titles[i].id;
+            if (target === "") for (var j = 0; j < titles.length && target === ""; j++) if (titles[j].id === "app") target = "app";
+            if (target === "" && titles.length > 0) target = titles[0].id;
+            if (target !== "") openMenuFromKeys(target);
+        }
         function stepMenu(d) {
             var titles = visibleMenuTitles;
             if (titles.length < 2) return;
@@ -409,13 +445,15 @@ PanelWindow {
             var next = titles[(i + d + titles.length) % titles.length];
             if (!next || next.id === pop) return;
             var x = stripRef ? stripRef.menuTitleX(next.id) : -1;
+            var kb = menuKbMode;
             openPop(next.id, x >= 0 ? x : menuDropX);
+            menuKbMode = kb;
         }
         readonly property bool anyVisible: menuPop.visible || imePop.visible || appMenu0.visible || (cc && cc.visible) || (cal && cal.visible) || wifiPop.visible || btPop.visible || trayPop.visible || (notifPop && notifPop.visible) || toastArea.visible || volPop.visible || (kbPop && kbPop.visible)
         // Bottom edge of any open popover overlapping the toast column so toasts slide beneath it.
         readonly property real toastPopBottom: {
             if (pop === "" || pop === "spot") return 0;
-            var items = [menuPop, imePop, appMenu0, appMenu1, appMenu2, appMenu3, cc, cal, wifiPop, trayPop, volPop, kbPop], b = 0;
+            var items = [menuPop, imePop, appMenu0, appMenu1, appMenu2, appMenu3, appMenu4, appMenu5, appMenu6, appMenu7, cc, cal, wifiPop, trayPop, volPop, kbPop], b = 0;
             for (var i = 0; i < items.length; i++) {
                 var it = items[i];
                 if (!it || !it.visible) continue;
@@ -425,6 +463,7 @@ PanelWindow {
             return b;
         }
         onPopChanged: {
+            if (!isMenu) menuKbMode = false;
             armed = "";
             appSubmenus = [];
             wifiPrompt = "";
@@ -539,6 +578,10 @@ PanelWindow {
         AppMenuPopover { id: appMenu1; host: win.host; panel: ui; barPal: panelPal; level: 1; parentLevel: appMenu0 }
         AppMenuPopover { id: appMenu2; host: win.host; panel: ui; barPal: panelPal; level: 2; parentLevel: appMenu1 }
         AppMenuPopover { id: appMenu3; host: win.host; panel: ui; barPal: panelPal; level: 3; parentLevel: appMenu2 }
+        AppMenuPopover { id: appMenu4; host: win.host; panel: ui; barPal: panelPal; level: 4; parentLevel: appMenu3 }
+        AppMenuPopover { id: appMenu5; host: win.host; panel: ui; barPal: panelPal; level: 5; parentLevel: appMenu4 }
+        AppMenuPopover { id: appMenu6; host: win.host; panel: ui; barPal: panelPal; level: 6; parentLevel: appMenu5 }
+        AppMenuPopover { id: appMenu7; host: win.host; panel: ui; barPal: panelPal; level: 7; parentLevel: appMenu6 }
         TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
         WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }
         BluetoothPopover { id: btPop; host: win.host; panel: ui; barPal: pal }

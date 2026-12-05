@@ -19,6 +19,11 @@ Item {
     property bool submenu: false
     property string label: ""
     property string shortcut: ""
+    // App-menu mnemonic (index into label), underlined while keyboard-driven.
+    property int mnemonicIndex: -1
+    property bool showMnemonic: false
+    readonly property bool mnemonicShown: showMnemonic && mnemonicIndex >= 0 && mnemonicIndex < label.length
+    function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     property string glyph: ""
     // "check", "radio", "mixed" or "" for no mark.
     property string mark: ""
@@ -78,7 +83,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - x - 12 - (sc.visible ? sc.implicitWidth + 10 : 0) - (chev.visible ? chev.implicitWidth + 8 : 0)
         elide: Text.ElideRight
-        text: row.label
+        textFormat: row.mnemonicShown ? Text.StyledText : Text.PlainText
+        text: row.mnemonicShown
+            ? row.escapeHtml(row.label.slice(0, row.mnemonicIndex)) + "<u>" + row.escapeHtml(row.label.charAt(row.mnemonicIndex)) + "</u>" + row.escapeHtml(row.label.slice(row.mnemonicIndex + 1))
+            : row.label
         color: row.textCol
         font.family: row.fontFamily
         font.pixelSize: 13
