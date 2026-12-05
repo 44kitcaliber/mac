@@ -10,6 +10,13 @@ Scope {
 
     property int selectedPid: 0
 
+    // Desktop-entry name ("Krita"), as the Dock and menu bar show it; falls back to the class.
+    function appName(appClass) {
+        var cls = String(appClass || "");
+        var entry = AppHelpers.lookup(cls);
+        return entry && entry.name ? entry.name : cls;
+    }
+
     readonly property bool isAlert: ForceQuitService.mode === "alert"
 
     Connections {
@@ -82,7 +89,7 @@ Scope {
                 leftPadding: 0
                 width: parent.width - 44
                 horizontalAlignment: Text.AlignHCenter
-                text: "“" + ForceQuitService.alertTarget.appClass + "” " + I18n.tr("is not responding")
+                text: "“" + root.appName(ForceQuitService.alertTarget.appClass) + "” " + I18n.tr("is not responding")
             }
 
             Label {
@@ -200,7 +207,7 @@ Scope {
                                             width: Math.min(implicitWidth, 180)
                                             elide: Text.ElideRight
                                             font.weight: Font.Medium
-                                            text: String(appRow.modelData.appClass || "")
+                                            text: root.appName(appRow.modelData.appClass)
                                         }
                                         Tag {
                                             visible: appRow.modelData.hung === true
