@@ -1154,6 +1154,10 @@ Scope {
 
     Variants {
         model: (root.settingsReady && root.dockEnabled) ? Quickshell.screens : []
-        DockWindow { host: root; screenInfo: modelData }
+        DockWindow {
+            required property var modelData
+            host: root
+            screenInfo: modelData
+        }
     }
 }

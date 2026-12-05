@@ -4,6 +4,7 @@ const path = require('path');
 const assert = require('node:assert/strict');
 const R = require('../components/DockRects.js');
 const win = fs.readFileSync(path.join(__dirname, '..', 'components/DockWindow.qml'), 'utf8');
+const dock = fs.readFileSync(path.join(__dirname, '..', 'Dock.qml'), 'utf8');
 let bad = 0;
 const ok = (c, m) => { if (!c) { console.error('dock-rects: ' + m); bad++; } };
 const A = { n: 'a' }, B = { n: 'b' }, C = { n: 'c' };
@@ -42,5 +43,8 @@ ok(/setRectangle\(win,/.test(win) && /unsetRectangle\(\)/.test(win), 'DockWindow
 const destroy = /Component\.onDestruction:\s*\{([\s\S]*?)\n {4}\}/.exec(win);
 ok(destroy && /win\.rectsSent\[\w+\]\.tl\.unsetRectangle\(\)/.test(destroy[1]),
    'DockWindow does not clear sent rectangles in its destruction handler');
+const variants = /Variants\s*\{([\s\S]*?)\n {4}\}/.exec(dock);
+ok(variants && /required property var modelData/.test(variants[1]) && /screenInfo:\s*modelData/.test(variants[1]),
+   'Dock.qml Variants delegate missing required property var modelData');
 if (bad) process.exit(1);
 console.log('dock-rects: ok');
