@@ -128,7 +128,7 @@ QtObject {
     }
     function applyDisplaySnapshot(text) {
         try {
-            var o = JSON.parse(text);
+            var o = Helpers.parseIpcJson(text);
             if (!o || typeof o !== "object") throw new Error("not an object");
             facade.displayState = o;
             facade.displayError = "";
@@ -150,7 +150,7 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    var rows = JSON.parse(text);
+                    var rows = Helpers.parseIpcJson(text);
                     if (!Array.isArray(rows)) throw new Error("not a list");
                     facade.items = rows;
                     facade.pinError = "";

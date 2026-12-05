@@ -138,3 +138,18 @@ function desktopScanCommand(opts) {
         + 'done; '
         + 'done' + pipe;
 }
+
+// Parse JSON from `qs ipc` stdout, tolerating leading Qt/Quickshell log lines.
+function parseIpcJson(raw) {
+    var s = String(raw || "").trim();
+    if (s === "") throw new Error("empty");
+    try { return JSON.parse(s); } catch (e) {}
+    var lines = s.split(/\r?\n/);
+    for (var i = lines.length - 1; i >= 0; i--) {
+        var line = lines[i].trim();
+        if (line.length > 0 && (line.charAt(0) === "{" || line.charAt(0) === "[")) {
+            try { return JSON.parse(line); } catch (e2) {}
+        }
+    }
+    throw new Error("unreadable");
+}

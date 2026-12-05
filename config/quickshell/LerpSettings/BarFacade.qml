@@ -144,7 +144,7 @@ QtObject {
     readonly property real brightness: brightnessState.value !== undefined ? brightnessState.value : 0.5
     function applyBrightnessSnapshot(text) {
         try {
-            var row = JSON.parse(text);
+            var row = Helpers.parseIpcJson(text);
             if (!row || typeof row !== "object") return;
             brightnessState = {
                 known: row.known === true,
@@ -204,7 +204,7 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    var rows = JSON.parse(text);
+                    var rows = Helpers.parseIpcJson(text);
                     if (Array.isArray(rows)) facade.pluginStates = rows;
                 } catch (error) {
                     facade.pluginStates = [];
@@ -217,7 +217,7 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    var rows = JSON.parse(text);
+                    var rows = Helpers.parseIpcJson(text);
                     facade.barPluginWidgets = Array.isArray(rows)
                         ? rows.filter(r => r && r.id != null).map(r => ({
                             id: String(r.id),
@@ -237,7 +237,7 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    var report = JSON.parse(text);
+                    var report = Helpers.parseIpcJson(text);
                     facade.pluginThemes = report && Array.isArray(report.themes) ? report.themes : [];
                 } catch (error) {
                     facade.pluginThemes = [];

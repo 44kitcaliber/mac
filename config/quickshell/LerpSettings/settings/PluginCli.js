@@ -39,9 +39,19 @@ function projectRow(p) {
 }
 
 function parseList(text) {
+    var raw = text ? String(text).trim() : "";
     var payload;
-    try { payload = JSON.parse(text ? String(text) : ""); }
-    catch (e) { return { ok: false, rows: [] }; }
+    try { payload = JSON.parse(raw); }
+    catch (e) {
+        var lines = raw.split(/\r?\n/);
+        for (var i = lines.length - 1; i >= 0; i--) {
+            var line = lines[i].trim();
+            if (line.length > 0 && line.charAt(0) === "[") {
+                try { payload = JSON.parse(line); break; } catch (e2) {}
+            }
+        }
+        if (payload === undefined) return { ok: false, rows: [] };
+    }
     if (!Array.isArray(payload)) return { ok: false, rows: [] };
     return { ok: true, rows: payload.filter(isManageable).map(projectRow) };
 }
