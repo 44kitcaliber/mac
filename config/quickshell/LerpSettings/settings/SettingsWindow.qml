@@ -21,10 +21,17 @@ Window {
     flags: Qt.Window | Qt.FramelessWindowHint
 
     readonly property bool hc: Theme.highContrast
+    readonly property bool blurOn: (store && typeof store.glassBlurOn === "function") ? store.glassBlurOn() : true
     readonly property color contentSolid: hc ? (dock.darkMode ? "#000000" : "#ffffff")
                                              : dock.darkMode ? "#1b1b1b" : "#FFFFFF"
-    readonly property color sidebarGlass: hc ? (dock.darkMode ? Qt.rgba(0, 0, 0, 0.92) : Qt.rgba(1, 1, 1, 0.94))
-                                             : dock.darkMode ? Qt.rgba(0.17, 0.17, 0.18, 0.55) : "#FBFBFB"
+    readonly property color sidebarGlass: {
+        if (hc) {
+            if (!blurOn) return dock.darkMode ? "#000000" : "#ffffff";
+            return dock.darkMode ? Qt.rgba(0, 0, 0, 0.92) : Qt.rgba(1, 1, 1, 0.94);
+        }
+        if (!blurOn) return dock.darkMode ? "#232325" : "#F3F3F5";
+        return dock.darkMode ? Qt.rgba(0.17, 0.17, 0.18, 0.55) : "#FBFBFB";
+    }
     readonly property color sep: hc ? (dock.darkMode ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.55))
                                     : dock.darkMode ? "#2a2a2a" : "#F2F2F2"
 
