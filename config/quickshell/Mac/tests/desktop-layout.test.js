@@ -19,7 +19,7 @@ const metricsOf = (dock, name) => L.screenMetrics(dock, name);
 
 // ── metrics ───────────────────────────────────────────────────────────────
 const plain = metricsOf(null, 'DP-1');
-ok(plain.iconSize === 48 && plain.cellW === 96 && plain.cellH === 104, 'default metrics changed');
+ok(plain.iconSize === 64 && plain.cellW === 112 && plain.cellH === 116, 'default metrics changed');
 ok(plain.enabled === true, 'desktop icons are not enabled without a dock');
 
 const dock = {
@@ -28,10 +28,10 @@ const dock = {
     dockForScreen: name => name === 'HDMI-1' ? { desktopIconSize: 100, desktopIcons: false } : ({})
 };
 const primary = metricsOf(dock, 'DP-1');
-ok(primary.iconSize === 64 && primary.cellW === 96 && primary.cellH === 120 && primary.enabled === true,
+ok(primary.iconSize === 64 && primary.cellW === 112 && primary.cellH === 116 && primary.enabled === true,
    'dock fallback metrics changed');
 const secondary = metricsOf(dock, 'HDMI-1');
-ok(secondary.iconSize === 100 && secondary.cellW === 132 && secondary.cellH === 156 && secondary.enabled === false,
+ok(secondary.iconSize === 100 && secondary.cellW === 148 && secondary.cellH === 152 && secondary.enabled === false,
    'per-screen overlay metrics changed');
 ok(metricsOf({ desktopIconSize: 500, desktopIcons: 1 }, 'DP-1').iconSize === 128, 'icon size is not clamped at 128');
 ok(metricsOf({ desktopIconSize: 2, desktopIcons: 1 }, 'DP-1').iconSize === 32, 'icon size is not clamped at 32');
@@ -41,10 +41,10 @@ ok(metricsOf({ desktopIconSize: 2, desktopIcons: 1 }, 'DP-1').enabled === false,
 // ── grid cells ────────────────────────────────────────────────────────────
 const cells = L.gridCells(1000, 800, { cellW: 100, cellH: 100 });
 ok(cells.length === 63, 'grid cell count changed (9 columns x 7 rows)');
-ok(cells[0].x === 884 && cells[0].y === 42, 'the grid no longer starts at the rightmost column');
-ok(cells[1].x === 884 && cells[1].y === 142, 'the grid no longer fills top to bottom');
-ok(cells[6].x === 884 && cells[6].y === 642, 'the first column does not end at the bottom row');
-ok(cells[7].x === 784 && cells[7].y === 42, 'the second column is not one cell to the left');
+ok(cells[0].x === 880 && cells[0].y === 44, 'the grid no longer starts at the rightmost column');
+ok(cells[1].x === 880 && cells[1].y === 144, 'the grid no longer fills top to bottom');
+ok(cells[6].x === 880 && cells[6].y === 644, 'the first column does not end at the bottom row');
+ok(cells[7].x === 780 && cells[7].y === 44, 'the second column is not one cell to the left');
 ok(L.gridCells(50, 50, { cellW: 100, cellH: 100 }).length === 0, 'a too-small screen must yield no cells');
 
 // ── rectangles, dock, bar, blockers ──────────────────────────────────────
@@ -107,9 +107,9 @@ ok(L.collidesWithDock(ctx(), 660, 980, 'DP-1', 1920, 1080) === false, 'a missing
 // ── layout ────────────────────────────────────────────────────────────────
 const items = [{ name: 'a' }, { name: 'b' }, { name: 'c' }];
 const layout = L.computeLayout(ctx(), items, {}, 'DP-1', 1000, 800);
-ok(layout.a.x === 888 && layout.a.y === 42, 'the first icon no longer fills the rightmost top cell');
-ok(layout.b.x === 888 && layout.b.y === 146, 'the second icon does not follow down the column');
-ok(layout.c.x === 888 && layout.c.y === 250, 'the third icon does not follow down the column');
+ok(layout.a.x === 868 && layout.a.y === 44, 'the first icon no longer fills the rightmost top cell');
+ok(layout.b.x === 868 && layout.b.y === 160, 'the second icon does not follow down the column');
+ok(layout.c.x === 868 && layout.c.y === 276, 'the third icon does not follow down the column');
 const seen = {};
 let unique = true;
 for (const key in layout) {
@@ -119,28 +119,28 @@ for (const key in layout) {
 }
 ok(unique, 'two icons were placed in the same cell');
 
-const wanted = L.computeLayout(ctx(), items, { 'DP-1::a': { x: 24, y: 42 } }, 'DP-1', 1000, 800);
-ok(wanted.a.x === 24 && wanted.a.y === 42, 'a stored position is not honoured');
-const negative = L.computeLayout(ctx(), items, { 'DP-1::a': { x: -100, y: 42 } }, 'DP-1', 1000, 800);
-ok(negative.a.x === 888 && negative.a.y === 42, 'a negative x is not measured from the right edge');
-const legacy = L.computeLayout(ctx(), items, { a: { x: 24, y: 42 } }, 'DP-1', 1000, 800);
-ok(legacy.a.x === 24 && legacy.a.y === 42, 'the legacy place key no longer works on the primary screen');
-const noLegacy = L.computeLayout(ctx(), items, { a: { x: 24, y: 42 } }, 'HDMI-1', 1000, 800);
-ok(noLegacy.a.x === 888 && noLegacy.a.y === 42, 'the legacy place key leaked to another screen');
+const wanted = L.computeLayout(ctx(), items, { 'DP-1::a': { x: 84, y: 44 } }, 'DP-1', 1000, 800);
+ok(wanted.a.x === 84 && wanted.a.y === 44, 'a stored position is not honoured');
+const negative = L.computeLayout(ctx(), items, { 'DP-1::a': { x: -100, y: 44 } }, 'DP-1', 1000, 800);
+ok(negative.a.x === 868 && negative.a.y === 44, 'a negative x is not measured from the right edge');
+const legacy = L.computeLayout(ctx(), items, { a: { x: 84, y: 44 } }, 'DP-1', 1000, 800);
+ok(legacy.a.x === 84 && legacy.a.y === 44, 'the legacy place key no longer works on the primary screen');
+const noLegacy = L.computeLayout(ctx(), items, { a: { x: 84, y: 44 } }, 'HDMI-1', 1000, 800);
+ok(noLegacy.a.x === 868 && noLegacy.a.y === 44, 'the legacy place key leaked to another screen');
 
 const firstCellWidget = {
-    model: { count: 1, get: () => ({ wx: 888, wy: 42, wsize: 'small' }) },
-    dims: () => [96, 104]
+    model: { count: 1, get: () => ({ wx: 868, wy: 44, wsize: 'small' }) },
+    dims: () => [112, 116]
 };
 const skip = L.computeLayout(ctx({ widgets: firstCellWidget }), items, {}, 'DP-1', 1000, 800);
-ok(!(skip.a.x === 888 && skip.a.y === 42), 'a widget does not move the icon out of its cell');
+ok(!(skip.a.x === 868 && skip.a.y === 44), 'a widget does not move the icon out of its cell');
 const empty = L.computeLayout(ctx(), items, {}, 'DP-1', 50, 50);
 ok(empty.a === null, 'an icon is placed on a screen with no cells');
 
-const nearest = L.nearestFreePlace(ctx(), 'b', 'DP-1', 888, 42, 1000, 800,
-    { a: { x: 888, y: 42 }, c: { x: 888, y: 250 } });
-ok(nearest.x === 792 && nearest.y === 42, 'nearestFreePlace does not skip occupied cells');
-ok(L.nearestFreePlace(ctx(), 'a', 'DP-1', 888, 42, 1000, 800, {}) !== null,
+const nearest = L.nearestFreePlace(ctx(), 'b', 'DP-1', 868, 44, 1000, 800,
+    { a: { x: 868, y: 44 }, c: { x: 868, y: 276 } });
+ok(nearest.x === 756 && nearest.y === 44, 'nearestFreePlace does not skip occupied cells');
+ok(L.nearestFreePlace(ctx(), 'a', 'DP-1', 868, 44, 1000, 800, {}) !== null,
    'a sole icon cannot be placed again');
 
 // ── hit testing ───────────────────────────────────────────────────────────

@@ -41,7 +41,7 @@ QtObject {
     readonly property bool dockDark: darkMode
     readonly property bool dockEnabled: dockData.dockEnabled !== false
     readonly property bool desktopIcons: dockData.desktopIcons === true
-    readonly property int desktopIconSize: dockData.desktopIconSize || 48
+    readonly property int desktopIconSize: dockData.desktopIconSize || 64
     readonly property int iconSize: dockData.iconSize || 52
     readonly property real magnification: dockData.magnification || 1.7
     readonly property bool magnificationEnabled: dockData.magnificationEnabled !== false

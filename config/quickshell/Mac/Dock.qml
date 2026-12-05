@@ -17,7 +17,7 @@ Scope {
     property bool dockEnabled: true
     property bool settingsEnabled: true
     property bool desktopIcons: true
-    property int desktopIconSize: 48
+    property int desktopIconSize: 64
     property var bar: hub ? hub.bar : null
     readonly property string userName: XdgDirs.userName
 
@@ -422,7 +422,7 @@ Scope {
     Timer { id: pinReloadSoon; interval: 60; repeat: false; onTriggered: store.reload() }
 
     function resetSettings() {
-        dockEnabled = true; settingsEnabled = true; desktopIcons = true; desktopIconSize = 48;
+        dockEnabled = true; settingsEnabled = true; desktopIcons = true; desktopIconSize = 64;
         monitor = ""; iconSize = 52; magnification = 1.7; magnificationEnabled = true;
         spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;

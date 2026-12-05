@@ -169,16 +169,16 @@ PageBase {
         }
         Field {
             title: I18n.tr("Desktop icon size")
-            subtitle: (ctx.dock ? ctx.dock.desktopIconSize : 48) + " px"
+            subtitle: (ctx.dock ? ctx.dock.desktopIconSize : 64) + " px"
             Slider {
                 from: 32
                 to: 128
                 stepSize: 2
-                value: ctx.dock ? ctx.dock.desktopIconSize : 48
+                value: ctx.dock ? ctx.dock.desktopIconSize : 64
                 label: I18n.tr("Desktop icon size")
                 leftLabel: I18n.tr("Small")
                 rightLabel: I18n.tr("Large")
-                resetValue: 48
+                resetValue: 64
                 onMoved: v => ctx.setDock("desktopIconSize", Math.round(v / 2) * 2)
             }
         }

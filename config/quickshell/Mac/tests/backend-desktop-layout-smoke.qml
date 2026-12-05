@@ -187,12 +187,12 @@ Scope {
 
     // ── exports, constants, adapter surface ────────────────────────────────
     function testExports() {
-        var constants = { GRID_TOP: 42, GRID_BOTTOM: 24, GRID_SIDE: 16 };
+        var constants = { GRID_TOP: 44, GRID_BOTTOM: 24, GRID_SIDE: 20 };
         for (var c in constants)
             check(Pure[c] === constants[c], "JS export " + c + " has the wrong value");
-        check(DesktopLayout.gridTop === 42, "gridTop is not 42");
+        check(DesktopLayout.gridTop === 44, "gridTop is not 44");
         check(DesktopLayout.gridBottom === 24, "gridBottom is not 24");
-        check(DesktopLayout.gridSide === 16, "gridSide is not 16");
+        check(DesktopLayout.gridSide === 20, "gridSide is not 20");
 
         var jsFns = ["screenMetrics", "positionKey", "primaryName", "rectanglesOverlap",
                      "widgetRects", "dockRect", "barBottom", "freeBottom", "widgetBlockers",
@@ -241,10 +241,10 @@ Scope {
     // ── L1-L3: metrics, defaults and validation ────────────────────────────
     function testMetrics() {
         var plain = DesktopLayout.screenMetrics(null, "DP-1");
-        eq(plain, { iconSize: 48, cellW: 96, cellH: 104, enabled: true },
+        eq(plain, { iconSize: 64, cellW: 112, cellH: 116, enabled: true },
            "no-dock defaults changed");
         eq(DesktopLayout.screenMetrics(makeDock(64, true, {}), "DP-1"),
-           { iconSize: 64, cellW: 96, cellH: 120, enabled: true },
+           { iconSize: 64, cellW: 112, cellH: 116, enabled: true },
            "Dock global metrics changed");
 
         var dock = makeDock(64, true, {
@@ -252,24 +252,24 @@ Scope {
             "DP-1": {}
         });
         eq(DesktopLayout.screenMetrics(dock, "DP-1"),
-           { iconSize: 64, cellW: 96, cellH: 120, enabled: true },
+           { iconSize: 64, cellW: 112, cellH: 116, enabled: true },
            "an empty overlay did not fall back to the Dock global values");
         eq(DesktopLayout.screenMetrics(dock, "HDMI-1"),
-           { iconSize: 100, cellW: 132, cellH: 156, enabled: false },
+           { iconSize: 100, cellW: 148, cellH: 152, enabled: false },
            "per-screen overlay metrics changed");
 
         eq(DesktopLayout.screenMetrics(makeDock(64, true, { "HDMI-1": { desktopIconSize: 100 } }), "HDMI-1"),
-           { iconSize: 100, cellW: 132, cellH: 156, enabled: true },
+           { iconSize: 100, cellW: 148, cellH: 152, enabled: true },
            "an overlay with only a size did not inherit desktopIcons");
         eq(DesktopLayout.screenMetrics(makeDock(64, true, { "HDMI-1": { desktopIcons: false } }), "HDMI-1"),
-           { iconSize: 64, cellW: 96, cellH: 120, enabled: false },
+           { iconSize: 64, cellW: 112, cellH: 116, enabled: false },
            "an overlay with only desktopIcons did not inherit the size");
 
         // A Dock object that exists but omits the keys must not use the
-        // no-Dock defaults: desktopIcons becomes false, size falls back to 48.
+        // no-Dock defaults: desktopIcons becomes false, size falls back to 64.
         var sparse = { dockForScreen: function() { return {}; } };
         eq(DesktopLayout.screenMetrics(sparse, "DP-1"),
-           { iconSize: 48, cellW: 96, cellH: 104, enabled: false },
+           { iconSize: 64, cellW: 112, cellH: 116, enabled: false },
            "a sparse Dock did not yield false for a missing desktopIcons");
 
         var strict = [1, "true", null, 0, undefined];
@@ -278,12 +278,12 @@ Scope {
                "desktopIcons " + String(strict[i]) + " was treated as true");
 
         var sizes = [2, 500, NaN, null, 64.4, 0];
-        var expected = [32, 128, 48, 48, 64, 48];
+        var expected = [32, 128, 64, 64, 64, 64];
         for (var s = 0; s < sizes.length; s++) {
             var m = DesktopLayout.screenMetrics(makeDock(sizes[s], true, {}), "DP-1");
             eq(m.iconSize, expected[s], "icon size " + String(sizes[s]) + " was not normalised");
-            eq(m.cellW, Math.max(96, expected[s] + 32), "cellW for size " + String(sizes[s]) + " changed");
-            eq(m.cellH, expected[s] + 56, "cellH for size " + String(sizes[s]) + " changed");
+            eq(m.cellW, Math.max(108, expected[s] + 48), "cellW for size " + String(sizes[s]) + " changed");
+            eq(m.cellH, expected[s] + 52, "cellH for size " + String(sizes[s]) + " changed");
         }
 
         // The fake facade metadata must not affect the metrics.
@@ -291,7 +291,7 @@ Scope {
         Settings.dock = ({ desktopIconSize: 64, desktopIcons: true });
         Settings.overlays = ({ "HDMI-1": { desktopIconSize: 100, desktopIcons: false } });
         eq(DesktopLayout.screenMetrics(dockFromSettings(), "HDMI-1"),
-           { iconSize: 100, cellW: 132, cellH: 156, enabled: false },
+           { iconSize: 100, cellW: 148, cellH: 152, enabled: false },
            "forScreen metadata leaked into the metrics");
     }
 
@@ -299,17 +299,17 @@ Scope {
     function testGrid() {
         var g = DesktopLayout.gridCells(1000, 800, { cellW: 100, cellH: 100 });
         eq(g.length, 63, "1000x800 with 100x100 cells is not 9x7");
-        eq(g[0], { x: 884, y: 42 }, "the grid does not start at the rightmost top cell");
-        eq(g[1], { x: 884, y: 142 }, "the first column does not fill downwards");
-        eq(g[6], { x: 884, y: 642 }, "the first column does not end at the bottom row");
-        eq(g[7], { x: 784, y: 42 }, "the second column is not one cell to the left");
-        eq(g[62], { x: 84, y: 642 }, "the last cell is not the leftmost bottom cell");
-        check(g[0].x >= 16 && g[62].x >= 16, "the grid violates the 16 px side inset");
+        eq(g[0], { x: 880, y: 44 }, "the grid does not start at the rightmost top cell");
+        eq(g[1], { x: 880, y: 144 }, "the first column does not fill downwards");
+        eq(g[6], { x: 880, y: 644 }, "the first column does not end at the bottom row");
+        eq(g[7], { x: 780, y: 44 }, "the second column is not one cell to the left");
+        eq(g[62], { x: 80, y: 644 }, "the last cell is not the leftmost bottom cell");
+        check(g[0].x >= 20 && g[62].x >= 20, "the grid violates the 20 px side inset");
         check(g[6].y + 100 <= 800 - 24, "the grid violates the 24 px bottom inset");
-        check(g[0].y === 42, "the grid does not start at the 42 px top inset");
+        check(g[0].y === 44, "the grid does not start at the 44 px top inset");
 
-        eq(DesktopLayout.gridCells(1000, 800, { cellW: 96, cellH: 104 }).length, 70,
-           "the default 96x104 grid is not 10x7");
+        eq(DesktopLayout.gridCells(1000, 800, { cellW: 112, cellH: 116 }).length, 48,
+           "the default 112x116 grid is not 8x6");
         eq(DesktopLayout.gridCells(50, 50, { cellW: 100, cellH: 100 }), [],
            "a screen too small for a cell did not yield an empty grid");
         eq(DesktopLayout.gridCells(1000, 50, { cellW: 100, cellH: 100 }), [],
@@ -465,69 +465,69 @@ Scope {
         var c = makeCtx();
         var items = [{ name: "a" }, { name: "b" }, { name: "c" }];
         var layout = DesktopLayout.computeLayout(c, items, {}, "DP-1", 1000, 800);
-        eq(layout.a, { x: 888, y: 42 }, "the first icon is not in the rightmost top cell");
-        eq(layout.b, { x: 888, y: 146 }, "the second icon does not follow down the column");
-        eq(layout.c, { x: 888, y: 250 }, "the third icon does not follow down the column");
+        eq(layout.a, { x: 868, y: 44 }, "the first icon is not in the rightmost top cell");
+        eq(layout.b, { x: 868, y: 160 }, "the second icon does not follow down the column");
+        eq(layout.c, { x: 868, y: 276 }, "the third icon does not follow down the column");
 
         var wanted = DesktopLayout.computeLayout(c, items,
-            { "DP-1::a": { x: 24, y: 42 } }, "DP-1", 1000, 800);
-        eq(wanted.a, { x: 24, y: 42 }, "a stored position was not honoured");
+            { "DP-1::a": { x: 84, y: 44 } }, "DP-1", 1000, 800);
+        eq(wanted.a, { x: 84, y: 44 }, "a stored position was not honoured");
         var lastRow = DesktopLayout.computeLayout(c, items,
-            { "DP-1::a": { x: 888, y: 666 } }, "DP-1", 1000, 800);
-        eq(lastRow.a, { x: 888, y: 666 }, "a position in the last row was not honoured");
+            { "DP-1::a": { x: 868, y: 624 } }, "DP-1", 1000, 800);
+        eq(lastRow.a, { x: 868, y: 624 }, "a position in the last row was not honoured");
 
         var many = [];
-        for (var i = 0; i < 75; i++) many.push({ name: "i" + i });
+        for (var i = 0; i < 53; i++) many.push({ name: "i" + i });
         var full = DesktopLayout.computeLayout(c, many, {}, "DP-1", 1000, 800);
         var placed = 0, missing = 0;
         for (var k in full) { if (full[k]) placed++; else missing++; }
-        eq(placed, 70, "a 10x7 grid did not place 70 items");
+        eq(placed, 48, "an 8x6 grid did not place 48 items");
         eq(missing, 5, "more items than cells did not yield null for the overflow");
-        eq(full.i74, null, "the last overflowing item was placed");
+        eq(full.i52, null, "the last overflowing item was placed");
 
         // Negative x is measured from the right edge; negative y is not special.
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
-            { "DP-1::a": { x: -100, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "a negative x was not measured from the right edge");
+            { "DP-1::a": { x: -100, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 868, y: 44 }, "a negative x was not measured from the right edge");
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
-            { "DP-1::a": { x: 888, y: -1000 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "a negative y was converted instead of treated as a point");
+            { "DP-1::a": { x: 868, y: -1000 } }, "DP-1", 1000, 800).a,
+           { x: 868, y: 44 }, "a negative y was converted instead of treated as a point");
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
             { "DP-1::a": { x: -999999, y: -999999 } }, "DP-1", 1000, 800).a,
-           { x: 24, y: 42 }, "a huge negative point did not choose the nearest cell");
+           { x: 84, y: 44 }, "a huge negative point did not choose the nearest cell");
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
             { "DP-1::a": { x: 999999, y: 999999 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 666 }, "a huge positive point did not choose the nearest cell");
+           { x: 868, y: 624 }, "a huge positive point did not choose the nearest cell");
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
-            { "DP-1::a": { x: "bad", y: 42 } }, "DP-1", 1000, 800).a,
+            { "DP-1::a": { x: "bad", y: 44 } }, "DP-1", 1000, 800).a,
            null, "a non-numeric x was placed instead of yielding null");
         eq(DesktopLayout.computeLayout(c, [{ name: "a" }],
-            { "DP-1::a": { x: 888, y: "bad" } }, "DP-1", 1000, 800).a,
+            { "DP-1::a": { x: 868, y: "bad" } }, "DP-1", 1000, 800).a,
            null, "a non-numeric y was placed instead of yielding null");
 
         // Two items wanting the same cell, and duplicate names.
         var shared = DesktopLayout.computeLayout(c, [{ name: "a" }, { name: "b" }],
-            { "DP-1::a": { x: 888, y: 42 }, "DP-1::b": { x: 888, y: 42 } },
+            { "DP-1::a": { x: 868, y: 44 }, "DP-1::b": { x: 868, y: 44 } },
             "DP-1", 1000, 800);
-        eq(shared.a, { x: 888, y: 42 }, "the first of two items wanting a cell did not get it");
-        eq(shared.b, { x: 792, y: 42 }, "the second item did not get the next nearest free cell");
+        eq(shared.a, { x: 868, y: 44 }, "the first of two items wanting a cell did not get it");
+        eq(shared.b, { x: 756, y: 44 }, "the second item did not get the next nearest free cell");
         check(shared.a.x !== shared.b.x || shared.a.y !== shared.b.y,
               "two items were placed in the same cell");
 
         var duplicate = DesktopLayout.computeLayout(c,
             [{ name: "a" }, { name: "a" }, { name: "b" }], {}, "DP-1", 1000, 800);
-        eq(duplicate.a, { x: 888, y: 146 },
+        eq(duplicate.a, { x: 868, y: 160 },
            "a duplicate name did not overwrite the result with its second cell");
-        eq(duplicate.b, { x: 888, y: 250 },
+        eq(duplicate.b, { x: 868, y: 276 },
            "a duplicate name did not consume two cells");
 
         var widgetCtx = makeCtx({
-            widgets: makeWidgets("DP-1", [{ wx: 888, wy: 42, wsize: "medium" }])
+            widgets: makeWidgets("DP-1", [{ wx: 868, wy: 44, wsize: "medium" }])
         });
         var skipped = DesktopLayout.computeLayout(widgetCtx, items, {}, "DP-1", 1000, 800);
-        eq(skipped.a, { x: 888, y: 250 }, "a widget did not move the first icon out of its cell");
-        eq(skipped.b, { x: 888, y: 354 }, "the icon after a skipped first cell is misplaced");
-        eq(skipped.c, { x: 888, y: 458 }, "the third icon after a skipped first cell is misplaced");
+        eq(skipped.a, { x: 868, y: 160 }, "a widget did not move the first icon out of its cell");
+        eq(skipped.b, { x: 868, y: 276 }, "the icon after a skipped first cell is misplaced");
+        eq(skipped.c, { x: 868, y: 392 }, "the third icon after a skipped first cell is misplaced");
 
         // Malformed places: the pure contract currently throws on null.
         var threw = false;
@@ -545,44 +545,44 @@ Scope {
         eq(DesktopLayout.positionKey("A", "B::c"), "A::B::c",
            "positionKey did not reproduce the :: ambiguity");
         eq(DesktopLayout.computeLayout(c, [{ name: "c" }],
-            { "A::B::c": { x: 24, y: 42 } }, "A::B", 1000, 800).c,
-           { x: 24, y: 42 }, "the ambiguous key did not apply to the first split");
+            { "A::B::c": { x: 84, y: 44 } }, "A::B", 1000, 800).c,
+           { x: 84, y: 44 }, "the ambiguous key did not apply to the first split");
         eq(DesktopLayout.computeLayout(c, [{ name: "B::c" }],
-            { "A::B::c": { x: 24, y: 42 } }, "A", 1000, 800)["B::c"],
-           { x: 24, y: 42 }, "the ambiguous key did not apply to the second split");
+            { "A::B::c": { x: 84, y: 44 } }, "A", 1000, 800)["B::c"],
+           { x: 84, y: 44 }, "the ambiguous key did not apply to the second split");
     }
 
     // ── L13: legacy keys and precedence ────────────────────────────────────
     function testLegacy() {
         var c = makeCtx();
         var items = [{ name: "a" }];
-        eq(DesktopLayout.computeLayout(c, items, { a: { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 24, y: 42 }, "a legacy key was not read on the primary screen");
-        eq(DesktopLayout.computeLayout(c, items, { a: { x: 24, y: 42 } }, "HDMI-1", 1000, 800).a,
-           { x: 888, y: 42 }, "a legacy key leaked to a non-primary screen");
+        eq(DesktopLayout.computeLayout(c, items, { a: { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 84, y: 44 }, "a legacy key was not read on the primary screen");
+        eq(DesktopLayout.computeLayout(c, items, { a: { x: 84, y: 44 } }, "HDMI-1", 1000, 800).a,
+           { x: 868, y: 44 }, "a legacy key leaked to a non-primary screen");
         eq(DesktopLayout.computeLayout(c, items,
-            { "DP-1::a": { x: 888, y: 42 }, a: { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "a screen-scoped key did not win over the legacy key");
+            { "DP-1::a": { x: 868, y: 44 }, a: { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 868, y: 44 }, "a screen-scoped key did not win over the legacy key");
         eq(DesktopLayout.computeLayout(c, items,
-            { "DP-1::a": null, a: { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 24, y: 42 }, "a null screen-scoped key did not fall through to the legacy key");
+            { "DP-1::a": null, a: { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 84, y: 44 }, "a null screen-scoped key did not fall through to the legacy key");
         eq(DesktopLayout.computeLayout(c, items,
-            { "DP-1::a": { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 24, y: 42 }, "a screen-scoped key was not read");
+            { "DP-1::a": { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 84, y: 44 }, "a screen-scoped key was not read");
         eq(DesktopLayout.computeLayout(c, items,
-            { "HDMI-1::a": { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "another screen's key leaked into this screen");
+            { "HDMI-1::a": { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 868, y: 44 }, "another screen's key leaked into this screen");
     }
 
     // ── L15: cell freedom, nearest-free search ─────────────────────────────
     function testCollisions() {
         var c = makeCtx();
         var metrics = DesktopLayout.screenMetrics(null, "DP-1");
-        eq(DesktopLayout.isCellFree(c, metrics, { x: 888, y: 42 }, "DP-1", 1000, 800,
-                                    [{ x: 888, y: 42, width: 96, height: 104 }]), false,
+        eq(DesktopLayout.isCellFree(c, metrics, { x: 868, y: 44 }, "DP-1", 1000, 800,
+                                    [{ x: 868, y: 44, width: 112, height: 116 }]), false,
            "isCellFree ignored an occupied cell");
-        eq(DesktopLayout.isCellFree(c, metrics, { x: 888, y: 146 }, "DP-1", 1000, 800,
-                                    [{ x: 888, y: 42, width: 96, height: 104 }]), true,
+        eq(DesktopLayout.isCellFree(c, metrics, { x: 868, y: 160 }, "DP-1", 1000, 800,
+                                    [{ x: 868, y: 44, width: 112, height: 116 }]), true,
            "isCellFree rejected a free cell");
 
         eq(DesktopLayout.collidesWithWidget(makeCtx({
@@ -596,19 +596,19 @@ Scope {
         eq(DesktopLayout.collidesWithDock(makeCtx(), 660, 980, "DP-1", 1920, 1080), false,
            "a missing Dock still collides");
 
-        eq(DesktopLayout.nearestFreePlace(c, "b", "DP-1", 888, 42, 1000, 800,
-              { a: { x: 888, y: 42 }, c: { x: 888, y: 250 } }),
-           { x: 792, y: 42 }, "nearestFreePlace did not find the nearest free cell");
-        eq(DesktopLayout.nearestFreePlace(c, "a", "DP-1", 888, 42, 1000, 800,
-              { a: { x: 888, y: 42 }, b: null }),
-           { x: 888, y: 42 }, "nearestFreePlace did not ignore its own name");
+        eq(DesktopLayout.nearestFreePlace(c, "b", "DP-1", 868, 44, 1000, 800,
+              { a: { x: 868, y: 44 }, c: { x: 868, y: 276 } }),
+           { x: 756, y: 44 }, "nearestFreePlace did not find the nearest free cell");
+        eq(DesktopLayout.nearestFreePlace(c, "a", "DP-1", 868, 44, 1000, 800,
+              { a: { x: 868, y: 44 }, b: null }),
+           { x: 868, y: 44 }, "nearestFreePlace did not ignore its own name");
         eq(DesktopLayout.nearestFreePlace(c, "c", "DP-1", 0, 0, 1000, 800,
-              { a: { x: 888, y: 42 }, b: null }),
-           { x: 24, y: 42 }, "nearestFreePlace did not ignore a null entry");
+              { a: { x: 868, y: 44 }, b: null }),
+           { x: 84, y: 44 }, "nearestFreePlace did not ignore a null entry");
         var all = DesktopLayout.gridCells(1000, 800, DesktopLayout.screenMetrics(null, "DP-1"));
         var fullLayout = {};
         for (var i = 0; i < all.length; i++) fullLayout["c" + i] = all[i];
-        eq(DesktopLayout.nearestFreePlace(c, "x", "DP-1", 888, 42, 1000, 800, fullLayout), null,
+        eq(DesktopLayout.nearestFreePlace(c, "x", "DP-1", 868, 44, 1000, 800, fullLayout), null,
            "nearestFreePlace found a cell in a full grid");
     }
 
@@ -620,12 +620,12 @@ Scope {
            "widgets.primaryScreen did not win the primary precedence");
         eq(DesktopLayout.widgetRects(c, "P"), [],
            "widgets.primaryScreen was overridden by ctx.primary");
-        eq(DesktopLayout.computeLayout(c, [{ name: "a" }], { a: { x: 24, y: 42 } },
+        eq(DesktopLayout.computeLayout(c, [{ name: "a" }], { a: { x: 84, y: 44 } },
                                         "W", 1000, 800).a,
-           { x: 24, y: 42 }, "the legacy key was not read on the widgets primary");
-        eq(DesktopLayout.computeLayout(c, [{ name: "a" }], { a: { x: 24, y: 42 } },
+           { x: 84, y: 44 }, "the legacy key was not read on the widgets primary");
+        eq(DesktopLayout.computeLayout(c, [{ name: "a" }], { a: { x: 84, y: 44 } },
                                         "P", 1000, 800).a,
-           { x: 888, y: 42 }, "the legacy key was read on ctx.primary instead");
+           { x: 868, y: 44 }, "the legacy key was read on ctx.primary instead");
 
         var emptyWidgets = makeWidgets("", [{ wx: 500, wy: 500, wsize: "medium" }]);
         var pc = makeCtx({ widgets: emptyWidgets, primary: "P", screens: [{ name: "S" }] });
@@ -640,9 +640,9 @@ Scope {
            "screens[0] was not the last-resort primary");
 
         var none = makeCtx({ widgets: null, primary: "", screens: [] });
-        eq(DesktopLayout.computeLayout(none, [{ name: "a" }], { a: { x: 24, y: 42 } },
+        eq(DesktopLayout.computeLayout(none, [{ name: "a" }], { a: { x: 84, y: 44 } },
                                        "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "legacy keys were read with no primary screen");
+           { x: 868, y: 44 }, "legacy keys were read with no primary screen");
         eq(DesktopLayout.widgetRects(none, "DP-1"), [],
            "widgets were reserved with no primary screen");
 
@@ -650,12 +650,12 @@ Scope {
                              primary: "P", screens: [{ name: "S" }] });
         eq(DesktopLayout.widgetRects(gone, "GONE").length, 1,
            "a nonexistent primary screen lost its widget footprint");
-        eq(DesktopLayout.computeLayout(gone, [{ name: "a" }], { a: { x: 24, y: 42 } },
+        eq(DesktopLayout.computeLayout(gone, [{ name: "a" }], { a: { x: 84, y: 44 } },
                                         "GONE", 1000, 800).a,
-           { x: 24, y: 42 }, "the legacy key was not read on a nonexistent primary");
-        eq(DesktopLayout.computeLayout(gone, [{ name: "a" }], { a: { x: 24, y: 42 } },
+           { x: 84, y: 44 }, "the legacy key was not read on a nonexistent primary");
+        eq(DesktopLayout.computeLayout(gone, [{ name: "a" }], { a: { x: 84, y: 44 } },
                                         "S", 1000, 800).a,
-           { x: 888, y: 42 }, "the legacy key leaked from a nonexistent primary");
+           { x: 868, y: 44 }, "the legacy key leaked from a nonexistent primary");
     }
 
     // ── L18: QML/JS parity, wrapper arity and return shape ─────────────────
@@ -800,10 +800,10 @@ Scope {
         Settings.overlays = ({ "HDMI-1": { desktopIconSize: 100, desktopIcons: false } });
         var d = dockFromSettings();
         eq(DesktopLayout.screenMetrics(d, "DP-1"),
-           { iconSize: 64, cellW: 96, cellH: 120, enabled: true },
+           { iconSize: 64, cellW: 112, cellH: 116, enabled: true },
            "the global Dock metrics changed");
         eq(DesktopLayout.screenMetrics(d, "HDMI-1"),
-           { iconSize: 100, cellW: 132, cellH: 156, enabled: false },
+           { iconSize: 100, cellW: 148, cellH: 152, enabled: false },
            "the per-screen overlay metrics changed");
         eq(enabledScreens(d), ["DP-1"], "a disabled overlay screen was still enabled");
 
@@ -831,10 +831,10 @@ Scope {
            "a Settings generation bump changed the metrics");
 
         // A disabled screen keeps its keys; re-enabling restores the position.
-        var saved = { "HDMI-1::a": { x: 24, y: 42 }, "DP-1::a": { x: 888, y: 42 } };
+        var saved = { "HDMI-1::a": { x: 84, y: 44 }, "DP-1::a": { x: 868, y: 44 } };
         eq(DesktopLayout.computeLayout(makeCtx(), [{ name: "a" }], saved,
                                        "HDMI-1", 1000, 800).a,
-           { x: 24, y: 42 }, "a disabled screen's stored position was not usable");
+           { x: 84, y: 44 }, "a disabled screen's stored position was not usable");
         eq(enabledScreens(dockFromSettings()).indexOf("HDMI-1"), -1,
            "the disabled screen is still in enabledScreens");
         Settings.overlays = ({});
@@ -842,7 +842,7 @@ Scope {
               "re-enabling the screen did not restore enabledScreens");
         eq(DesktopLayout.computeLayout(makeCtx(), [{ name: "a" }], saved,
                                        "HDMI-1", 1000, 800).a,
-           { x: 24, y: 42 }, "re-enabling the screen did not restore its position");
+           { x: 84, y: 44 }, "re-enabling the screen did not restore its position");
 
         // Hotplug and an empty screen list must not crash or read legacy keys.
         Quickshell.screens = [{ name: "NEW-1" }];
@@ -850,13 +850,13 @@ Scope {
            "a hotplugged screen was not picked up by enabledScreens");
         eq(DesktopLayout.computeLayout(makeCtx({ screens: Quickshell.screens }),
                                        [{ name: "a" }], {}, "NEW-1", 1000, 800).a,
-           { x: 888, y: 42 }, "a hotplugged screen did not get a fresh layout");
+           { x: 868, y: 44 }, "a hotplugged screen did not get a fresh layout");
         Quickshell.screens = [];
         eq(enabledScreens(dockFromSettings()), [],
            "an empty screen list still enabled a screen");
         eq(DesktopLayout.computeLayout(makeCtx({ screens: [] }), [{ name: "a" }],
-                                       { a: { x: 24, y: 42 } }, "DP-1", 1000, 800).a,
-           { x: 888, y: 42 }, "an empty screen list still read a legacy key");
+                                       { a: { x: 84, y: 44 } }, "DP-1", 1000, 800).a,
+           { x: 868, y: 44 }, "an empty screen list still read a legacy key");
     }
 
     function finish() {
