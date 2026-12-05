@@ -234,6 +234,7 @@ PanelWindow {
             anchors.fill: parent
             want: (tearGhost.isWin && tearWin.visible && tearWin.tearItem && tearWin.tearItem.tl) ? tearWin.tearItem.tl : null
             wantLive: tearGhost.isWin && tearWin.visible && tearGhost.visible
+            targetFps: 30
             layer.enabled: true
             layer.effect: MultiEffect { maskEnabled: true; maskSource: gsvMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
         }

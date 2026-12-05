@@ -113,9 +113,15 @@ ShellRoot {
     PolkitApp { id: polkitAgent; hub: sharedHub }
     GlobalShortcutsDialog { id: globalShortcutsDialog }
     ScreenShareDialog { id: screenShareDialog }
-    ForceQuitDialog { id: forceQuitDialog }
+    LazyLoader {
+        active: ForceQuitService.open
+        ForceQuitDialog {}
+    }
     AppChooserDialog { id: appChooserDialog }
-    VolumeUnlockDialog { id: volumeUnlockDialog }
+    LazyLoader {
+        active: StorageService.open
+        VolumeUnlockDialog {}
+    }
 
     Binding { target: Variant; property: "variantsBaseUrl"; value: String(Qt.resolvedUrl("variants")).replace(/\/+$/, "") }
 

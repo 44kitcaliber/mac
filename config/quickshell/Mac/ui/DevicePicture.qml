@@ -36,6 +36,8 @@ Item {
                 anchors.fill: parent
                 visible: dp.source != ""
                 source: dp.source
+                sourceSize: Qt.size(168, 128)
+                asynchronous: true
                 fillMode: Image.PreserveAspectCrop
             }
         }

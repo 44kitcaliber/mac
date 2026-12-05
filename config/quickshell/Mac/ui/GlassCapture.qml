@@ -99,6 +99,7 @@ Item {
         id: cap
         anchors.fill: parent
         wantLive: root.wantLive && !root.settling
+        targetFps: 30
         hold: root.settling
 
         onHeldChanged: {

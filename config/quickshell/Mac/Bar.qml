@@ -690,23 +690,24 @@ Scope {
             }
 
             // Separate background layer stays below the popover-bearing bar window.
-            PanelWindow {
-                id: barBgWin
-                screen: perScreen.modelData
-                visible: true
-                readonly property bool fillOn: root.barBackgroundMode === "solid" || !root.autoContrast || !ToneService.toolsOk
-                anchors { left: true; right: true; top: true }
-                implicitHeight: fillOn ? root.barH : 1
-                color: "transparent"
-                exclusionMode: ExclusionMode.Ignore
-                mask: Region {}
-                WlrLayershell.namespace: "lerp-bar-bg"
-                WlrLayershell.layer: WlrLayer.Top
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-                Rectangle {
-                    anchors.fill: parent
-                    visible: barBgWin.fillOn
-                    color: root.barSolidColor
+            LazyLoader {
+                active: root.barEnabled && (root.barBackgroundMode === "solid" || !root.autoContrast || !ToneService.toolsOk)
+                PanelWindow {
+                    id: barBgWin
+                    screen: perScreen.modelData
+                    visible: true
+                    anchors { left: true; right: true; top: true }
+                    implicitHeight: root.barH
+                    color: "transparent"
+                    exclusionMode: ExclusionMode.Ignore
+                    mask: Region {}
+                    WlrLayershell.namespace: "lerp-bar-bg"
+                    WlrLayershell.layer: WlrLayer.Top
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    Rectangle {
+                        anchors.fill: parent
+                        color: root.barSolidColor
+                    }
                 }
             }
 

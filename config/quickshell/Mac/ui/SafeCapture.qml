@@ -9,6 +9,7 @@ ScreencopyView {
 
     property var want: null
     property bool wantLive: false
+    property real targetFps: 0
     property int graceMs: 250
     property var held: null
     property bool dead: false
@@ -107,7 +108,14 @@ ScreencopyView {
         }
     }
 
+    onTargetFpsChanged: {
+        if ("maxFps" in root)
+            root.maxFps = root.targetFps;
+    }
+
     Component.onCompleted: {
+        if ("maxFps" in root && root.targetFps > 0)
+            root.maxFps = root.targetFps;
         if (want !== null && held === null && !slotT.running)
             attach();
     }
