@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import UI
+import LerpCore
 import "GlassShape.js" as GS
 
 Item {
@@ -24,8 +25,9 @@ Item {
 
     readonly property real sp: 48
     readonly property real hp: 2
-    readonly property bool nativeLiquidSkin: !gp.frosted && Theme.glassCompositorRim
-    readonly property string shapeKey: [width, bodyH, tailW, tailH, tailTipR, tailX, radius, dark, frosted, nativeLiquidSkin, k, shadowDark, shadowLight].join("|")
+    readonly property bool solid: GlassPolicy.panelSolid
+    readonly property bool nativeLiquidSkin: !gp.frosted && !gp.solid && Theme.glassCompositorRim
+    readonly property string shapeKey: [width, bodyH, tailW, tailH, tailTipR, tailX, radius, dark, frosted, solid, nativeLiquidSkin, k, shadowDark, shadowLight].join("|")
 
     component ShapeCanvas: Canvas {
         property real pad: 0
@@ -117,7 +119,11 @@ Item {
             ctx.globalCompositeOperation = "source-over";
 
             var g = ctx.createLinearGradient(0, pd, 0, pd + H + TH);
-            if (gp.frosted) {
+            if (gp.solid) {
+                var sc = gp.dark ? "#1b1b1d" : "#f3f3f5";
+                g.addColorStop(0, sc);
+                g.addColorStop(1, sc);
+            } else if (gp.frosted) {
                 if (gp.dark) {
                     g.addColorStop(0, "rgba(72,72,78,0.52)");
                     g.addColorStop(1, "rgba(50,50,56,0.56)");

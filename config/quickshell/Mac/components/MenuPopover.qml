@@ -22,7 +22,6 @@ MenuPopoverBase {
     shown: panel.isMenu
     anchorX: panel.menuDropX
     height: menuCol.height + 14
-    glassTint: host.panelDarkMode ? Math.max(host.glassOpacity, 0.55) : host.glassOpacity
     rowCount: rows.length
     rowValidFn: function (i) {
         var r = rows[i];

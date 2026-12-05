@@ -1,15 +1,16 @@
 import QtQuick
 import UI
 import LerpCore
-import "../.."
+import ".."
 
-DockGlassPanel {
+Item {
     id: dctx
     required property var app
     required property real surfaceWidth
     required property real surfaceHeight
     required property string screenName
 
+    property bool dark: true
     property var item: undefined
     readonly property bool open: item !== undefined
     property real prog: open ? 1 : 0
@@ -22,15 +23,30 @@ DockGlassPanel {
 
     signal actionRequested(string actionKey, var targetItem, var selection)
 
-    frosted: true
-    k: menuScale
-    radius: 14 * k
-    tailW: 0
-    tailH: 0
-    tailTipR: 0
+    readonly property real k: menuScale
+    readonly property real radius: 14 * k
     readonly property real pad: Math.round(6 * k)
     width: Math.round(248 * k)
-    bodyH: col.height + 2 * pad
+    height: col.height + 2 * pad
+
+    LGlass {
+        anchors.fill: parent
+        dark: dctx.dark
+        cornerR: dctx.radius
+        tint: GlassPolicy.mode === "frost" ? 0.58 : GlassPolicy.opacity
+    }
+
+    MenuBorder {
+        z: 2
+        cornerR: dctx.radius
+        dark: dctx.dark
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        acceptedButtons: Qt.AllButtons
+    }
 
     readonly property string activeDirColor: {
         var sel = dctx.app.selectedItems();
@@ -115,6 +131,7 @@ DockGlassPanel {
 
     Column {
         id: col
+        z: 3
         x: dctx.pad; y: dctx.pad; width: dctx.width - 2 * dctx.pad
         Repeater {
             model: dctx.menuModel

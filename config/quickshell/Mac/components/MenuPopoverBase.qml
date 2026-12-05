@@ -1,5 +1,6 @@
 import QtQuick
 import UI
+import LerpCore
 
 Item {
     id: base
@@ -9,9 +10,6 @@ Item {
     required property bool shown
     required property real anchorX
     property real glassTint: host.glassOpacity
-    property color gradientTop: host.panelDarkMode ? Qt.rgba(56 / 255, 56 / 255, 62 / 255, 0.36) : Qt.rgba(248 / 255, 248 / 255, 252 / 255, 0.68)
-    property color gradientBottom: host.panelDarkMode ? Qt.rgba(30 / 255, 30 / 255, 34 / 255, 0.42) : Qt.rgba(238 / 255, 238 / 255, 244 / 255, 0.72)
-    property color overlayBorder: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12)
     property int rowCount: 0
     property var rowValidFn: function (i) { return false; }
 
@@ -85,18 +83,7 @@ Item {
         anchors.fill: parent
         dark: host.panelDarkMode
         cornerR: 14
-        tint: base.glassTint
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        radius: 14
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: base.gradientTop }
-            GradientStop { position: 1.0; color: base.gradientBottom }
-        }
-        border.width: 1
-        border.color: base.overlayBorder
+        tint: GlassPolicy.mode === "frost" ? 0.58 : base.glassTint
     }
 
     MenuBorder {

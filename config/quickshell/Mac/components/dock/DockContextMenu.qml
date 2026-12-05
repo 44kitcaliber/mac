@@ -65,7 +65,7 @@ DockGlassPanel {
     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 
-    frosted: true
+    frosted: false
     dark: host.darkMode
     k: host.labelK
     radius: 14 * k
