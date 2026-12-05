@@ -116,18 +116,6 @@ Item {
         tint: GlassPolicy.mode === "frost" ? 0.58 : base.glassTint
     }
 
-    Rectangle {
-        anchors.fill: parent
-        visible: !GlassPolicy.nativeLiquid
-        radius: 12
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: base.gradientTop }
-            GradientStop { position: 1.0; color: base.gradientBottom }
-        }
-        border.width: 1
-        border.color: base.overlayBorder
-    }
-
     // Tahoe 1px outer outline (dark ~0.87, light ~0.20) + 1px inner glass rim.
     Rectangle {
         z: 2
