@@ -17,15 +17,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: mac
+
+      - uses: actions/checkout@v4
+        with:
+          repository: thelerp/core
+          path: core
 
       - name: Check shell scripts
+        working-directory: mac
         run: |
           for f in config/quickshell/LerpLock/*.sh; do
             [ -f "$f" ] && sh -n "$f"
           done
 
       - name: Run offline JS and plugin tests
-        working-directory: config/quickshell/Mac/tests
+        working-directory: mac/config/quickshell/Mac/tests
+        env:
+          LERP_CORE_DIR: ${{ github.workspace }}/core
         run: |
           node settings.test.js
           sh plugin-cli.test.sh
