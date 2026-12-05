@@ -130,6 +130,9 @@ Scope {
         Quickshell.calls = [];
         Quickshell.vars = ({ HOME: home });
         MenuService.activeWin = null;
+        AppMenuRegistrar.reply = ({});
+        AppMenuRegistrar.calls.length = 0;
+        AppMenuRegistrar.enabled = false;
         signalLog = [];
         closeClosure = null;
         pluginRuns = [];
@@ -272,6 +275,34 @@ Scope {
 
         ToplevelManager.activeToplevel = null;
         eq(MenuService.activeAppId, "", "no active toplevel left a non-empty activeAppId");
+    }
+
+    function checkAppMenuSource() {
+        reset();
+        HyprlandRequest.reply = '{"address":"0xabc","class":"org.one","pid":42,"xwaylandWindowId":7}';
+        ToplevelManager.activeToplevel = { appId: "org.one" };
+        var last = AppMenuRegistrar.calls[AppMenuRegistrar.calls.length - 1];
+        eq(last ? last.xwaylandWindowId : -1, 7, "the focused window was not handed to the menu resolver");
+        eq(MenuService.appMenu.type, "", "a window without a menu configured the app menu model");
+        check(!AppMenuRegistrar.enabled, "the registrar was enabled although the compositor reports no appMenu field");
+
+        HyprlandRequest.reply = '{"address":"0xabc","class":"org.one","pid":42,"xwaylandWindowId":7,"appMenu":null}';
+        MenuService.refreshActive();
+        check(AppMenuRegistrar.enabled, "a compositor reporting appMenu did not enable the registrar");
+
+        AppMenuRegistrar.reply = { type: "gmenu", service: ":1.9", menubarPath: "/m", appMenuPath: "/l", appId: "org.one",
+                                   applicationPath: "/a", windowPath: "/w" };
+        AppMenuRegistrar.revision++;
+        eq([MenuService.appMenu.type, MenuService.appMenu.service, MenuService.appMenu.menubarPath, MenuService.appMenu.appMenuPath,
+            MenuService.appMenu.appId, MenuService.appMenu.applicationPath, MenuService.appMenu.windowPath, MenuService.appMenu.path],
+           ["gmenu", ":1.9", "/m", "/l", "org.one", "/a", "/w", ""], "a registrar change did not re-resolve the app menu source");
+
+        var requests = HyprlandRequest.calls.length;
+        Hyprland.rawEvent({ name: "appmenu", data: "def" });
+        Hyprland.rawEvent({ name: "activewindow", data: "abc" });
+        eq(HyprlandRequest.calls.length, requests, "an unrelated event refreshed the focused window");
+        Hyprland.rawEvent({ name: "appmenu", data: "abc" });
+        eq(HyprlandRequest.calls.length, requests + 1, "appmenu>> for the focused window did not refresh it");
     }
 
     function checkCatalog() {
@@ -1141,6 +1172,7 @@ Scope {
         reset();
         checkSettings();
         checkActiveWindow();
+        checkAppMenuSource();
         checkCatalog();
         checkSections();
         checkSearch();

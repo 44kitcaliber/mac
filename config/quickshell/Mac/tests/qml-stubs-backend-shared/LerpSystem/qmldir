@@ -1,2 +1,4 @@
 module LerpSystem
 singleton HyprlandRequest 1.0 HyprlandRequest.qml
+singleton AppMenuRegistrar 1.0 AppMenuRegistrar.qml
+AppMenuModel 1.0 AppMenuModel.qml
