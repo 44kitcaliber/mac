@@ -9,6 +9,7 @@ import Quickshell.Wayland
 import LerpFiles
 import LerpSystem
 import "components/DockCycle.js" as DockCycle
+import "components/DockSmartHide.js" as DockSmartHide
 
 Scope {
     id: root
@@ -521,6 +522,7 @@ Scope {
         target: Settings
         function onGenerationChanged() {
             if (!root.settingsReady) return; if (saveTimer.running) { saveTimer.stop(); root.saveSettings(); } root.applyFromStore();
+            root.refreshClients();
         }
     }
 
@@ -1093,27 +1095,61 @@ Scope {
             root.monText = mt;
             try { root.monData = JSON.parse(mt); } catch (err) { root.monData = []; }
         }
-        var ct = HyprlandRequest.request(Hyprland.requestSocketPath, "j/clients");
-        try { root.computeBusy(JSON.parse(ct)); } catch (err2) { root.computeBusy([]); }
+        root.refreshClients();
     }
 
-    function computeBusy(clients) {
-        if (!Array.isArray(clients)) clients = [];
-        var busy = ({});
-        for (var mi = 0; mi < monData.length; mi++) {
-            var mon = monData[mi];
-            if (!mon || mon.id === undefined || !mon.name) continue;
-            var ids = [mon.activeWorkspace && mon.activeWorkspace.id !== undefined ? mon.activeWorkspace.id : -999];
-            if (mon.specialWorkspace && mon.specialWorkspace.id !== undefined && mon.specialWorkspace.id !== 0) ids.push(mon.specialWorkspace.id);
-            for (var ci = 0; ci < clients.length; ci++) {
-                var cl = clients[ci];
-                if (!cl || !cl.mapped || cl.hidden || cl.monitor !== mon.id || !cl.workspace || cl.workspace.id === undefined) continue;
-                if (ids.indexOf(cl.workspace.id) < 0 || (cl.floating && !(cl.fullscreen | 0))) continue;
-                busy[mon.name] = true; break;
-            }
-        }
-        if (JSON.stringify(busy) !== JSON.stringify(busyMonitors)) busyMonitors = busy;
+    function refreshClients() {
+        var ct = HyprlandRequest.request(Hyprland.requestSocketPath, "j/clients");
+        try { root.computeBusy(JSON.parse(ct)); } catch (err) { root.computeBusy([]); }
     }
+
+    // Compositor values the edge-tile geometry depends on; re-read at most every few seconds.
+    property var hyprGeo: ({ at: 0, gaps: null, deco: { border: 0, titlebar: 0 } })
+    function hyprOption(name) {
+        try { return String(HyprlandRequest.request(Hyprland.requestSocketPath, "getoption " + name)); } catch (err) { return ""; }
+    }
+    function readHyprGeo() {
+        if (Date.now() - root.hyprGeo.at < 5000) return root.hyprGeo;
+        function gapsOf(text) {
+            var m = /css gap data:\s*(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/.exec(text);
+            return m ? { top: +m[1], right: +m[2], bottom: +m[3], left: +m[4] } : null;
+        }
+        function intOf(text) { var m = /int:\s*(-?\d+)/.exec(text); return m ? Math.max(0, +m[1]) : 0; }
+        // float_gaps falls back to gaps_out while any side is negative, as in CSpace::recheckWorkArea.
+        var gaps = gapsOf(hyprOption("general:float_gaps"));
+        if (!gaps || gaps.top < 0 || gaps.right < 0 || gaps.bottom < 0 || gaps.left < 0) gaps = gapsOf(hyprOption("general:gaps_out"));
+        root.hyprGeo = {
+            at: Date.now(),
+            gaps: gaps || { top: 0, right: 0, bottom: 0, left: 0 },
+            deco: { border: intOf(hyprOption("general:border_size")), titlebar: intOf(hyprOption("plugin:hyprdecor:height")) }
+        };
+        return root.hyprGeo;
+    }
+
+    function dockSmartOn(name) {
+        if (!root.dockEnabled || (root.monitor !== "" && name !== root.monitor)) return false;
+        var cfg = root.dockCfgFor(name);
+        return (cfg.hideMode !== undefined ? cfg.hideMode : root.hideMode) === "smart";
+    }
+
+    function dockZoneFor(name) {
+        var cfg = root.dockCfgFor(name);
+        var icon = cfg.iconSize !== undefined ? cfg.iconSize : root.iconSize;
+        return icon + root.topPad + root.bottomPad + (cfg.margin !== undefined ? cfg.margin : root.margin);
+    }
+
+    property bool smartPoll: false
+    function computeBusy(clients) {
+        var geo = root.readHyprGeo();
+        var res = DockSmartHide.busyMonitors(monData, clients, {
+            gaps: geo.gaps, deco: geo.deco, smart: root.dockSmartOn, zoneFor: root.dockZoneFor
+        });
+        root.smartPoll = res.floaters > 0;
+        if (JSON.stringify(res.busy) !== JSON.stringify(busyMonitors)) busyMonitors = res.busy;
+    }
+    // Hyprland reports no event when a drag snaps or un-snaps a floating window, so watch
+    // geometry while a free or snapped floating window sits on a smart-hide Dock's monitor.
+    Timer { id: smartPollTimer; interval: 400; repeat: true; running: root.smartPoll; onTriggered: root.refreshClients() }
 
     // Events that cannot change Dock items; anything else may move, minimize or reveal windows.
     readonly property var quietEvents: ["windowtitle", "windowtitlev2", "activewindow", "activewindowv2", "activelayout",

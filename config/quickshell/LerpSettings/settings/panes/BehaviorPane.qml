@@ -18,7 +18,7 @@ Column {
             return I18n.tr("Always hidden until the pointer touches the screen edge");
         if (mode === "never")
             return I18n.tr("Always visible and reserves screen space");
-        return I18n.tr("Hides only while a tiled window needs the space");
+        return I18n.tr("Hides while a snapped, tiled, maximized or full-screen window reaches it; windows you place by hand never hide it");
     }
 
     Card {

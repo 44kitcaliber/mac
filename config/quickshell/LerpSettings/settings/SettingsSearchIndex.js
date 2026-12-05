@@ -90,7 +90,7 @@ var rows = [
     { id: "dock.spacing", title: "Dock spacing", subtitle: "Gap between icons", route: "dock-appearance", keywords: "dock icon spacing gap" },
     { id: "dock.radius", title: "Dock corner radius", subtitle: "Dock shape", route: "dock-appearance", keywords: "dock corner radius round" },
     { id: "dock.tint", title: "Dock icon tint", subtitle: "Recolour Dock icons", route: "dock-appearance", keywords: "dock icon tint color" },
-    { id: "dock.autohide", title: "Automatically hide the Dock", subtitle: "Auto-hide behaviour", route: "dock-behavior", keywords: "dock autohide hide show delay" },
+    { id: "dock.autohide", title: "Automatically hide the Dock", subtitle: "Auto-hide behaviour", route: "dock-behavior", keywords: "dock autohide hide show delay smart snap snapped tiled maximized fullscreen" },
     { id: "dock.labels", title: "Dock labels", subtitle: "App names on hover", route: "dock-behavior", keywords: "dock labels names" },
     { id: "dock.previews", title: "Window previews", subtitle: "Live previews in the Dock", route: "dock-behavior", keywords: "dock preview thumbnail capture" },
     { id: "dock.indicators", title: "Open-app indicators", subtitle: "Dots under running apps", route: "dock-behavior", keywords: "dock indicator running apps" },
