@@ -106,7 +106,18 @@ Rectangle {
     readonly property bool mixed: host.barMixedFor(screenName)
 
     function menuName(item) {
-        return item && item.modelData && item.modelData.label ? I18n.tr(item.modelData.label) : I18n.tr("Menu");
+        return item && item.modelData && item.modelData.label ? barBg.titleText(item.modelData) : I18n.tr("Menu");
+    }
+    // App-provided menu titles (File, Edit, ...) arrive localized already.
+    function titleText(title) {
+        return title.item ? title.label : I18n.tr(title.label);
+    }
+    function menuTitleX(id) {
+        for (var i = 0; i < leftRow.children.length; i++) {
+            var child = leftRow.children[i];
+            if (child.modelData && child.modelData.id === id) return child.mapToItem(barBg, 0, 0).x;
+        }
+        return -1;
     }
     function trayName(item) {
         var d = item ? item.modelData : null;
@@ -205,7 +216,7 @@ Rectangle {
                         visible: mt.modelData.id !== "system"
                         anchors.centerIn: parent
                         anchors.horizontalCenterOffset: -wsBox.width / 2
-                        text: I18n.tr(mt.modelData.label)
+                        text: barBg.titleText(mt.modelData)
                         color: mt.open ? "#FFFFFF" : barPal.fg
                         font.family: host.fontForWeight(mt.activeApp ? Font.Bold : Font.Normal, host.fontFamily)
                         font.pixelSize: 13

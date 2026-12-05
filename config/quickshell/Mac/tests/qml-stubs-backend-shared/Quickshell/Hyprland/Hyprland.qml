@@ -9,6 +9,8 @@ QtObject {
     property var dispatches: []
     property int refreshes: 0
 
+    signal rawEvent(var event)
+
     function dispatch(expression) {
         var next = dispatches.slice();
         next.push(String(expression));

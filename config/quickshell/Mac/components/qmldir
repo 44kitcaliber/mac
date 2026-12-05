@@ -58,3 +58,5 @@ ScreenShareDialog 1.0 ScreenShareDialog.qml
 ForceQuitDialog 1.0 ForceQuitDialog.qml
 AppChooserDialog 1.0 AppChooserDialog.qml
 VolumeUnlockDialog 1.0 VolumeUnlockDialog.qml
+AppMenuPopover 1.0 AppMenuPopover.qml
+MenuRow 1.0 MenuRow.qml

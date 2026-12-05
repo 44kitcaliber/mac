@@ -264,10 +264,19 @@ Scope {
     }
     readonly property var activeWin: MenuService.activeWin
     onActiveTlChanged: swTrack()
+    // Top-level entries of the focused window's own menu bar follow the app name.
+    readonly property var appMenuTitles: {
+        var items = MenuService.appMenu.items, out = [];
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            if (item && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item });
+        }
+        return out;
+    }
     readonly property var menuTitles: [
         { id: "system", label: "" },
         { id: "app", label: appName, bold: true }
-    ]
+    ].concat(appMenuTitles)
 
     OsdController { id: osd }
     readonly property bool osdReady: osd.ready
