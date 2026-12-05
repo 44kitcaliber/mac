@@ -33,7 +33,7 @@ Item {
         anchors.fill: parent
         dark: dctx.dark
         cornerR: dctx.radius
-        tint: GlassPolicy.mode === "frost" ? 0.58 : GlassPolicy.opacity
+        tint: GlassPolicy.menuTint(GlassPolicy.opacity)
     }
 
     MenuBorder {

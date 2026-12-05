@@ -29,6 +29,7 @@ PageBase {
     readonly property bool blurOn: glassMaster && glassBlurOn
     readonly property bool reduceTransparencyOn: glassData.reduceTransparency === true
     readonly property real glassTintValue: glassNum("opacity", 0.42)
+    readonly property real frostMenuTintValue: glassNum("frostMenuTint", 0.58)
     readonly property real glassBlurValue: glassNum("blur", 5)
     readonly property real glassLiquidValue: glassNum("liquid", 1.0)
     readonly property real glassRimValue: glassNum("rim", 0.45)
@@ -641,6 +642,32 @@ PageBase {
                     leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Tinted")
                     value: page.glassTintValue
                     onMoved: v => page.setGlass("opacity", Math.round(v * 100) / 100)
+                }
+            }
+            Field {
+                visible: page.glassMode === "frost"
+                title: I18n.tr("Menus match Tint")
+                subtitle: I18n.tr("Off gives Frost menus their own, usually stronger, tint so they stay easy to read.")
+                opacity: page.blurOn ? 1 : 0.45
+                Toggle {
+                    enabled: page.blurOn
+                    checked: page.frostMenuTintValue < 0
+                    onToggled: v => page.setGlass("frostMenuTint", v ? -1 : 0.58)
+                }
+            }
+            Field {
+                visible: page.glassMode === "frost" && page.frostMenuTintValue >= 0
+                title: I18n.tr("Menu tint")
+                subtitle: I18n.tr("How much menus are filled with black in dark mode, or white in light mode.")
+                opacity: page.blurOn ? 1 : 0.45
+                Slider {
+                    width: 200
+                    enabled: page.blurOn
+                    from: 0; to: 1; stepSize: 0.01
+                    leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Tinted")
+                    value: Math.max(0, page.frostMenuTintValue)
+                    resetValue: 0.58
+                    onMoved: v => page.setGlass("frostMenuTint", Math.round(v * 100) / 100)
                 }
             }
             Field {
