@@ -1,5 +1,7 @@
 import QtQuick
 import UI
+import LerpCore
+import LerpSystem
 
 Item {
     id: chrome
@@ -8,12 +10,21 @@ Item {
     required property int cornerRadius
     required property int bgHeight
     required property color paneColor
+    readonly property bool useAnalytical: bd.available && !chrome.solid && GlassPolicy.nativeMaterial
+        && (chrome.host.frostActive || chrome.host.nativeActive)
+
+    BackdropShape {
+        id: bd
+        anchors.fill: parent
+        radius: chrome.cornerRadius
+        active: !chrome.solid && GlassPolicy.nativeMaterial && (chrome.host.frostActive || chrome.host.nativeActive)
+    }
 
     Rectangle {
         visible: chrome.host.frostActive || chrome.host.nativeActive
         anchors.fill: parent
         radius: chrome.cornerRadius
-        color: chrome.paneColor
+        color: chrome.useAnalytical ? "transparent" : chrome.paneColor
         border.width: 0
         // Light-mode Dock keeps a subtle dark veil in Clear style so white glyphs stay readable.
         Rectangle {

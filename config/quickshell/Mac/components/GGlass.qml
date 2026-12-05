@@ -1,16 +1,28 @@
 import QtQuick
 import LerpCore
+import LerpSystem
 
 Item {
     id: gg
 
     required property var gx
     property real cornerR: 22
+    property bool analytical: true
+    readonly property bool useAnalytical: gg.analytical && bd.available && !gg.gx.solid && GlassPolicy.nativeMaterial
+
+    BackdropShape {
+        id: bd
+        anchors.fill: parent
+        radius: gg.cornerR
+        active: gg.analytical && !gg.gx.solid && GlassPolicy.nativeMaterial
+    }
 
     Rectangle {
         anchors.fill: parent
         radius: gg.cornerR
-        color: gg.gx.solid ? (gg.gx.dark ? "#1b1b1d" : "#f3f3f5") : GlassPolicy.paneColor(gg.gx.dark, gg.gx.tint)
+        color: gg.gx.solid
+            ? (gg.gx.dark ? "#1b1b1d" : "#f3f3f5")
+            : (gg.useAnalytical ? "transparent" : GlassPolicy.paneColor(gg.gx.dark, gg.gx.tint))
         border.width: gg.gx.solid || GlassPolicy.nativeLiquid ? 0 : 1
         border.color: Qt.rgba(0, 0, 0, gg.gx.dark ? 0.35 : 0.14)
 

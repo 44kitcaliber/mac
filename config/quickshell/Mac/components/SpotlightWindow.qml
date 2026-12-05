@@ -329,7 +329,7 @@ PanelWindow {
                     Behavior on width { enabled: !spot.splitMorphActive; NumberAnimation { duration: host.reduceMotion ? 0 : 200; easing.type: Easing.OutCubic } }
                     height: 48
                     GGlass {
-                        visible: !spot.showMetaGlass; anchors.fill: parent; gx: spg; cornerR: 24
+                        visible: !spot.showMetaGlass; anchors.fill: parent; gx: spg; cornerR: 24; analytical: false
                         opacity: spot.joined ? 0 : 1
                         Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
                     }
@@ -469,7 +469,7 @@ PanelWindow {
                 readonly property real targetH: Math.min(spot.maxPanelH, listTop + (liveRows > 0 ? liveRows : keepRows) * 46 + pad)
                 height: targetH
                 Behavior on height { enabled: resPanel.visible; NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
-                GGlass { anchors.fill: parent; gx: spg; cornerR: 28 }
+                GGlass { anchors.fill: parent; gx: spg; cornerR: 28; analytical: false }
                 MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: 28; dark: host.panelDarkMode; tint: host.menuBorderColor }
                 Item {
                     x: 8; y: resPanel.listTop
@@ -604,7 +604,7 @@ PanelWindow {
                 visible: opacity > 0.001
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
 
-                GGlass { anchors.fill: parent; gx: spg; cornerR: fullCard.cornerR }
+                GGlass { anchors.fill: parent; gx: spg; cornerR: fullCard.cornerR; analytical: false }
                 MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: fullCard.cornerR; dark: host.panelDarkMode; tint: host.menuBorderColor }
 
                 Item {

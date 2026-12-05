@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import UI
 import LerpCore
+import LerpSystem
 import "GlassShape.js" as GS
 
 Item {
@@ -9,6 +10,7 @@ Item {
 
     property bool frosted: false
     property bool dark: false
+    property bool analytical: true
     property real shadowDark: 0.50
     property real shadowLight: 0.26
     property real k: 1
@@ -27,7 +29,17 @@ Item {
     readonly property real hp: 2
     readonly property bool solid: GlassPolicy.panelSolid
     readonly property bool nativeLiquidSkin: !gp.frosted && !gp.solid && Theme.glassCompositorRim
+    readonly property bool useAnalytical: gp.analytical && bd.available && gp.nativeLiquidSkin && GlassPolicy.nativeMaterial
     readonly property string shapeKey: [width, bodyH, tailW, tailH, tailTipR, tailX, radius, dark, frosted, solid, nativeLiquidSkin, k, shadowDark, shadowLight].join("|")
+
+    BackdropShape {
+        id: bd
+        x: 0; y: 0
+        width: gp.width
+        height: gp.bodyH
+        radius: gp.radius
+        active: gp.analytical && gp.nativeLiquidSkin && GlassPolicy.nativeMaterial
+    }
 
     component ShapeCanvas: Canvas {
         property real pad: 0
@@ -80,7 +92,7 @@ Item {
 
     Shape {
         id: nativeKeyShape
-        visible: gp.nativeLiquidSkin
+        visible: gp.nativeLiquidSkin && !gp.useAnalytical
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
@@ -88,7 +100,7 @@ Item {
             strokeColor: "transparent"
             strokeWidth: -1
             PathSvg {
-                path: (gp.nativeLiquidSkin && gp.width >= 2 && gp.bodyH >= 2)
+                path: (gp.nativeLiquidSkin && !gp.useAnalytical && gp.width >= 2 && gp.bodyH >= 2)
                       ? GS.svg(0, 0, gp.width, gp.bodyH, gp.radius, gp.tailX, gp.tailW, gp.tailH, gp.tailTipR)
                       : ""
             }
