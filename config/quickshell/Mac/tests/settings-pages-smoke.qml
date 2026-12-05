@@ -211,6 +211,7 @@ Item {
         property bool showIndicators: true
         property bool showLabels: true
         property bool showThumbs: true
+        property bool thumbsMinimizedOnly: true
         property bool showTrash: true
         property int spacing: 6
         property string userName: "test"

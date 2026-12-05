@@ -54,6 +54,7 @@ QtObject {
     readonly property bool showLabels: dockData.showLabels !== false
     readonly property bool showIndicators: dockData.showIndicators !== false
     readonly property bool showThumbs: dockData.showThumbs !== false
+    readonly property bool thumbsMinimizedOnly: dockData.thumbsMinimizedOnly !== false
     readonly property bool windowCapture: dockData.windowCapture !== false
     readonly property bool bounceOnLaunch: dockData.bounceOnLaunch !== false
     readonly property bool iconTint: dockData.iconTint === true

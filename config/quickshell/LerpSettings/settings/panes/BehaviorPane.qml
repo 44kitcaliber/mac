@@ -152,6 +152,18 @@ Column {
         }
 
         Field {
+            visible: Boolean(root.dock && root.dock.showThumbs)
+            title: I18n.tr("Only for minimized windows")
+            subtitle: root.compact ? "" : I18n.tr("Like macOS: open windows stay in their app's icon, and a window gets its own tile only while it is minimized")
+
+            Toggle {
+                label: I18n.tr("Only for minimized windows")
+                checked: Boolean(root.dock && root.dock.thumbsMinimizedOnly)
+                onToggled: v => { if (root.ctx) root.ctx.setDock("thumbsMinimizedOnly", v); }
+            }
+        }
+
+        Field {
             visible: !root.compact
             title: I18n.tr("Live window capture")
             subtitle: I18n.tr("Capture open windows for the previews. Turn off and the previews show the app icon instead (Liquid Glass is not affected)")

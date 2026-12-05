@@ -72,6 +72,7 @@ Window {
             monitor: "dock-behavior",
             showLabels: "dock-behavior",
             showThumbs: "dock-behavior",
+            thumbsMinimizedOnly: "dock-behavior",
             showIndicators: "dock-behavior",
             windowCapture: "dock-behavior",
             bounceOnLaunch: "dock-behavior",

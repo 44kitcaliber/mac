@@ -319,6 +319,14 @@ PageBase {
             }
         }
         Field {
+            title: I18n.tr("Previews only for minimized windows")
+            visible: page.dockVal("showThumbs", true)
+            Toggle {
+                checked: page.dockVal("thumbsMinimizedOnly", true)
+                onToggled: v => page.setDock("thumbsMinimizedOnly", v)
+            }
+        }
+        Field {
             title: I18n.tr("Open-app indicators")
             Toggle {
                 checked: page.dockVal("showIndicators", true)

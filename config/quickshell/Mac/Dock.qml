@@ -108,6 +108,8 @@ Scope {
     property bool showIndicators: true
     property bool bounceOnLaunch: true
     property bool showThumbs: true
+    // macOS: open windows stay in their app's icon and get a tile only while minimized.
+    property bool thumbsMinimizedOnly: true
     property bool windowCapture: true
     property int hideDelay: 450
 
@@ -427,7 +429,7 @@ Scope {
         monitor = ""; iconSize = 52; magnification = 1.7; magnificationEnabled = true;
         spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;
-        showIndicators = true; bounceOnLaunch = true; showThumbs = true; windowCapture = true;
+        showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
         iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = [];
 
         if (bar) {
@@ -456,7 +458,7 @@ Scope {
     readonly property string settingsSig: [
         dockEnabled, settingsEnabled, desktopIcons, desktopIconSize, iconSize, magnification, magnificationEnabled,
         spacing, margin, cornerRadius, String(accent), fontFamily, hideMode, hideDelay, monitor, showTrash,
-        showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, iconTint, iconTintColor,
+        showLabels, showIndicators, bounceOnLaunch, showThumbs, thumbsMinimizedOnly, windowCapture, iconTint, iconTintColor,
         iconTintStrength, JSON.stringify(pinnedFolders)
     ].join("|")
 
@@ -464,6 +466,7 @@ Scope {
     onShowTrashChanged: { rebuild(); if (showTrash) trashCheck(); }
     onPinnedFoldersChanged: { probePinnedPaths(); rebuild(); if (settingsReady && !applyingStore) saveTimer.restart(); }
     onShowThumbsChanged: rebuild()
+    onThumbsMinimizedOnlyChanged: rebuild()
     onWindowCaptureChanged: rebuild()
 
     property bool settingsReady: false
@@ -475,7 +478,8 @@ Scope {
             iconSize: iconSize, magnification: magnification, magnificationEnabled: magnificationEnabled, spacing: spacing,
             margin: margin, cornerRadius: cornerRadius, accent: String(accent), fontFamily: fontFamily, hideMode: hideMode,
             hideDelay: hideDelay, monitor: monitor, showTrash: showTrash, showLabels: showLabels, showIndicators: showIndicators,
-            bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, windowCapture: windowCapture, iconTint: iconTint,
+            bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, thumbsMinimizedOnly: thumbsMinimizedOnly,
+            windowCapture: windowCapture, iconTint: iconTint,
             iconTintColor: iconTintColor, iconTintStrength: iconTintStrength, pinnedFolders: pinnedFolders
         };
         Settings.patch("dock", o);
@@ -487,7 +491,7 @@ Scope {
             "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
             "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
-            "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders"
+            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders"
         ];
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
@@ -553,6 +557,25 @@ Scope {
     }
 
     Timer { id: youngWin; interval: 250; repeat: false; onTriggered: root.rebuild() }
+
+    property var minSeq: ({})
+    property int minSeqNext: 0
+
+    // hyprlerp minimizes in place (foreign-toplevel state); stock Hyprland parks windows on special:minimized.
+    function isMinimized(tl, ipc) {
+        if (tl && tl.minimized === true) return true;
+        return !!(ipc && ipc.workspace && ipc.workspace.name === "special:minimized");
+    }
+
+    Instantiator {
+        model: ToplevelManager.toplevels
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onMinimizedChanged() { minimizedSoon.restart(); }
+        }
+    }
+    Timer { id: minimizedSoon; interval: 60; repeat: false; onTriggered: root.rebuild() }
 
     function iconSrc(icon, logicalPx) {
         var px = Math.max(16, Math.round((logicalPx || iconSize) * uiS));
@@ -1015,27 +1038,38 @@ Scope {
         }
         winOwner = owner;
 
+        var nextMinSeq = ({});
         for (var wIdx = 0; wIdx < tls.length; wIdx++) {
             var tl = tls[wIdx];
             if (!tl || !tl.appId) continue;
             // Assigned before the workspace filter so the young-window gate means "just opened".
             var winId = winIdFor(tl);
-            var tlHypr = hyprFor(tl);
-            var wsObj = tlHypr && tlHypr.lastIpcObject ? tlHypr.lastIpcObject.workspace : null;
-            if (!wsObj || wsObj.id === undefined) continue;
-            var monName = owner[wsObj.id];
-            if (monName === undefined) continue;
+            var tlHypr = hyprFor(tl), tlIpc = tlHypr ? tlHypr.lastIpcObject : null;
+            var wsObj = tlIpc ? tlIpc.workspace : null;
+            var minimized = isMinimized(tl, tlIpc);
+            if (minimized) nextMinSeq[winId] = minSeq[winId] !== undefined ? minSeq[winId] : ++minSeqNext;
+            // Minimized tiles stay on their monitor's Dock (or the only Dock) whatever workspace is shown.
+            var monName = (wsObj && wsObj.id !== undefined) ? owner[wsObj.id] : undefined;
+            if (minimized) monName = root.monitor !== "" ? root.monitor : (monName !== undefined ? monName : monitorNameOf(tl));
+            if (monName === undefined || winsByMon[monName] === undefined) continue;
             var monCfg = cfgByMon[monName] || ({});
             if (root.litePolicy || monCfg.showThumbs === false) continue;
-            if ((!root.capturePolicy || monCfg.windowCapture === false) && seen[keyOf(appOf(tl))]) continue;
+            var minOnly = monCfg.thumbsMinimizedOnly !== undefined ? monCfg.thumbsMinimizedOnly !== false : root.thumbsMinimizedOnly;
+            if (minOnly ? !minimized : !(wsObj && owner[wsObj.id] === monName)) continue;
+            // Without capture a tile would only repeat a pinned app's icon; a minimized tile still says which window is down.
+            if (!minOnly && (!root.capturePolicy || monCfg.windowCapture === false) && seen[keyOf(appOf(tl))]) continue;
             var e3 = lookup(appOf(tl));
             if (winAge(tl) < 200) { if (!youngWin.running) youngWin.start(); continue; }
             var own3 = isShellApp(tl.appId);
             winsByMon[monName].push({
                 kind: "win", key: "win:" + winId, tl: tl, name: own3 ? (tl.title || "Lerp") : (e3 ? e3.name : tl.appId),
-                icon: own3 ? logoPath : (e3 ? e3.icon : tl.appId.toLowerCase()), entry: null, running: false, pinned: false
+                icon: own3 ? logoPath : (e3 ? e3.icon : tl.appId.toLowerCase()), entry: null, running: false, pinned: false,
+                order: minOnly ? nextMinSeq[winId] : 0, at: wIdx
             });
         }
+        minSeq = nextMinSeq;
+        // Minimized tiles line up in minimize order, newest next to the Trash.
+        for (var wm in winsByMon) winsByMon[wm].sort(function (a, b) { return (a.order - b.order) || (a.at - b.at); });
         // Keep ids for every live toplevel, not just the ones shown: a window that comes back
         // into view (workspace switch) must reuse its key, or it re-enters young and pops in late.
         var keep = [];

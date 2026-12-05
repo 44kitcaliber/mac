@@ -37,6 +37,7 @@ QtObject {
     readonly property var showIndicators: target ? target.showIndicators : undefined
     readonly property var showLabels: target ? target.showLabels : undefined
     readonly property var showThumbs: target ? target.showThumbs : undefined
+    readonly property var thumbsMinimizedOnly: target ? target.thumbsMinimizedOnly : undefined
     readonly property var showTrash: target ? target.showTrash : undefined
     readonly property var spacing: target ? target.spacing : undefined
     readonly property var userName: target ? target.userName : undefined
