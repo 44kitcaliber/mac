@@ -471,7 +471,11 @@ PageBase {
                 enabled: page.shadowsOn
                 model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe"), I18n.tr("Custom")]
                 current: page.shadowPresets.indexOf(page.shadowPreset)
-                onPicked: i => page.setAppearance("shadowPreset", page.shadowPresets[i])
+                onPicked: i => {
+                    page.setAppearance("shadowPreset", page.shadowPresets[i]);
+                    // Tahoe windows carry a 1 px black outline; choosing the preset turns it on.
+                    if (page.shadowPresets[i] === "tahoe") page.setAppearance("windowOutline", true);
+                }
             }
         }
         Field {
@@ -521,6 +525,14 @@ PageBase {
                 leftLabel: I18n.tr("Tight"); rightLabel: I18n.tr("Wide")
                 value: Math.max(0, page.shadowNum("shadowInactiveSize", 9))
                 onMoved: v => page.setAppearance("shadowInactiveSize", Math.round(v))
+            }
+        }
+        Field {
+            title: I18n.tr("Window outline")
+            subtitle: I18n.tr("A 1 px black line around every window, as on macOS Tahoe.")
+            Toggle {
+                checked: appearanceData.windowOutline === true
+                onToggled: v => page.setAppearance("windowOutline", v)
             }
         }
         Field {
