@@ -1013,10 +1013,11 @@ Scope {
         }
         winOwner = owner;
 
-        var liveWins = [];
         for (var wIdx = 0; wIdx < tls.length; wIdx++) {
             var tl = tls[wIdx];
             if (!tl || !tl.appId) continue;
+            // Assigned before the workspace filter so the young-window gate means "just opened".
+            var winId = winIdFor(tl);
             var tlHypr = hyprFor(tl);
             var wsObj = tlHypr && tlHypr.lastIpcObject ? tlHypr.lastIpcObject.workspace : null;
             if (!wsObj || wsObj.id === undefined) continue;
@@ -1025,8 +1026,7 @@ Scope {
             var monCfg = cfgByMon[monName] || ({});
             if (root.litePolicy || monCfg.showThumbs === false) continue;
             if ((!root.capturePolicy || monCfg.windowCapture === false) && seen[keyOf(appOf(tl))]) continue;
-            var e3 = lookup(appOf(tl)), winId = winIdFor(tl);
-            liveWins.push(tl);
+            var e3 = lookup(appOf(tl));
             if (winAge(tl) < 200) { if (!youngWin.running) youngWin.start(); continue; }
             var own3 = isShellApp(tl.appId);
             winsByMon[monName].push({
@@ -1034,8 +1034,10 @@ Scope {
                 icon: own3 ? logoPath : (e3 ? e3.icon : tl.appId.toLowerCase()), entry: null, running: false, pinned: false
             });
         }
+        // Keep ids for every live toplevel, not just the ones shown: a window that comes back
+        // into view (workspace switch) must reuse its key, or it re-enters young and pops in late.
         var keep = [];
-        for (var ki = 0; ki < winIdList.length; ki++) if (liveWins.indexOf(winIdList[ki].tl) >= 0) keep.push(winIdList[ki]);
+        for (var ki = 0; ki < winIdList.length; ki++) if (tls.indexOf(winIdList[ki].tl) >= 0) keep.push(winIdList[ki]);
         winIdList = keep;
 
         var tail = [];
@@ -1081,11 +1083,16 @@ Scope {
 
     property var busyMonitors: ({})
     property var monData: []
+    property string monText: ""
     onMonDataChanged: rebuild()
 
     function refreshBusy() {
         var mt = HyprlandRequest.request(Hyprland.requestSocketPath, "j/monitors");
-        try { root.monData = JSON.parse(mt); } catch (err) { root.monData = []; }
+        // Reassign only on change: every Hyprland event lands here, and a fresh array rebuilt the Dock each time.
+        if (mt !== root.monText) {
+            root.monText = mt;
+            try { root.monData = JSON.parse(mt); } catch (err) { root.monData = []; }
+        }
         var ct = HyprlandRequest.request(Hyprland.requestSocketPath, "j/clients");
         try { root.computeBusy(JSON.parse(ct)); } catch (err2) { root.computeBusy([]); }
     }
@@ -1105,11 +1112,30 @@ Scope {
                 busy[mon.name] = true; break;
             }
         }
-        busyMonitors = busy;
+        if (JSON.stringify(busy) !== JSON.stringify(busyMonitors)) busyMonitors = busy;
     }
 
-    Connections { target: Hyprland; function onRawEvent(event) { busyDebounce.restart(); tickDebounce.restart(); } }
-    Timer { id: busyDebounce; interval: 120; repeat: false; onTriggered: root.refreshBusy() }
+    // Events that cannot change Dock items; anything else may move, minimize or reveal windows.
+    readonly property var quietEvents: ["windowtitle", "windowtitlev2", "activewindow", "activewindowv2", "activelayout",
+        "screencast", "screencastv2", "urgent", "bell", "submap", "custom"]
+    property bool eventRebuild: false
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (root.quietEvents.indexOf(event.name) < 0) root.eventRebuild = true;
+            busyDebounce.restart(); tickDebounce.restart();
+        }
+    }
+    // One rebuild per burst: a workspace switch fires several events, and each rebuild may move tiles.
+    Timer {
+        id: busyDebounce; interval: 120; repeat: false
+        onTriggered: {
+            var tick = root.rebuildTick;
+            root.refreshBusy();
+            if (root.eventRebuild && root.rebuildTick === tick) root.rebuild();
+            root.eventRebuild = false;
+        }
+    }
 
     Component.onCompleted: { Quickshell.execDetached(["mkdir", "-p", configDir]); rebuild(); refreshBusy(); trashCheck(); }
 
