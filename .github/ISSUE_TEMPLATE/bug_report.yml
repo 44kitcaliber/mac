@@ -1,0 +1,101 @@
+name: Bug Report
+description: Report a UI, animation, glass, or interaction bug in the Mac shell, LerpSettings, LerpLock, or LerpGreeter.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please fill out all required fields and attach a screenshot or short clip for visual bugs.
+        If this is an installer, Hyprland config, or distro package issue, open it in `thelerp/lerp` instead.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing open and closed issues and this is not a duplicate.
+          required: true
+        - label: I tested on the latest release or `nightly` build.
+          required: true
+        - label: I reproduced this without third-party plugins or custom QML edits.
+          required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Shell component
+      options:
+        - Menu Bar
+        - Dock
+        - Control Center
+        - Spotlight
+        - Alt-Tab Switcher
+        - Lerp Settings
+        - Lock Screen (LerpLock)
+        - Login Greeter UI (LerpGreeter)
+        - Notifications / OSD / Overview
+        - UI Kit / Shared controls
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: appearance
+    attributes:
+      label: Appearance and glass mode
+      options:
+        - Dark Mode - Liquid Glass
+        - Light Mode - Liquid Glass
+        - Dark Mode - Frost
+        - Light Mode - Frost
+        - Dark Mode - Blur off (Solid)
+        - Light Mode - Blur off (Solid)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: hardware
+    attributes:
+      label: Graphics / Environment
+      options:
+        - Bare metal - AMD
+        - Bare metal - Intel
+        - Bare metal - NVIDIA
+        - Bare metal - Hybrid (Intel/AMD + NVIDIA)
+        - Virtual Machine (QEMU/KVM, VirtualBox, VMware)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Distro, scale, and Lerp version
+      placeholder: "e.g., Arch Linux, 2560x1440 @ 1.25x, nightly (5a0b7f7)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs expected behavior
+      placeholder: Describe what you see and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click or press ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots / video and logs
+      description: Attach screenshots or a short recording for visual issues. If there are QML errors, paste the relevant lines from `~/.local/state/lerp/Lerp.log` as text.

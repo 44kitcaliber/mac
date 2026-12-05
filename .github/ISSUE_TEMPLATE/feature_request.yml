@@ -1,0 +1,36 @@
+name: Feature Request
+description: Propose a UI improvement or feature for the Mac shell, Settings, Lock Screen, or Greeter UI.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this has not already been requested.
+          required: true
+        - label: This belongs in `thelerp/mac` (UI frontend) rather than `lerp` or `core`.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What experience or workflow would this improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the UI, interaction, and behavior (including Dark/Light mode and blur-off states if applicable).
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: Visual reference
+      description: Optional screenshots, mockups, or macOS behavior reference.
