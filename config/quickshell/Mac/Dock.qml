@@ -1154,10 +1154,6 @@ Scope {
 
     Variants {
         model: (root.settingsReady && root.dockEnabled) ? Quickshell.screens : []
-        Scope {
-            required property var modelData
-            DockGlassWindow { host: root; screenInfo: modelData; dockWin: fgDock }
-            DockWindow { id: fgDock; host: root; screenInfo: modelData; externalGlass: true }
-        }
+        DockWindow { host: root; screenInfo: modelData }
     }
 }

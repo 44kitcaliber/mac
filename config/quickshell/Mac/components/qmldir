@@ -46,7 +46,6 @@ BarPalettes 1.0 BarPalettes.qml
 DockViewMetrics 1.0 DockViewMetrics.qml
 ImeIndicator 1.0 ImeIndicator.qml
 DockWindow 1.0 DockWindow.qml
-DockGlassWindow 1.0 DockGlassWindow.qml
 NotifBackdropWindow 1.0 NotifBackdropWindow.qml
 GlobalShortcutsDialog 1.0 GlobalShortcutsDialog.qml
 FolderPicker 1.0 FolderPicker.qml

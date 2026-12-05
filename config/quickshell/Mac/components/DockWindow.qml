@@ -11,24 +11,8 @@ PanelWindow {
     id: win
     required property var host
     required property var screenInfo
-    property bool externalGlass: false
     readonly property var mon: screenInfo || ({})
     readonly property bool solid: GlassPolicy.panelSolid
-    readonly property real glassY: dock.y
-    readonly property real glassW: (win.appearBusy ? row.width : (win.localTotalW0 + ui.magExtraW))
-        + host.hPad * 2 + win.dDockPluginsRoom + win.pinGap
-    readonly property real glassH: dock.height
-    readonly property real glassRestMaskW: maskItem.restDockW
-    readonly property real glassHoverMaskW: maskItem.hoverMaskW
-    readonly property real glassHoverTop: Math.max(0, ui.activeTop - Math.round(52 * host.labelK))
-    readonly property bool glassHoverActive: hh.hovered || ui.strength > 0.001 || win.pinGap > 0.5 || win.appearBusy
-    readonly property bool glassAnimating: ui.strengthMoving || ui.ptrDirty || win.appearBusy
-        || Math.abs(win.pinGap - win.pinGapTarget) > 0.1
-        || Math.abs(dock.y - dock.targetY) > 0.5
-    readonly property bool tipShown: ui.tipOn
-    readonly property var tipCellData: ui.tipCell ? ui.tipCell.cellData : ui.tipCellData
-    readonly property real tipAnchorX: dock.x + ui.tipAnchorX
-    readonly property real tipAnchorY: dock.y + ui.tipAnchorY
     screen: screenInfo
     readonly property var sd: {
         Settings.generation;
@@ -152,8 +136,6 @@ PanelWindow {
     property int localAppCount: 0
     property int localSepCount: 0
     property string localSig: ""
-    property bool appearBusy: false
-    Timer { id: appearTimer; interval: Math.max(360, host.leaveMs + 60); repeat: false; onTriggered: win.appearBusy = false }
     readonly property real localTotalW0: Math.max(0, localAppCount * (win.dIconSize + win.dSpacing)
                                                      + localSepCount * (host.sepWidth + win.dSpacing) - win.dSpacing)
     readonly property real dDockPluginSpacing: Math.max(2, Math.round(win.dSpacing / 2))
@@ -230,13 +212,8 @@ PanelWindow {
         var s = sig.join("|");
         if (s !== win.localSig) {
             win.localSig = s;
-            var anyAppear = anyLeaving;
             var map = {};
-            for (var mi = 0; mi < list.length; mi++) {
-                map[list[mi].key] = list[mi];
-                if (list[mi].fresh) anyAppear = true;
-            }
-            if (anyAppear) { win.appearBusy = true; appearTimer.restart(); }
+            for (var mi = 0; mi < list.length; mi++) map[list[mi].key] = list[mi];
             win.localMap = map;
             win.localItems = list;
             win.dockValues = list.map(function (it) { return { key: it.key }; });
@@ -302,8 +279,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: win.dHideMode === "never" ? win.dBgHeight + win.dMargin : 0
 
-    WlrLayershell.namespace: win.externalGlass ? "lerp-dock-drag" : "lerp-dock"
-    WlrLayershell.layer: (OverviewService.open || OverviewService.nativeOpen) ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.namespace: "lerp-dock"
+    WlrLayershell.layer: WlrLayer.Top
 
     mask: Region { item: maskItem }
 
@@ -532,25 +509,6 @@ PanelWindow {
         }
         readonly property bool tucked: wantsHide && !revealed && !menuOpen && !dragging && !tearing && !fileDrag && !dragHover
         readonly property real refLeft: (width - win.localTotalW0 - win.dDockPluginsRoom) / 2
-        readonly property real magExtraW: {
-            if (ui.strength <= 0.001 || win.dEffMag <= 1.001) return 0;
-            var list = win.localItems || [];
-            var step = win.dIconSize + win.dSpacing;
-            var sepStep = host.sepWidth + win.dSpacing;
-            var half = win.dIconSize / 2;
-            var R = win.dMagRadius;
-            var gain = win.dIconSize * (win.dEffMag - 1) * ui.strength;
-            var relX = ui.mx - ui.refLeft;
-            var extra = 0;
-            for (var i = 0; i < list.length; i++) {
-                var it = list[i];
-                if (!it || it.kind === "sep" || it.leaving) continue;
-                var c0 = it.nA * step + it.nS * sepStep + half;
-                var dist = Math.abs(relX - c0);
-                if (dist < R) extra += gain * 0.5 * (1 + Math.cos(Math.PI * dist / R));
-            }
-            return extra;
-        }
         readonly property real activeTop: height - win.dMargin - win.dBgHeight
                                           - win.dIconSize * (win.dEffMag - 1) - 12
         readonly property bool active: dragging || (hh.hovered && !tucked && pointerInBand)
@@ -626,7 +584,6 @@ PanelWindow {
             Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
 
             DockGlassChrome {
-                visible: !win.externalGlass
                 anchors.fill: parent
                 host: win.host
                 solid: win.solid
@@ -860,7 +817,7 @@ PanelWindow {
             DockHoverLabel {
                 id: sharedTip
                 z: 20
-                visible: !win.externalGlass && opacity > 0.001
+                visible: opacity > 0.001
                 opacity: ui.tipOn ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                 host: win.host
