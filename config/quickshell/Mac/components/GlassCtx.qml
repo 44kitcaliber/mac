@@ -9,4 +9,5 @@ QtObject {
     property color borderTint: "#8A9AB5"
     property real borderAmount: (GlassPolicy.mode === "frost" || solid || GlassPolicy.nativeLiquid) ? 0 : 1
     property bool whiteEdge: true
+    property bool analytical: true
 }

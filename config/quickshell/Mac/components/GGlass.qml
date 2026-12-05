@@ -7,7 +7,7 @@ Item {
 
     required property var gx
     property real cornerR: 22
-    property bool analytical: true
+    property bool analytical: gx && gx.analytical !== undefined ? gx.analytical : true
     readonly property bool useAnalytical: gg.analytical && bd.available && !gg.gx.solid && GlassPolicy.nativeMaterial
 
     BackdropShape {

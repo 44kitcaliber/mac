@@ -142,6 +142,8 @@ PanelWindow {
             veil: host.panelDarkMode ? 0.6 : 0
             tint: host.glassOpacity
             whiteEdge: false
+            // Keep Spotlight on alpha-mask blur so the split shader and discs match.
+            analytical: false
         }
 
         Item {
