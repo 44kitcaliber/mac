@@ -446,6 +446,9 @@ PageBase {
 
     // Compositor window shadows (HyprConfigService applies them; soft, inactive and rim need hyprlerp).
     readonly property bool shadowsOn: appearanceData.windowShadows !== false
+    readonly property var shadowPresets: ["lerp", "tahoe", "custom"]
+    readonly property string shadowPreset: shadowPresets.indexOf(appearanceData.shadowPreset) >= 0 ? appearanceData.shadowPreset : "lerp"
+    readonly property bool shadowCustom: shadowPreset === "custom"
     function shadowNum(key, fallback) { var v = appearanceData[key]; return v === undefined ? fallback : Number(v); }
     function setAppearance(key, value) { if (settings) settings.set("appearance", key, value); }
 
@@ -461,8 +464,20 @@ PageBase {
             }
         }
         Field {
+            title: I18n.tr("Style")
+            subtitle: I18n.tr("Tahoe matches macOS 26 window shadows exactly, including lighter shadows on background windows.")
+            opacity: page.shadowsOn ? 1 : 0.45
+            SPopUp {
+                enabled: page.shadowsOn
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe"), I18n.tr("Custom")]
+                current: page.shadowPresets.indexOf(page.shadowPreset)
+                onPicked: i => page.setAppearance("shadowPreset", page.shadowPresets[i])
+            }
+        }
+        Field {
             title: I18n.tr("Size")
             subtitle: I18n.tr("How far the shadow of the focused window spreads.")
+            visible: page.shadowCustom
             opacity: page.shadowsOn ? 1 : 0.45
             Slider {
                 width: 200
@@ -476,6 +491,7 @@ PageBase {
         Field {
             title: I18n.tr("Soft falloff")
             subtitle: I18n.tr("Fade the shadow like a Gaussian blur, as on macOS Tahoe.")
+            visible: page.shadowCustom
             opacity: page.shadowsOn ? 1 : 0.45
             Toggle {
                 enabled: page.shadowsOn
@@ -486,6 +502,7 @@ PageBase {
         Field {
             title: I18n.tr("Smaller on inactive windows")
             subtitle: I18n.tr("Give background windows a shorter shadow so the focused one stands out.")
+            visible: page.shadowCustom
             opacity: page.shadowsOn ? 1 : 0.45
             Toggle {
                 enabled: page.shadowsOn
@@ -495,7 +512,7 @@ PageBase {
         }
         Field {
             title: I18n.tr("Inactive size")
-            visible: page.shadowNum("shadowInactiveSize", -1) >= 0
+            visible: page.shadowCustom && page.shadowNum("shadowInactiveSize", -1) >= 0
             opacity: page.shadowsOn ? 1 : 0.45
             Slider {
                 width: 200
