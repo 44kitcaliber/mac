@@ -23,13 +23,49 @@ Item {
 
     signal actionRequested(string actionKey, var targetItem, var selection)
 
-    readonly property real k: menuScale
-    readonly property real radius: 14 * k
-    readonly property real pad: Math.round(6 * k)
-    width: Math.round(248 * k)
+    // dock.desktopMenuStyle: "lerp" keeps the original menu (scaled with the Dock labels);
+    // "tahoe" draws it like the bar menus: MenuGlassChrome, MenuRow rows (24 px, 11 px separators,
+    // the shared label inset), radius 12, 5 px padding, as wide as its longest row (190-380).
+    property string menuStyle: "lerp"
+    readonly property bool tahoe: menuStyle === "tahoe"
+    property QtObject rowHost: QtObject {
+        readonly property bool panelDarkMode: dctx.dark
+        readonly property color accent: dctx.app.accent
+        readonly property string menuLabelInset: Settings.bar && Settings.bar.menuLabelInset === "lerp" ? "lerp" : "tahoe"
+    }
+    readonly property string rowFont: Theme.fontForWeight(Font.Normal, dctx.app.fam)
+    property real tahoeW: 190
+    TextMetrics {
+        id: tm
+        font.family: dctx.rowFont
+        font.pixelSize: 13
+    }
+    function measure(rows) {
+        var w = 0;
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            if (r.t === "sep") continue;
+            if (r.t === "colors") { w = Math.max(w, 9 + dctx.app.folderSwatches.length * 22); continue; }
+            tm.text = r.t;
+            w = Math.max(w, 32 + Math.ceil(tm.advanceWidth) + 12);
+        }
+        return Math.max(190, Math.min(380, w + 10));
+    }
+
+    readonly property real k: tahoe ? 1 : menuScale
+    readonly property real radius: tahoe ? 12 : 14 * k
+    readonly property real pad: tahoe ? 5 : Math.round(6 * k)
+    width: tahoe ? tahoeW : Math.round(248 * k)
     height: col.height + 2 * pad
 
+    MenuGlassChrome {
+        visible: dctx.tahoe
+        dark: dctx.dark
+        glassTint: dctx.dark ? Math.max(GlassPolicy.opacity, 0.55) : GlassPolicy.opacity
+    }
+
     LGlass {
+        visible: !dctx.tahoe
         anchors.fill: parent
         dark: dctx.dark
         cornerR: dctx.radius
@@ -39,6 +75,7 @@ Item {
 
     MenuBorder {
         z: 2
+        visible: !dctx.tahoe && !Theme.glassCompositorRim
         cornerR: dctx.radius
         dark: dctx.dark
     }
@@ -113,6 +150,7 @@ Item {
 
     function show(it, mx, my) {
         menuModel = buildModel(it);
+        if (tahoe) tahoeW = measure(menuModel);
         item = it;
         clickX = mx; clickY = my;
         Qt.callLater(function () { dctx.positionAt(); });
@@ -142,40 +180,53 @@ Item {
                 readonly property bool sep: modelData.t === "sep"
                 readonly property bool colors: modelData.t === "colors"
                 width: parent.width
-                height: sep ? Math.round(11 * dctx.k) : (colors ? Math.round(30 * dctx.k) : Math.round(26 * dctx.k))
+                height: dctx.tahoe ? (sep ? 11 : (colors ? 26 : 24))
+                    : (sep ? Math.round(11 * dctx.k) : (colors ? Math.round(30 * dctx.k) : Math.round(26 * dctx.k)))
 
+                MenuRow {
+                    visible: dctx.tahoe && !mrow.colors
+                    anchors.fill: parent
+                    host: dctx.rowHost
+                    barPal: null
+                    fontFamily: dctx.rowFont
+                    separator: mrow.sep
+                    lead: true
+                    desktopGlyph: mrow.modelData.ic || ""
+                    label: mrow.sep ? "" : mrow.modelData.t
+                    onClicked: dctx.run(mrow.modelData.k)
+                }
                 Rectangle {
-                    visible: mrow.sep
+                    visible: !dctx.tahoe && mrow.sep
                     anchors.verticalCenter: parent.verticalCenter
                     x: Math.round(8 * dctx.k); width: parent.width - Math.round(16 * dctx.k); height: 1
                     color: dctx.dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.12)
                 }
                 Rectangle {
-                    visible: !mrow.sep && !mrow.colors && mMa.containsMouse
+                    visible: !dctx.tahoe && !mrow.sep && !mrow.colors && mMa.containsMouse
                     anchors.fill: parent
                     radius: Math.round(6 * dctx.k)
                     color: dctx.app.accent
                 }
                 Row {
                     visible: mrow.colors
-                    x: Math.round(32 * dctx.k)
+                    x: dctx.tahoe ? 9 : Math.round(32 * dctx.k)
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: Math.round(8 * dctx.k)
+                    spacing: dctx.tahoe ? 6 : Math.round(8 * dctx.k)
                     Repeater {
                         model: dctx.app.folderSwatches
                         delegate: DesktopColorDot {
                             required property var modelData
                             swatchColor: modelData.color
                             active: dctx.activeDirColor === modelData.name
-                            dotSize: Math.round(18 * dctx.k)
-                            glyphSize: Math.round(11 * dctx.k)
+                            dotSize: dctx.tahoe ? 16 : Math.round(18 * dctx.k)
+                            glyphSize: dctx.tahoe ? 10 : Math.round(11 * dctx.k)
                             activeBorderAlpha: 0.85
                             onClicked: dctx.run("color:" + modelData.name)
                         }
                     }
                 }
                 DesktopGlyph {
-                    visible: !mrow.sep && !mrow.colors && !!mrow.modelData.ic
+                    visible: !dctx.tahoe && !mrow.sep && !mrow.colors && !!mrow.modelData.ic
                     x: Math.round(10 * dctx.k)
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.round(15 * dctx.k); height: width
@@ -184,7 +235,7 @@ Item {
                            : (dctx.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.78))
                 }
                 Text {
-                    visible: !mrow.sep && !mrow.colors
+                    visible: !dctx.tahoe && !mrow.sep && !mrow.colors
                     x: Math.round(33 * dctx.k)
                     width: parent.width - x - Math.round(10 * dctx.k)
                     anchors.verticalCenter: parent.verticalCenter
@@ -199,7 +250,7 @@ Item {
                     id: mMa
                     anchors.fill: parent
                     hoverEnabled: true
-                    enabled: !mrow.sep && !mrow.colors
+                    enabled: !dctx.tahoe && !mrow.sep && !mrow.colors
                     onClicked: dctx.run(mrow.modelData.k)
                 }
             }

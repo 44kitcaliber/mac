@@ -1170,6 +1170,7 @@ Scope {
                         app: root
                         dark: root.darkMode
                         menuScale: root.dock ? root.dock.labelK : 1
+                        menuStyle: root.dock && root.dock.desktopMenuStyle === "tahoe" ? "tahoe" : "lerp"
                         surfaceWidth: w.width
                         surfaceHeight: w.height
                         screenName: screenScope.modelData.name

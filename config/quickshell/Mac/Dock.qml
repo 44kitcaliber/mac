@@ -19,6 +19,8 @@ Scope {
     property bool settingsEnabled: true
     property bool desktopIcons: true
     property int desktopIconSize: 64
+    // Desktop context menu style (components/desktop/DesktopContextMenu.qml): "lerp" | "tahoe".
+    property string desktopMenuStyle: "lerp"
     property var bar: hub ? hub.bar : null
     readonly property string userName: XdgDirs.userName
 
@@ -477,7 +479,7 @@ Scope {
         });
         Quickshell.execDetached(["rm", "-f", Paths.config("lerp/lock/settings.json")]);
         Settings.reset("glass");
-        Settings.patch("dock", { styleShader: "lerp", styleTint: "lerp", styleRim: "lerp", styleGeometry: "lerp" });
+        Settings.patch("dock", { styleShader: "lerp", styleTint: "lerp", styleRim: "lerp", styleGeometry: "lerp", desktopMenuStyle: "lerp" });
         saveSettings();
     }
 
@@ -518,7 +520,7 @@ Scope {
             "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
             "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders",
-            "styleShader", "styleTint", "styleRim", "styleGeometry", "customBlur", "customThickness", "customBezel",
+            "styleShader", "styleTint", "styleRim", "styleGeometry", "desktopMenuStyle", "customBlur", "customThickness", "customBezel",
             "customDispersion", "customProfile", "customTint", "customTintColor", "customSaturation", "customVeil",
             "customGrain", "customRim", "customOutline", "customHighlight", "customMenuBorder", "customPadH",
             "customPadTop", "customPadBottom"

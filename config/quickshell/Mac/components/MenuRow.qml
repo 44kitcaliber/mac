@@ -27,6 +27,8 @@ Item {
     readonly property bool mnemonicShown: showMnemonic && mnemonicIndex >= 0 && mnemonicIndex < label.length
     function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     property string glyph: ""
+    // A DesktopGlyph kind (desktop context menu icons), drawn in the same 15 px column as glyph.
+    property string desktopGlyph: ""
     // "check", "radio", "mixed" or "" for no mark.
     property string mark: ""
     // Tahoe inset (bar.menuLabelInset): label, mark and icon start 9 px inside the highlight;
@@ -82,6 +84,14 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 15; height: 15
         kind: row.glyph === "moon" ? "m_sleep" : (row.glyph === "gear" ? "m_settings" : row.glyph)
+        color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.iconCol)
+    }
+    DesktopGlyph {
+        visible: !row.separator && row.desktopGlyph !== "" && row.glyph === ""
+        x: 9
+        anchors.verticalCenter: parent.verticalCenter
+        width: 15; height: 15
+        kind: visible ? row.desktopGlyph : ""
         color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.iconCol)
     }
     Text {

@@ -24,6 +24,7 @@ PopoverSettingsFooter 1.0 PopoverSettingsFooter.qml
 BluetoothPopover 1.0 BluetoothPopover.qml
 KeyboardPopover 1.0 KeyboardPopover.qml
 MenuPopoverBase 1.0 MenuPopoverBase.qml
+MenuGlassChrome 1.0 MenuGlassChrome.qml
 MenuPopover 1.0 MenuPopover.qml
 TrayMenuPopover 1.0 TrayMenuPopover.qml
 WifiContent 1.0 WifiContent.qml

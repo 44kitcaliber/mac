@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import UI
 import LerpCore
 
@@ -101,43 +100,9 @@ Item {
         if (event.key === Qt.Key_Shift) base.shiftHeld = false;
     }
 
-    // Tahoe 1:1 menu drop shadow (Gaussian sigma 7.5, dy +4, alpha 0.24 L / 0.30 D).
-    RectangularShadow {
-        z: -1
-        anchors.fill: parent
-        radius: 12
-        blur: 18
-        spread: 0.5
-        offset: Qt.vector2d(0, 4)
-        color: Qt.rgba(0, 0, 0, host.panelDarkMode ? 0.30 : 0.24)
-    }
-
-    LGlass {
-        anchors.fill: parent
+    MenuGlassChrome {
         dark: host.panelDarkMode
-        cornerR: 12
-        tint: GlassPolicy.menuTint(base.glassTint, host.panelDarkMode)
-        materialTint: GlassPolicy.menuMaterialTint(base.glassTint, host.panelDarkMode)
-    }
-
-    // Tahoe 1px outer outline (dark ~0.87, light ~0.20) + 1px inner glass rim.
-    Rectangle {
-        z: 2
-        anchors.fill: parent
-        anchors.margins: -1
-        radius: 13
-        color: "transparent"
-        border.width: 1
-        border.color: host.panelDarkMode ? Qt.rgba(0, 0, 0, 0.87) : Qt.rgba(0, 0, 0, 0.20)
-    }
-
-    Rectangle {
-        z: 2
-        anchors.fill: parent
-        radius: 12
-        color: "transparent"
-        border.width: 1
-        border.color: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.45)
+        glassTint: base.glassTint
     }
 
     Item {
