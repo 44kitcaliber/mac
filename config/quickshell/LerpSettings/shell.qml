@@ -36,6 +36,7 @@ ShellRoot {
     Binding { target: Theme; property: "type"; value: SettingsFacade.tokens.type || ({ caption: 10, small: 11, body: 13, title: 15, large: 18 }); restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "trafficLights"; value: SettingsFacade.appearance && SettingsFacade.appearance.trafficLights === "flat" ? "flat" : "liquid"; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "iconStyle"; value: SettingsFacade.appearance && SettingsFacade.appearance.iconStyle ? SettingsFacade.appearance.iconStyle : "default"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "iconStyleSource"; value: SettingsFacade.appearance && SettingsFacade.appearance.iconStyleSource === "wacos" ? "wacos" : "lerp"; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "highContrast"; value: SettingsFacade.bar.highContrast === true; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassEnabled"; value: SettingsFacade.glassMode() !== "none"; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassStyle"; value: SettingsFacade.glassMode(); restoreMode: Binding.RestoreNone }

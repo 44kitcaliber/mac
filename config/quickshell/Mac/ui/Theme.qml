@@ -14,6 +14,7 @@ QtObject {
     property string fontFamily: "Inter"
     property string iconStyle: "default"    // "default" | "dark" | "clear" | "tinted"
     property url iconTintShaderUrl: ""
+    property string iconStyleSource: "lerp"    // "lerp" | "wacos" (core pre-renders WacOS icons; no tint shader)
     readonly property var accentPalette: [
         { key: "blue",     name: "Blue",     c: "#0a84ff" },
         { key: "purple",   name: "Purple",   c: "#bf5af2" },

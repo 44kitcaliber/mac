@@ -403,6 +403,15 @@ PageBase {
             }
         }
         Field {
+            title: I18n.tr("Icon rendering")
+            subtitle: I18n.tr("Lerp tints icons live in the shell. WacOS bakes the Dark, Clear and Tinted looks into the icon cache, as WacOS does.")
+            SPopUp {
+                model: [I18n.tr("Lerp"), I18n.tr("WacOS")]
+                current: page.appearanceData.iconStyleSource === "wacos" ? 1 : 0
+                onPicked: i => { if (page.settings) page.settings.set("appearance", "iconStyleSource", i === 1 ? "wacos" : "lerp"); }
+            }
+        }
+        Field {
             title: I18n.tr("Window buttons")
             subtitle: I18n.tr("Glossy traffic lights or plain flat discs.")
             SPopUp {

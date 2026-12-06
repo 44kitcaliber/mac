@@ -49,6 +49,7 @@ var rows = [
     { id: "appearance.bluramount", title: "Blur amount", subtitle: "Backdrop blur radius", route: "appearance", keywords: "blur radius strength" },
     { id: "appearance.buttons", title: "Window buttons", subtitle: "Liquid or flat traffic lights", route: "appearance", keywords: "traffic lights window buttons liquid flat close minimize zoom" },
     { id: "appearance.iconstyle", title: "Icon & widget style", subtitle: "Default, Dark or Auto icon tiles", route: "appearance", keywords: "icon style dark tiles widgets" },
+    { id: "appearance.iconsource", title: "Icon rendering", subtitle: "Lerp live tint or WacOS pre-rendered icons", route: "appearance", keywords: "icon rendering wacos dark clear tinted source" },
     { id: "appearance.font", title: "Font", subtitle: "Interface typeface", route: "appearance", keywords: "font typeface typography" },
 
     // Wallpaper
