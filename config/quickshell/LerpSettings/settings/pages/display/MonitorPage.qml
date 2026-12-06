@@ -266,7 +266,7 @@ PageBase {
             title: I18n.tr("Dock size")
             Slider {
                 width: 200; from: 32; to: 96; stepSize: 1
-                value: page.dockVal("iconSize", 48)
+                value: page.dockVal("iconSize", 52)
                 onMoved: v => page.setDock("iconSize", Math.round(v))
             }
         }
@@ -291,7 +291,7 @@ PageBase {
             title: I18n.tr("Icon spacing")
             Slider {
                 width: 200; from: 0; to: 20; stepSize: 1
-                value: page.dockVal("spacing", 3)
+                value: page.dockVal("spacing", 6)
                 onMoved: v => page.setDock("spacing", Math.round(v))
             }
         }

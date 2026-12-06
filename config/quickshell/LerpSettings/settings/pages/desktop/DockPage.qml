@@ -87,7 +87,7 @@ PageBase {
                     from: 32
                     to: 128
                     stepSize: 1
-                    value: ctx.dock ? ctx.dock.iconSize : 48
+                    value: ctx.dock ? ctx.dock.iconSize : 52
                     label: I18n.tr("Size")
                     leftLabel: I18n.tr("Small")
                     rightLabel: I18n.tr("Large")

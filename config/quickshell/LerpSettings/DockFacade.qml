@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import LerpCore
 import LerpCore.I18n
+import LerpSystem
 import "settings/PageHelpers.js" as Helpers
 
 // Dock facade for Settings: store-backed settings plus display and pin state over shell IPC.
@@ -42,12 +44,12 @@ QtObject {
     readonly property bool dockEnabled: dockData.dockEnabled !== false
     readonly property bool desktopIcons: dockData.desktopIcons === true
     readonly property int desktopIconSize: dockData.desktopIconSize || 64
-    readonly property int iconSize: dockData.iconSize || 48
+    readonly property int iconSize: dockData.iconSize || 52
     readonly property real magnification: dockData.magnification || 1.7
     readonly property bool magnificationEnabled: dockData.magnificationEnabled !== false
-    readonly property real spacing: dockData.spacing !== undefined ? dockData.spacing : 3
-    readonly property real margin: dockData.margin !== undefined ? dockData.margin : 5
-    readonly property real cornerRadius: dockData.cornerRadius !== undefined ? dockData.cornerRadius : 19
+    readonly property real spacing: dockData.spacing !== undefined ? dockData.spacing : 6
+    readonly property real margin: dockData.margin !== undefined ? dockData.margin : 6
+    readonly property real cornerRadius: dockData.cornerRadius !== undefined ? dockData.cornerRadius : 18
     readonly property string hideMode: dockData.hideMode || "smart"
     readonly property int hideDelay: dockData.hideDelay !== undefined ? dockData.hideDelay : 450
     readonly property bool showTrash: dockData.showTrash !== false
@@ -68,6 +70,56 @@ QtObject {
 
     readonly property var glassOpacity: store && store.glass && store.glass.opacity !== undefined
         ? store.glass.opacity : 0.42
+
+    // Dock style sources per category (DockStyle: lerp / wacos / tahoe / custom) and the top-level preset.
+    function styleSource(category) { return DockStyle.sourceOf(dockData, category); }
+    readonly property string styleOverall: DockStyle.overall(dockData)
+
+    function hyprFloat(option, fallback) {
+        try {
+            var m = /float:\s*(-?[\d.]+)/.exec(String(HyprlandRequest.request(Hyprland.requestSocketPath, "getoption " + option)));
+            return m ? Number(m[1]) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+    // What the DockStyle sources resolve against. `lerp` estimates the compositor's global glass on
+    // the Dock in logical pixels, so "Custom" can start from the Lerp look.
+    function styleEnv() {
+        var screens = Quickshell.screens, scr = screens && screens.length ? screens[0] : null;
+        var scale = scr && scr.devicePixelRatio > 0 ? scr.devicePixelRatio : 1;
+        var shortPx = scr ? Math.min(scr.width, scr.height) * scale : 1080;
+        var monScale = Math.max(0.4, Math.min(1.5, Math.sqrt((shortPx / 2160) * (Math.max(scale, 0.5) / 1.5))));
+        var src = styleSource("geometry");
+        var pads = DockStyle.pads(src, iconSize, dockData);
+        var h = iconSize + pads.top + pads.bottom;
+        var pxScale = Math.max(0.65, Math.min(2, scale / 1.5));
+        var shapeScale = Math.max(0.45, Math.min(1, (h * scale) / (180 * Math.max(0.5, Math.min(2.5, pxScale)))));
+        var dark = barData.darkMode !== false;
+        return {
+            dark: dark, frost: GlassPolicy.mode === "frost", h: h, iconStyle: AppearanceService.iconStyle,
+            tintK: Math.max(0, Math.min(1, GlassPolicy.opacity / 0.84)),
+            userTintColor: (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint) ? GlassPolicy.tintColor : "",
+            lerp: {
+                blur: Math.round(10 * GlassPolicy.nativeBlurPx * monScale / scale) / 10,
+                thickness: Math.round(GlassPolicy.nativeThickness * shapeScale * monScale / scale),
+                bezel: Math.round(hyprFloat("decoration:lerp_liquid:bezel_width", 26) * shapeScale * monScale / scale),
+                dispersion: Math.round(100 * hyprFloat("decoration:lerp_liquid:dispersion", 0.06)
+                    * Math.max(0.45, Math.min(1.35, shortPx / 2160))) / 100,
+                saturation: GlassPolicy.nativeSaturation,
+                rim: GlassPolicy.rim,
+                grain: GlassPolicy.nativeGrain
+            }
+        };
+    }
+    function pickStyle(category, source) {
+        if (!facade.store) return;
+        facade.store.patch("dock", DockStyle.pickPatch(category, source, styleSource(category), styleEnv(), dockData));
+    }
+    function pickStylePreset(source) {
+        if (!facade.store) return;
+        facade.store.patch("dock", DockStyle.presetPatch(source, styleEnv(), dockData));
+    }
 
     property string pinError: ""
     property string pickerError: ""
