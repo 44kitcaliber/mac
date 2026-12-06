@@ -18,6 +18,7 @@ PageBase {
         }
     ]
 
+    readonly property var titlebarData: ctx.settings && ctx.settings.titlebars ? ctx.settings.titlebars : ({})
     property var browserIds: []
     property var browserNames: []
     property string currentBrowserId: ""
@@ -248,6 +249,37 @@ PageBase {
                 enabled: page.gapsAvailable
                 checked: page.gapsEnabled
                 onToggled: v => page.setGaps(v)
+            }
+        }
+    }
+
+    Card {
+        Field {
+            title: I18n.tr("Title bar style")
+            subtitle: I18n.tr("WacOS: a taller bar, larger lights and title, unhinted text and window corner radius 16, after WacOS's Tahoe theme.")
+            SPopUp {
+                model: [I18n.tr("Lerp"), I18n.tr("WacOS")]
+                current: page.titlebarData.style === "wacos" ? 1 : 0
+                onPicked: i => ctx.setTitlebars("style", i === 1 ? "wacos" : "lerp")
+            }
+        }
+        Field {
+            title: I18n.tr("Title position")
+            SPopUp {
+                readonly property var ids: ["auto", "center", "left"]
+                model: [I18n.tr("Style default"), I18n.tr("Centred"), I18n.tr("Left")]
+                current: Math.max(0, ids.indexOf(page.titlebarData.titleAlign || "auto"))
+                onPicked: i => ctx.setTitlebars("titleAlign", ids[i])
+            }
+        }
+        Field {
+            title: I18n.tr("Title hinting")
+            subtitle: I18n.tr("None keeps the font's own shapes and spacing, as macOS draws text. Compositor uses the session's font settings.")
+            SPopUp {
+                readonly property var ids: ["auto", "compositor", "none", "slight", "full"]
+                model: [I18n.tr("Style default"), I18n.tr("Compositor"), I18n.tr("None"), I18n.tr("Slight"), I18n.tr("Full")]
+                current: Math.max(0, ids.indexOf(page.titlebarData.titleHinting || "auto"))
+                onPicked: i => ctx.setTitlebars("titleHinting", ids[i])
             }
         }
     }
