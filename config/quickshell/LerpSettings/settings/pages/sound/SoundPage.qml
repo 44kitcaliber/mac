@@ -125,10 +125,13 @@ PageBase {
     }
 
     Component.onCompleted: infoProc.running = true
+    // The alert list depends on the sound effect source (macOS lists the owner's Mac sounds first).
+    readonly property string soundStyle: page.bar && page.bar.uiSoundStyle === "macos" ? "macos" : "lerp"
+    onSoundStyleChanged: if (!infoProc.running) infoProc.running = true
 
     Process {
         id: infoProc
-        command: ["sh", page.infoScript]
+        command: ["sh", page.infoScript, page.soundStyle]
         stdout: StdioCollector { onStreamFinished: page.parseInfo(text) }
     }
 
