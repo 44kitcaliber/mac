@@ -11,6 +11,7 @@ QtObject {
             return "file://" + encodeURI(n).replace(/#/g, "%23").replace(/\?/g, "%3F");
         return Quickshell.iconPath(n, true);
     }
+    function appSrc(name, logicalPx) { return src(name, logicalPx); }
     function cached(name, logicalPx) { return ""; }
     function resolve(value, logicalPx) { return src(value, logicalPx); }
 }

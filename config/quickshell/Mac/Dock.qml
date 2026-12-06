@@ -612,7 +612,7 @@ Scope {
     function iconSrc(icon, logicalPx) {
         var px = Math.max(16, Math.round((logicalPx || iconSize) * uiS));
         if (icon) {
-            var s = Icons.src(icon, px);
+            var s = Icons.appSrc(icon, px);
             if (s) return s;
             if (icon === "view-app-grid" && appsIconPath) return appsIconPath;
         }
