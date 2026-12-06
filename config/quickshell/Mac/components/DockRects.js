@@ -53,4 +53,31 @@ function revealed(local, dockWin, dockY, revealedY) {
     };
 }
 
-if (typeof module !== "undefined") module.exports = { valid: valid, same: same, plan: plan, owns: owns, revealed: revealed };
+// Where the next minimized tile will land, like macOS aiming the genie at the new slot.
+// items: the Dock row in order ({ kind, key, leaving }); a new tile goes just before
+// "sep:trash" (newest next to the Trash) or, with no tiles yet, right after "sep:win",
+// which also brings in "sep:trash". The centred row grows by delta, so the slot is
+// shifted left by delta / 2. x is measured from the current unmagnified row's left edge.
+function minimizeSlot(items, icon, spacing, sepW) {
+    var live = [], lefts = [], x = 0, hasWin = false;
+    for (var i = 0; i < (items || []).length; i++) {
+        var it = items[i];
+        if (!it || it.leaving) continue;
+        live.push(it);
+        lefts.push(x);
+        x += (it.kind === "sep" ? sepW : icon) + spacing;
+        if (it.kind === "win") hasWin = true;
+    }
+    var rowWidth = live.length ? x - spacing : 0;
+    var idx = -1;
+    for (var j = 0; j < live.length; j++) {
+        if (hasWin && live[j].key === "sep:trash") { idx = j; break; }
+        if (!hasWin && live[j].key === "sep:win") { idx = j + 1; break; }
+    }
+    if (idx < 0) return null;
+    var left = idx < live.length ? lefts[idx] : rowWidth + spacing;
+    var delta = icon + spacing + (hasWin ? 0 : sepW + spacing);
+    return { x: left - delta / 2, width: icon, rowWidth: rowWidth };
+}
+
+if (typeof module !== "undefined") module.exports = { valid: valid, same: same, plan: plan, owns: owns, revealed: revealed, minimizeSlot: minimizeSlot };

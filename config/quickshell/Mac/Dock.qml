@@ -655,6 +655,19 @@ Scope {
         return null;
     }
 
+    function isMinimizedTl(tl) {
+        var h = hyprFor(tl);
+        return isMinimized(tl, h ? h.lastIpcObject : null);
+    }
+
+    // True when a window minimized on this monitor gets its own tile (Settings: previews for minimized windows).
+    function minimizeTilesOn(name) {
+        if (root.litePolicy) return false;
+        var c = dockCfgFor(name) || ({});
+        if (c.showThumbs === false) return false;
+        return c.thumbsMinimizedOnly !== undefined ? c.thumbsMinimizedOnly !== false : root.thumbsMinimizedOnly;
+    }
+
     function windowsFor(key) {
         var k = keyOf(key);
         if (!k || !ToplevelManager.toplevels) return [];

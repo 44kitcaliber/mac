@@ -46,5 +46,26 @@ ok(destroy && /win\.rectsSent\[\w+\]\.tl\.unsetRectangle\(\)/.test(destroy[1]),
 const variants = /Variants\s*\{([\s\S]*?)\n {4}\}/.exec(dock);
 ok(variants && /required property var modelData/.test(variants[1]) && /screenInfo:\s*modelData/.test(variants[1]),
    'Dock.qml Variants delegate missing required property var modelData');
+// Minimize aims at the next minimized tile's slot (macOS), not at the app icon.
+const I = 48, S = 4, SEP = 9;
+const app = k => ({ kind: 'app', key: k }), sep = k => ({ kind: 'sep', key: k }), tile = k => ({ kind: 'win', key: k });
+// [a][b] | [trash]: the first tile lands where trash was, with a new separator; row grows by I+S+SEP+S.
+let slot = R.minimizeSlot([app('a'), app('b'), sep('sep:win'), app('__trash')], I, S, SEP);
+let d0 = I + S + SEP + S;
+ok(slot && slot.rowWidth === 2 * (I + S) + SEP + S + I, 'row width of the current Dock');
+ok(slot && slot.x === 2 * (I + S) + SEP + S - d0 / 2, 'first tile slot sits right of the app separator, row recentred');
+ok(slot && slot.width === I, 'slot is one icon wide');
+// with tiles: the newest goes just before the Trash separator; only one icon is added.
+slot = R.minimizeSlot([app('a'), sep('sep:win'), tile('w1'), sep('sep:trash'), app('__trash')], I, S, SEP);
+ok(slot && slot.x === (I + S) + (SEP + S) + (I + S) - (I + S) / 2, 'next tile slot is next to the Trash');
+// leaving cells take no room in the final layout
+slot = R.minimizeSlot([app('a'), Object.assign(app('gone'), { leaving: true }), sep('sep:win'), app('__trash')], I, S, SEP);
+ok(slot && slot.x === (I + S) + SEP + S - d0 / 2, 'leaving cells are ignored');
+// no tail at all: the slot follows the row end
+slot = R.minimizeSlot([app('a'), sep('sep:win')], I, S, SEP);
+ok(slot && slot.x === (I + S) + SEP + S - d0 / 2, 'slot after the separator with no tail');
+ok(R.minimizeSlot([app('a')], I, S, SEP) === null, 'no window separator, no slot');
+ok(/DockRects\.minimizeSlot\(/.test(win) && /host\.minimizeTilesOn\(/.test(win), 'DockWindow reports the minimize slot only when tiles are on');
+ok(/function minimizeTilesOn\(/.test(dock) && /function isMinimizedTl\(/.test(dock), 'Dock.qml lacks minimizeTilesOn/isMinimizedTl');
 if (bad) process.exit(1);
 console.log('dock-rects: ok');

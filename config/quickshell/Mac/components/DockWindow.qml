@@ -230,21 +230,37 @@ PanelWindow {
 
     property var rectsSent: []
     function reportRects() {
-        var entries = [];
+        var entries = [], open = [], tiled = [], settling = false;
         if (win.visible && win.mon && win.mon.name) {
             for (var i = 0; i < rep.count; i++) {
                 var c = rep.itemAt(i);
                 if (!c || c.isSep || c.leavingCell || c.width <= 0) continue;
+                if (c.appear < 0.999) settling = true;
                 var md = c.cellData, tls = [];
-                if (md.kind === "win") { if (md.tl) tls = [md.tl]; }
-                else if (md.kind === "app" && md.running && md.key) tls = host.windowsFor(md.key);
+                if (md.kind === "win") { if (md.tl) { tls = [md.tl]; tiled.push(md.tl); } }
+                else if (md.kind === "app" && md.running && md.key) {
+                    tls = host.windowsFor(md.key);
+                    for (var k = 0; k < tls.length; k++) if (!host.isMinimizedTl(tls[k])) open.push(tls[k]);
+                }
                 if (tls.length === 0) continue;
                 // Report revealed icon rect so minimize animations target the icon even while tucked.
                 var r = DockRects.revealed(c.mapToItem(dock, 0, 0, c.width, c.height), dock.mapToItem(null, 0, 0),
                                            dock.y, ui.height - win.dMargin - dock.height);
                 entries.push({ tls: tls, rect: r });
             }
+            // macOS: an open window minimizes into the slot its tile will take at the right
+            // of the Dock, not into its app icon. Restore still starts from the tile itself.
+            var pending = open.filter(function (tl) { return tiled.indexOf(tl) < 0; });
+            var slot = pending.length && host.minimizeTilesOn(win.mon.name)
+                ? DockRects.minimizeSlot(win.localItems, win.dIconSize, win.dSpacing, host.sepWidth) : null;
+            if (slot) {
+                var cx = row.x + row.width / 2 - slot.rowWidth / 2 + slot.x;
+                entries.push({ tls: pending, rect: DockRects.revealed({ x: cx, y: row.y, width: slot.width, height: win.dIconSize },
+                    dock.mapToItem(null, 0, 0), dock.y, ui.height - win.dMargin - dock.height) });
+            }
         }
+        // A tile still growing in reports a short rect; look again once it has settled.
+        if (settling) rectTimer.restart();
         var mine = win.mon.name || "";
         var p = DockRects.plan(entries, function (tl) {
             return DockRects.owns(mine, host.monitorNameOf(tl), host.monitor);
