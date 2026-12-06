@@ -14,34 +14,36 @@ Item {
     readonly property bool useAnalytical: bd.available && !chrome.solid && GlassPolicy.nativeMaterial
         && (chrome.host.frostActive || chrome.host.nativeActive)
 
-    // Tahoe Dock glass, values from WacOS: a 39% grey (0.28 dark, 0.56 light) over a 1.8x
-    // saturated blur (1.65 in Frost), 25% more opaque with Tinted icons, a 5% white veil and
-    // 2.5% noise. The default Tint (0.42) maps to WacOS's neutral tint slider (0.5).
+    // Dock look, mixed per category from DockStyle sources (lerp / wacos / tahoe / custom).
+    // The "lerp" source sets no overrides at all, so the compositor's global glass applies.
     readonly property bool dark: chrome.host.dockDark
     readonly property bool frost: GlassPolicy.mode === "frost"
-    readonly property real tintK: Math.max(0, Math.min(1, GlassPolicy.opacity / 0.84))
-    readonly property real dockTint: {
-        var a = 0.39, k = chrome.tintK;
-        a = k < 0.5 ? a * 2 * k : a + (1 - a) * (k - 0.5) * 1.4;
-        if (Theme.iconStyle === "tinted") a += (1 - a) * 0.25;
-        return Math.max(0, Math.min(1, a));
-    }
-    readonly property color dockTintColor: (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint)
-        ? Qt.color(GlassPolicy.tintColor)
-        : (chrome.dark ? Qt.rgba(0.28, 0.28, 0.29, 1) : Qt.rgba(0.56, 0.56, 0.57, 1))
-    // WacOS lens band: 0.25 x height, 4..20 px; the compositor scales bezels by min(h/180, 1) with a 0.45 floor.
-    readonly property real dockBezel: Math.max(4, Math.min(20, 0.25 * chrome.bgHeight)) / Math.max(0.45, Math.min(1, chrome.bgHeight / 180))
+    readonly property var cfg: chrome.host
+    readonly property var env: ({
+        dark: chrome.dark, frost: chrome.frost, h: chrome.bgHeight, iconStyle: Theme.iconStyle,
+        // WacOS's neutral tint slider (0.5) sits at the default Tint (0.42).
+        tintK: Math.max(0, Math.min(1, GlassPolicy.opacity / 0.84)),
+        userTintColor: (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint) ? GlassPolicy.tintColor : ""
+    })
+    readonly property var lens: DockStyle.shader(DockStyle.sourceOf(chrome.cfg, "shader"), chrome.env, chrome.cfg)
+    readonly property var look: DockStyle.tint(DockStyle.sourceOf(chrome.cfg, "tint"), chrome.env, chrome.cfg)
+    readonly property var edge: DockStyle.rim(DockStyle.sourceOf(chrome.cfg, "rim"), chrome.env, chrome.cfg)
 
     BackdropShape {
         id: bd
         anchors.fill: parent
         radius: chrome.cornerRadius
         active: !chrome.solid && GlassPolicy.nativeMaterial && (chrome.host.frostActive || chrome.host.nativeActive)
-        tint: chrome.dockTint
-        tintColor: chrome.dockTintColor
-        saturation: chrome.frost ? 1.65 : 1.8
-        grain: 0.0125
-        bezel: chrome.dockBezel
+        tint: chrome.look.tint
+        tintColor: chrome.look.tintColor ? Qt.color(chrome.look.tintColor) : "transparent"
+        saturation: chrome.look.saturation
+        grain: chrome.look.grain
+        rim: chrome.edge.rim
+        bezel: chrome.lens.bezel
+        blur: chrome.lens.blur
+        thickness: chrome.lens.thickness
+        dispersion: chrome.lens.dispersion
+        profile: chrome.lens.profile
     }
 
     Rectangle {
@@ -50,12 +52,12 @@ Item {
         radius: chrome.cornerRadius
         color: chrome.useAnalytical ? "transparent" : chrome.paneColor
         border.width: 0
-        // WacOS's white veil, fading out as the Tint slider nears zero.
+        // White veil (WacOS: 5%, fading out as the Tint slider nears zero).
         Rectangle {
-            visible: chrome.useAnalytical
+            visible: chrome.useAnalytical && chrome.look.veil > 0
             anchors.fill: parent
             radius: parent.radius
-            color: Qt.rgba(1, 1, 1, 0.05 * Math.min(1, 2 * chrome.tintK))
+            color: Qt.rgba(1, 1, 1, chrome.look.veil)
             border.width: 0
         }
         // Light-mode Dock keeps a subtle dark veil in Clear style so white glyphs stay readable.
@@ -96,19 +98,18 @@ Item {
         }
     }
 
-    // WacOS rim on analytical glass: a thin dark outline under a vertical light gradient,
-    // brighter at the top and bottom (refracting glass dims both to 30% of the Frost values).
+    // Rim on analytical glass: a thin dark outline under a vertical light gradient, brighter at
+    // the top and bottom (WacOS's Dock rim).
     Shape {
         id: rim
-        visible: chrome.useAnalytical
+        visible: chrome.useAnalytical && (chrome.edge.outline > 0 || chrome.edge.highlight > 0)
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         readonly property real r: Math.max(0, Math.min(chrome.cornerRadius, Math.min(width, height) / 2))
-        readonly property real spec: chrome.frost ? 1 : 0.3
-        readonly property real hi: (chrome.dark ? 0.24 : 0.42) * spec
-        readonly property real lo: (chrome.dark ? 0.06 : 0.12) * spec
+        readonly property real hi: chrome.edge.highlight
+        readonly property real lo: chrome.edge.highlight * (chrome.dark ? 0.25 : 2 / 7)
         ShapePath {
-            strokeColor: Qt.rgba(0, 0, 0, chrome.frost ? (chrome.dark ? 0.38 : 0.10) : (chrome.dark ? 0.18 : 0.03))
+            strokeColor: Qt.rgba(0, 0, 0, chrome.edge.outline)
             strokeWidth: 1
             fillColor: "transparent"
             PathRectangle { x: 0.5; y: 0.5; width: Math.max(0, chrome.width - 1); height: Math.max(0, chrome.height - 1); radius: Math.max(0, rim.r - 0.5) }
@@ -129,7 +130,8 @@ Item {
     }
 
     MenuBorder {
-        visible: !chrome.useAnalytical
+        // MenuBorder steps aside for the compositor rim on its own (Theme.glassCompositorRim).
+        visible: !Theme.glassCompositorRim && (chrome.edge.menuBorder || !chrome.useAnalytical)
         anchors.fill: parent
         cornerR: chrome.cornerRadius
         dark: chrome.host.dockDark

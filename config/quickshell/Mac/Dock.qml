@@ -74,16 +74,40 @@ Scope {
     function setLook(k, v) { root[k] = v; var o = {}; o[k] = v; Settings.patch("bar", o); }
 
     property string monitor: ""
-    // Tahoe proportions (WacOS measurements): 48 pt icons, padding scaled from the icon.
-    property int iconSize: 48
+    property int iconSize: 52
     property real magnification: 1.7
-    property int spacing: 3
-    readonly property int hPad: Math.round(iconSize * 0.125)
-    readonly property int topPad: Math.round(iconSize * 0.156)
-    readonly property int bottomPad: Math.round(iconSize * 0.148)
-    property int cornerRadius: 19
+    property int spacing: 6
+    // Dock style: a DockStyle source per category plus the Custom values. Written by Settings only,
+    // so they are read from the store but never saved back from here.
+    property string styleShader: "lerp"
+    property string styleTint: "lerp"
+    property string styleRim: "lerp"
+    property string styleGeometry: "lerp"
+    property real customBlur: 6
+    property real customThickness: 55
+    property real customBezel: 17
+    property real customDispersion: 0
+    property string customProfile: "squircle"
+    property real customTint: -1
+    property string customTintColor: ""
+    property real customSaturation: 1.06
+    property real customVeil: 0
+    property real customGrain: 0
+    property real customRim: 1
+    property real customOutline: 0
+    property real customHighlight: 0
+    property bool customMenuBorder: false
+    property int customPadH: 10
+    property int customPadTop: 10
+    property int customPadBottom: 10
+    // Padding follows the geometry source: fixed for Lerp, scaled from the icon for WacOS and Tahoe.
+    readonly property var padSpec: DockStyle.pads(DockStyle.sourceOf(root, "geometry"), iconSize, root)
+    readonly property int hPad: padSpec.h
+    readonly property int topPad: padSpec.top
+    readonly property int bottomPad: padSpec.bottom
+    property int cornerRadius: 18
     readonly property real uiS: bar ? bar.uiScale : 1
-    property int margin: 5
+    property int margin: 6
     readonly property bool darkMode: AppearanceService.darkMode
     readonly property bool dockDark: root.darkMode
     readonly property string appearanceMode: AppearanceService.appearanceMode
@@ -427,8 +451,8 @@ Scope {
 
     function resetSettings() {
         dockEnabled = true; settingsEnabled = true; desktopIcons = true; desktopIconSize = 64;
-        monitor = ""; iconSize = 48; magnification = 1.7; magnificationEnabled = true;
-        spacing = 3; margin = 5; cornerRadius = 19; accent = "#0A84FF"; fontFamily = "Inter";
+        monitor = ""; iconSize = 52; magnification = 1.7; magnificationEnabled = true;
+        spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;
         showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
         iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = [];
@@ -453,6 +477,7 @@ Scope {
         });
         Quickshell.execDetached(["rm", "-f", Paths.config("lerp/lock/settings.json")]);
         Settings.reset("glass");
+        Settings.patch("dock", { styleShader: "lerp", styleTint: "lerp", styleRim: "lerp", styleGeometry: "lerp" });
         saveSettings();
     }
 
@@ -492,7 +517,11 @@ Scope {
             "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
             "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
-            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders"
+            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders",
+            "styleShader", "styleTint", "styleRim", "styleGeometry", "customBlur", "customThickness", "customBezel",
+            "customDispersion", "customProfile", "customTint", "customTintColor", "customSaturation", "customVeil",
+            "customGrain", "customRim", "customOutline", "customHighlight", "customMenuBorder", "customPadH",
+            "customPadTop", "customPadBottom"
         ];
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
