@@ -680,6 +680,17 @@ PageBase {
                     onToggled: v => { if (ctx.bar) ctx.bar.setPluginEnabled("lerp.clock", v); }
                 }
             }
+            // Open date/time highlight source (lerp.clock BarWidget).
+            Field {
+                title: I18n.tr("Open clock highlight")
+                subtitle: I18n.tr("How the date and time look while Notification Centre or the calendar is open.")
+                SPopUp {
+                    label: I18n.tr("Open clock highlight")
+                    model: [I18n.tr("Lerp (accent)"), I18n.tr("WacOS (glass)")]
+                    current: ctx.bar && ctx.bar.clockHighlightStyle === "wacos" ? 1 : 0
+                    onActivated: i => ctx.setBar("clockHighlightStyle", i === 1 ? "wacos" : "lerp")
+                }
+            }
             Field {
                 title: I18n.tr("24-hour clock")
                 Toggle {
