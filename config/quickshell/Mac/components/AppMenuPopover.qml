@@ -29,7 +29,52 @@ MenuPopoverBase {
     property var menuItem: null
     property real cascadeX: 0
     property real cascadeY: 0
-    readonly property var rows: menuItem ? menuItem.children : []
+    // The bold app title can open the app's own application menu (Bar.appOwnMenu). The shell's
+    // window rows (Hide, Show Hidden Windows, Force Quit) then follow it, minus the About and Quit
+    // rows the app already has, so the app name has one menu, as on macOS.
+    readonly property bool mergedAppMenu: level === 0 && panel.pop === "app" && panel.appTitleOwnMenu
+    readonly property var shellTail: {
+        if (!mergedAppMenu || !menuItem) return [];
+        var own = menuItem.children, hasAbout = false, hasQuit = false;
+        for (var i = 0; i < own.length; i++) {
+            var l = String(own[i].label || "").toLowerCase();
+            if (l.indexOf("about") === 0) hasAbout = true;
+            if (/^(quit|exit)\b/.test(l)) hasQuit = true;
+        }
+        var src = host.menuModelFor("app"), out = [];
+        var about = I18n.tr("About "), quit = I18n.tr("Quit ");
+        for (var j = 0; j < src.length; j++) {
+            var r = src[j];
+            if (r.kind === "sep") {
+                if (out.length > 0 && !out[out.length - 1].separator) out.push(tailRow(r));
+                continue;
+            }
+            if (hasAbout && r.label.indexOf(about) === 0) continue;
+            if (hasQuit && r.label.indexOf(quit) === 0) continue;
+            if (out.length === 0) out.push(tailRow({ kind: "sep" }));
+            out.push(tailRow(r));
+        }
+        while (out.length > 0 && out[out.length - 1].separator) out.pop();
+        return out;
+    }
+    // A shell menu row shaped like an AppMenuItem.
+    function tailRow(r) {
+        var sep = r.kind === "sep";
+        return {
+            shellRow: true, visible: true, separator: sep, enabled: !sep && r.disabled !== true,
+            label: sep ? "" : (r.displayLabel !== undefined ? r.displayLabel : r.label),
+            shortcut: sep ? "" : (r.shortcut || ""), mnemonicIndex: -1, hasChildren: false,
+            toggleType: "none", toggleState: 0, confirm: r.confirm === true,
+            activate: function () { if (r.run) r.run(); }, aboutToShow: function () {}
+        };
+    }
+    readonly property var rows: {
+        var own = menuItem ? menuItem.children : [];
+        if (shellTail.length === 0) return own;
+        var out = [];
+        for (var i = 0; i < own.length; i++) out.push(own[i]);
+        return out.concat(shellTail);
+    }
     readonly property bool hasLead: {
         for (var i = 0; i < rows.length; i++) if (rows[i].visible && rows[i].toggleType !== "none") return true;
         return false;
@@ -233,6 +278,10 @@ MenuPopoverBase {
             openSubmenu(i, true);
             return;
         }
+        if (entry.shellRow && entry.confirm && panel.armed !== entry.label) {
+            panel.armed = entry.label;
+            return;
+        }
         panel.pop = "";
         entry.activate();
     }
@@ -384,7 +433,9 @@ MenuPopoverBase {
                     submenu: modelData.hasChildren
                     mark: modelData.toggleType === "none" || modelData.toggleState === 0 ? ""
                         : (modelData.toggleState < 0 ? "mixed" : (modelData.toggleType === "radio" ? "radio" : "check"))
-                    label: modelData.label
+                    readonly property bool armedNow: !!modelData.shellRow && modelData.confirm && root.panel.armed === modelData.label
+                    danger: armedNow
+                    label: armedNow ? I18n.tr("Click again to confirm") : modelData.label
                     shortcut: modelData.shortcut
                     mnemonicIndex: modelData.mnemonicIndex
                     showMnemonic: root.showMnemonics

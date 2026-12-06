@@ -386,8 +386,10 @@ PanelWindow {
         }
         function isMenuName(name) { return name === "system" || name === "app" || name.indexOf("gm:") === 0; }
         readonly property bool isMenu: isMenuName(pop)
-        readonly property bool isShellMenu: pop === "system" || pop === "app"
-        readonly property bool isAppMenu: pop.indexOf("gm:") === 0
+        // The bold app title is a shell menu, or the app's own application menu (Bar.appOwnMenu).
+        readonly property bool appTitleOwnMenu: pop === "app" && !!host.appOwnMenu
+        readonly property bool isShellMenu: pop === "system" || (pop === "app" && !appTitleOwnMenu)
+        readonly property bool isAppMenu: pop.indexOf("gm:") === 0 || appTitleOwnMenu
         readonly property var visibleMenuTitles: (host.menuTitles || []).filter(function (item) {
             return item.id === "system" ? screenBar.widgetEnabled("systemMenu")
                  : item.id === "app" ? (screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus"))

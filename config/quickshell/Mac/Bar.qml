@@ -291,18 +291,39 @@ Scope {
     }
     readonly property var activeWin: MenuService.activeWin
     onActiveTlChanged: swTrack()
+    // An app's own first menu titled after the app (Electron's "Vesktop" menu, a GTK app menu
+    // titled after its app id) is its macOS-style application menu: the bold app name opens it
+    // instead of the bar showing the name twice. Names are compared without case, spaces,
+    // punctuation or a "(Nightly)"-style suffix, and must match exactly ("File" is not "Files").
+    function menuNameKey(s) {
+        return String(s || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[\s!-\/:-@\[-`{-~]/g, "");
+    }
+    readonly property var appOwnMenu: {
+        var items = MenuService.appMenu.items, first = null;
+        for (var i = 0; i < items.length && !first; i++) {
+            var it = items[i];
+            if (it && it.visible && !it.separator && it.label !== "") first = it;
+        }
+        if (!first || !first.hasChildren || activeAppId === "") return null;
+        var key = menuNameKey(first.label);
+        if (key === "") return null;
+        var names = [appName, activeAppId, activeAppId.split(".").pop()];
+        for (var j = 0; j < names.length; j++) if (menuNameKey(names[j]) === key) return first;
+        return null;
+    }
     // Top-level entries of the focused window's own menu bar follow the app name.
     readonly property var appMenuTitles: {
-        var items = MenuService.appMenu.items, out = [];
+        var items = MenuService.appMenu.items, out = [], own = appOwnMenu;
         for (var i = 0; i < items.length; i++) {
             var item = items[i];
-            if (item && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item, mnemonicIndex: item.mnemonicIndex });
+            if (item && item !== own && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item, mnemonicIndex: item.mnemonicIndex });
         }
         return out;
     }
     readonly property var menuTitles: [
         { id: "system", label: "" },
-        { id: "app", label: appName, bold: true }
+        appOwnMenu ? { id: "app", label: appName, bold: true, item: appOwnMenu, mnemonicIndex: -1 }
+                   : { id: "app", label: appName, bold: true }
     ].concat(appMenuTitles)
 
     OsdController { id: osd }
