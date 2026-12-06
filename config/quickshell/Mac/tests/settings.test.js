@@ -337,8 +337,9 @@ if (!fs.existsSync(cppMigration)) fail('settings-core/tests/tst_migration.cpp is
 // page access audit
 const paneDir = path.join(appSettings, 'panes');
 const panes = fs.readdirSync(paneDir).filter(f => f.endsWith('.qml'));
-const barModel = modelMembers(readApp('BarModel.qml'));
-const dockModel = modelMembers(readApp('DockModel.qml'));
+const barModelSrc = readApp('BarModel.qml'), dockModelSrc = readApp('DockModel.qml');
+const barModel = modelMembers(barModelSrc);
+const dockModel = modelMembers(dockModelSrc);
 const modelFor = { bar: barModel, dock: dockModel };
 const defaultsFor = { bar: defaultsBar, dock: defaultsDock };
 const apiFor = { bar: barApi, dock: dockApi };
@@ -348,14 +349,23 @@ const setKeys = { bar: new Set(), dock: new Set() };
 // the two DockModel-owned helpers are the only exceptions. This is what keeps a
 // page from reading a dead wrapper (e.g. the old optional wifiJoin fallback).
 const modelComputed = new Set(['settingsOpen', 'closeSettings', 'pluginsAvailable']);
+// Dock style sources live on the Settings app's DockFacade (store-backed), not on the shell Dock.
+const facadeOnly = { dock: new Set(['dockData', 'styleOverall', 'styleSource', 'pickStyle', 'pickStylePreset']) };
+{
+  const facadeApi = qmlMembers(readApp('../DockFacade.qml'));
+  for (const member of facadeOnly.dock) {
+    if (!facadeApi.props.has(member) && !facadeApi.fns.has(member)) fail(`DockFacade.${member} is missing (DockModel forwards it)`);
+    if (!dockModel.props.has(member) && !dockModel.fns.has(member)) fail(`DockModel does not forward DockFacade.${member}`);
+  }
+}
 for (const [section, model] of [['bar', barModel], ['dock', dockModel]]) {
   for (const member of model.props) {
-    if (!apiFor[section].props.has(member) && !modelComputed.has(member)) {
+    if (!apiFor[section].props.has(member) && !modelComputed.has(member) && !(facadeOnly[section] && facadeOnly[section].has(member))) {
       fail(`${section === 'bar' ? 'BarModel' : 'DockModel'}.${member} is not a live ${section === 'bar' ? 'Bar' : 'Dock'} property`);
     }
   }
   for (const member of model.fns) {
-    if (!apiFor[section].fns.has(member) && !modelComputed.has(member)) {
+    if (!apiFor[section].fns.has(member) && !modelComputed.has(member) && !(facadeOnly[section] && facadeOnly[section].has(member))) {
       fail(`${section === 'bar' ? 'BarModel' : 'DockModel'}.${member}() is not a live ${section === 'bar' ? 'Bar' : 'Dock'} function`);
     }
   }
@@ -396,6 +406,20 @@ for (const entry of audited) {
     const section = m[1], member = m[2];
     if (!modelFor[section].props.has(member) && !modelFor[section].fns.has(member)) {
       fail(`${entry.label}: ctx.${section}.${member} is not in ${section === 'bar' ? 'BarModel' : 'DockModel'}`);
+    }
+  }
+  // Pages often alias the model (`readonly property var dock: ctx ? ctx.dock : null`) and call
+  // root.dock.X; a member missing on the model then fails silently at runtime (the Dock style
+  // picker once stayed on Lerp because DockModel had no pickStyle). Audit the aliases too.
+  for (const a of src.matchAll(/property\s+var\s+(\w+)\s*:\s*(?:[\w.]+\s*\?\s*)?(?:\w+\.)?ctx\.(bar|dock)\b(?!\.)/g)) {
+    const alias = a[1], section = a[2];
+    for (const m of src.matchAll(new RegExp('\\b(?:root|page)\\.' + alias + '\\.([A-Za-z_]\\w*)', 'g'))) {
+      const member = m[1];
+      const modelSrc = section === 'bar' ? barModelSrc : dockModelSrc;
+      const declared = new RegExp('(?:property\\s+[\\w<>]+|function)\\s+' + member + '\\b').test(modelSrc);
+      if (!declared && !modelFor[section].props.has(member) && !modelFor[section].fns.has(member)) {
+        fail(`${entry.label}: ${alias}.${member} (ctx.${section}) is not in ${section === 'bar' ? 'BarModel' : 'DockModel'}`);
+      }
     }
   }
   // No write into a live surface, not even through a nested model member.

@@ -44,6 +44,21 @@ QtObject {
     readonly property var userName: target ? target.userName : undefined
     readonly property var wallpaperPath: target ? target.wallpaperPath : undefined
     readonly property var windowCapture: target ? target.windowCapture : undefined
+    // Dock style sources (DockFacade + LerpCore DockStyle); DockPane's Style section reads these.
+    readonly property var dockData: target && target.dockData ? target.dockData : ({})
+    readonly property var styleOverall: target && target.styleOverall ? target.styleOverall : "lerp"
+
+    function styleSource() {
+        return target && target.styleSource ? target.styleSource.apply(target, arguments) : "lerp";
+    }
+
+    function pickStyle() {
+        return target && target.pickStyle ? target.pickStyle.apply(target, arguments) : undefined;
+    }
+
+    function pickStylePreset() {
+        return target && target.pickStylePreset ? target.pickStylePreset.apply(target, arguments) : undefined;
+    }
 
     function closeSettings() {
         if (target && target.settingsWindow)
