@@ -165,6 +165,72 @@ PageBase {
         }
     }
 
+    // Notification style sources (Mac/components/NotifBody.qml), like the Dock style sources:
+    // Lerp keeps the original cards and × buttons; WacOS uses its Tahoe cards and a "Clear" pill.
+    Section {
+        title: I18n.tr("Appearance")
+
+        Field {
+            title: I18n.tr("Notification style")
+            subtitle: I18n.tr("Sets the card layout and the Clear button together.")
+            SPopUp {
+                readonly property string cards: page.bar ? page.bar.notifCardStyle : "lerp"
+                readonly property string clear: page.bar ? page.bar.notifClearStyle : "lerp"
+                readonly property bool mixed: cards !== clear
+                label: I18n.tr("Notification style")
+                model: mixed ? [I18n.tr("Lerp"), I18n.tr("WacOS"), I18n.tr("Mixed")] : [I18n.tr("Lerp"), I18n.tr("WacOS")]
+                current: mixed ? 2 : (cards === "wacos" ? 1 : 0)
+                onActivated: i => {
+                    if (!page.ctx || i > 1) return;
+                    page.ctx.setBar("notifCardStyle", i === 1 ? "wacos" : "lerp");
+                    page.ctx.setBar("notifClearStyle", i === 1 ? "wacos" : "lerp");
+                }
+            }
+        }
+        Field {
+            title: I18n.tr("Cards")
+            subtitle: I18n.tr("Lerp: large icon at the top, app name above the title. WacOS: smaller icon centred, title and time on one row.")
+            SPopUp {
+                label: I18n.tr("Cards")
+                model: [I18n.tr("Lerp"), I18n.tr("WacOS")]
+                current: page.bar && page.bar.notifCardStyle === "wacos" ? 1 : 0
+                onActivated: i => { if (page.ctx) page.ctx.setBar("notifCardStyle", i === 1 ? "wacos" : "lerp"); }
+            }
+        }
+        Field {
+            title: I18n.tr("Clear button")
+            subtitle: I18n.tr("Lerp: a title row and × buttons. WacOS: no title row and a Clear button under the list.")
+            SPopUp {
+                label: I18n.tr("Clear button")
+                model: [I18n.tr("Lerp (×)"), I18n.tr("WacOS (Clear)")]
+                current: page.bar && page.bar.notifClearStyle === "wacos" ? 1 : 0
+                onActivated: i => { if (page.ctx) page.ctx.setBar("notifClearStyle", i === 1 ? "wacos" : "lerp"); }
+            }
+        }
+        Repeater {
+            model: [
+                { id: "calendar", title: I18n.tr("Calendar widget"), subtitle: I18n.tr("Today's date in Notification Centre") },
+                { id: "clock", title: I18n.tr("Clock widget"), subtitle: I18n.tr("An analog clock in Notification Centre") }
+            ]
+            delegate: Field {
+                required property var modelData
+                title: modelData.title
+                subtitle: modelData.subtitle
+                Toggle {
+                    readonly property var list: page.bar && page.bar.notifWidgets ? page.bar.notifWidgets : []
+                    checked: list.indexOf(modelData.id) >= 0
+                    onToggled: v => {
+                        if (!page.ctx) return;
+                        var next = list.filter(w => w !== modelData.id);
+                        if (v) next.push(modelData.id);
+                        next.sort((a, b) => ["calendar", "clock"].indexOf(a) - ["calendar", "clock"].indexOf(b));
+                        page.ctx.setBar("notifWidgets", next);
+                    }
+                }
+            }
+        }
+    }
+
     Item {
         width: parent.width
         height: 26

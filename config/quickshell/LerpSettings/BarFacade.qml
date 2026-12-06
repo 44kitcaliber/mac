@@ -30,6 +30,9 @@ QtObject {
     readonly property string helpSearchStyle: barData.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string helpPointerStyle: barData.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string menuLabelInset: barData.menuLabelInset === "lerp" ? "lerp" : "tahoe"
+    readonly property string notifCardStyle: barData.notifCardStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string notifClearStyle: barData.notifClearStyle === "wacos" ? "wacos" : "lerp"
+    readonly property var notifWidgets: Array.isArray(barData.notifWidgets) ? barData.notifWidgets : []
     readonly property bool uiScaleAuto: barData.uiScaleAuto !== false
     readonly property real uiScaleManual: barData.uiScaleManual !== undefined ? barData.uiScaleManual : 1.0
     readonly property string barLogoMode: barData.barLogoMode || "arch"

@@ -27,6 +27,9 @@ QtObject {
     readonly property var helpSearchStyle: target ? target.helpSearchStyle : "lerp"
     readonly property var helpPointerStyle: target ? target.helpPointerStyle : "lerp"
     readonly property var menuLabelInset: target ? target.menuLabelInset : "tahoe"
+    readonly property var notifCardStyle: target ? target.notifCardStyle : "lerp"
+    readonly property var notifClearStyle: target ? target.notifClearStyle : "lerp"
+    readonly property var notifWidgets: target ? target.notifWidgets : []
     readonly property var barLogoMode: target ? target.barLogoMode : undefined
     readonly property var barCustomLogoPath: target ? target.barCustomLogoPath : undefined
     readonly property var showBatteryPercent: target ? target.showBatteryPercent : undefined
