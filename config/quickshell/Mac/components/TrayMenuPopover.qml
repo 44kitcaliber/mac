@@ -13,6 +13,7 @@ MenuPopoverBase {
         ? panel.trayStack[panel.trayStack.length - 1]
         : (panel.trayItem ? panel.trayItem.menu : null)
     readonly property var entries: opener.children ? opener.children.values : []
+    readonly property bool tahoeInset: host.menuLabelInset !== "lerp"
     readonly property bool hasLead: {
         for (let i = 0; i < entries.length; ++i) {
             const e = entries[i];
@@ -162,7 +163,9 @@ MenuPopoverBase {
 
                         Text {
                             visible: rowItem.isChecked
-                            x: 10; width: 16
+                            // bar.menuLabelInset: Tahoe centres marks and icons in a 14 px column at 9.
+                            x: root.tahoeInset ? 9 : 10
+                            width: root.tahoeInset ? 14 : 16
                             anchors.verticalCenter: parent.verticalCenter
                             horizontalAlignment: Text.AlignHCenter
                             color: rowItem.fgCol
@@ -173,7 +176,8 @@ MenuPopoverBase {
 
                         Image {
                             visible: !rowItem.isSep && !rowItem.isChecked && !!rowItem.modelData && !!rowItem.modelData.icon && rowItem.modelData.icon.length > 0
-                            x: 10; width: 14; height: 14
+                            x: root.tahoeInset ? 9 : 10
+                            width: 14; height: 14
                             anchors.verticalCenter: parent.verticalCenter
                             source: visible ? Icons.resolve(rowItem.modelData.icon, 16) : ""
                             sourceSize: Qt.size(16, 16)
@@ -182,7 +186,7 @@ MenuPopoverBase {
                         }
 
                         Text {
-                            x: root.hasLead ? 32 : 16
+                            x: root.hasLead ? 32 : (root.tahoeInset ? 9 : 16)
                             width: Math.max(0, parent.width - x - (chev.visible ? chev.width + 14 : 12))
                             anchors.verticalCenter: parent.verticalCenter
                             elide: Text.ElideRight

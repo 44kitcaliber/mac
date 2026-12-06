@@ -12,6 +12,8 @@ Item {
     property bool selected: false
     property bool off: false
     readonly property bool dark: host.panelDarkMode
+    // bar.menuLabelInset: Tahoe's measured cell (icon at 8, title at 30) or shifted to Lerp's 16 px.
+    readonly property real inset: host.menuLabelInset === "lerp" ? 16 : 9
     readonly property bool defaultAccent: String(host.accent).toLowerCase() === "#0a84ff"
     readonly property color hoverFill: defaultAccent
         ? (dark ? Qt.rgba(0.090, 0.414, 0.901, 1) : Qt.rgba(0.039, 0.510, 1.0, 1))
@@ -39,7 +41,7 @@ Item {
         color: row.hoverFill
     }
     WGlyph {
-        x: 8
+        x: row.inset - 1
         anchors.verticalCenter: parent.verticalCenter
         width: 19; height: 14
         kind: "menuitem"
@@ -47,7 +49,7 @@ Item {
         accentColor: row.selected ? "#FFFFFF" : row.glyphAccent
     }
     Text {
-        x: 30
+        x: row.inset + 21
         width: parent.width - x - 12
         anchors.verticalCenter: parent.verticalCenter
         elide: Text.ElideMiddle

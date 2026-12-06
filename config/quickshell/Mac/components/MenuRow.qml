@@ -29,6 +29,9 @@ Item {
     property string glyph: ""
     // "check", "radio", "mixed" or "" for no mark.
     property string mark: ""
+    // Tahoe inset (bar.menuLabelInset): label, mark and icon start 9 px inside the highlight;
+    // Lerp keeps a 16 px label and its marks at 4-5 px. Rows with a lead column keep the label at 32.
+    readonly property bool tahoeInset: host.menuLabelInset !== "lerp"
     readonly property bool hot: !separator && !off && (rowMa.containsMouse || selected)
     readonly property bool dark: host.panelDarkMode
     readonly property color labelCol: dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
@@ -83,7 +86,10 @@ Item {
     }
     Text {
         visible: !row.separator && row.mark !== ""
-        x: row.mark === "radio" ? 5 : 4
+        // Tahoe: centred in the 15 px icon column at x 9, so marks and icons line up.
+        x: row.tahoeInset ? 9 : (row.mark === "radio" ? 5 : 4)
+        width: row.tahoeInset ? 15 : implicitWidth
+        horizontalAlignment: row.tahoeInset ? Text.AlignHCenter : Text.AlignLeft
         anchors.verticalCenter: parent.verticalCenter
         text: row.mark === "radio" ? "●" : (row.mark === "mixed" ? "–" : "✓")
         color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.labelCol)
@@ -94,7 +100,7 @@ Item {
     Text {
         id: labelText
         visible: !row.separator
-        x: row.lead ? 32 : 16
+        x: row.lead ? 32 : (row.tahoeInset ? 9 : 16)
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - x - 12 - (sc.visible ? sc.implicitWidth + 10 : 0) - (chev.visible ? chev.implicitWidth + 8 : 0)
         elide: Text.ElideRight
