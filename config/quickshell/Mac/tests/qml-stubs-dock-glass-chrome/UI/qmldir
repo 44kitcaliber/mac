@@ -1,0 +1,4 @@
+module UI
+singleton Theme 1.0 Theme.qml
+MenuBorder 1.0 MenuBorder.qml
+CornerBorder 1.0 CornerBorder.qml

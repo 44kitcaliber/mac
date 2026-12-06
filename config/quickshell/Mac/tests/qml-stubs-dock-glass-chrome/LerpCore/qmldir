@@ -1,0 +1,3 @@
+module LerpCore
+singleton GlassPolicy 1.0 GlassPolicy.qml
+DockStyle 1.0 DockStyle.js
