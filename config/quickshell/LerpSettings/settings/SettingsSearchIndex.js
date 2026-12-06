@@ -115,6 +115,7 @@ var rows = [
 
     // Notifications / focus
     { id: "notifications.banners", title: "Notification banners", subtitle: "Show popups", route: "notifications", keywords: "notifications banners popups alerts" },
+    { id: "desktop.menustyle", title: "Desktop menu style", subtitle: "Lerp or macOS Tahoe right-click menu", route: "dock", keywords: "desktop right click context menu style glass tahoe lerp" },
     { id: "notifications.style", title: "Notification style", subtitle: "Lerp or WacOS cards and Clear button", route: "notifications", keywords: "notification style card banner icon clear button wacos lerp" },
     { id: "notifications.widgets", title: "Notification Centre widgets", subtitle: "Calendar and clock", route: "notifications", keywords: "notification centre center widgets calendar clock" },
     { id: "notifications.sound", title: "Notification sound", subtitle: "Play a sound for notifications", route: "notifications", keywords: "notifications sound audio" },

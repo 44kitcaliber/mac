@@ -66,6 +66,7 @@ Window {
             fontFamily: "appearance",
             desktopIcons: "dock",
             desktopIconSize: "dock",
+            desktopMenuStyle: "dock",
             pinnedFolders: "dock",
             hideMode: "dock-behavior",
             hideDelay: "dock-behavior",

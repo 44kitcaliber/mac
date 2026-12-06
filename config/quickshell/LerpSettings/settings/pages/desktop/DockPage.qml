@@ -182,6 +182,17 @@ PageBase {
                 onMoved: v => ctx.setDock("desktopIconSize", Math.round(v / 2) * 2)
             }
         }
+        // Desktop context menu style (Mac/components/desktop/DesktopContextMenu.qml).
+        Field {
+            title: I18n.tr("Desktop menu style")
+            subtitle: I18n.tr("macOS Tahoe draws the right-click menu like the menu bar menus: Liquid Glass, 24 px rows, the shared label inset.")
+            SPopUp {
+                label: I18n.tr("Desktop menu style")
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: ctx.dock && ctx.dock.desktopMenuStyle === "tahoe" ? 1 : 0
+                onActivated: i => ctx.setDock("desktopMenuStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
         Field {
             title: I18n.tr("Default web browser")
             subtitle: page.browserError !== "" ? page.browserError

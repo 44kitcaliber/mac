@@ -15,6 +15,7 @@ QtObject {
     readonly property var bounceOnLaunch: target ? target.bounceOnLaunch : undefined
     readonly property var cornerRadius: target ? target.cornerRadius : undefined
     readonly property var desktopIconSize: target ? target.desktopIconSize : undefined
+    readonly property var desktopMenuStyle: target ? target.desktopMenuStyle : "lerp"
     readonly property var desktopIcons: target ? target.desktopIcons : undefined
     readonly property var dockDark: target ? target.dockDark : undefined
     readonly property var dockEnabled: target ? target.dockEnabled : undefined
