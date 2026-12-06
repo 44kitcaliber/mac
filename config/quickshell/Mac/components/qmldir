@@ -8,6 +8,7 @@ CCPill 1.0 CCPill.qml
 CCBtn 1.0 CCBtn.qml
 CCSlider 1.0 CCSlider.qml
 NotifBody 1.0 NotifBody.qml
+NotifWidget 1.0 NotifWidget.qml
 OsdWindow 1.0 OsdWindow.qml
 SpotlightWindow 1.0 SpotlightWindow.qml
 ControlCenter 1.0 ControlCenter.qml

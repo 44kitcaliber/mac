@@ -9,9 +9,12 @@ Item {
     required property var barPal
 
     z: 12
-    width: 364
-    readonly property real targetY: panel.toastPopBottom > 0 ? panel.toastPopBottom + 12 : host.barH + 8
-    x: panel.width - width - 10
+    // bar.notifCardStyle "wacos": WacOS's Tahoe banners (344 wide, 16 below the bar and from the
+    // right edge, 8 apart, radius 22, time shown). "lerp": the original 364-wide stack.
+    readonly property bool wacos: host.notifCardStyle === "wacos"
+    width: wacos ? 344 : 364
+    readonly property real targetY: panel.toastPopBottom > 0 ? panel.toastPopBottom + 12 : host.barH + (wacos ? 16 : 8)
+    x: panel.width - width - (wacos ? 16 : 10)
     y: targetY
     height: stackCol.height
     visible: panel.toastsShown && host.notificationsEnabled
@@ -26,7 +29,7 @@ Item {
     Column {
         id: stackCol
         width: area.width
-        spacing: 10
+        spacing: area.wacos ? 8 : 10
 
         move: Transition {
             NumberAnimation {
@@ -138,7 +141,7 @@ Item {
                     width: Math.max(1, Math.round(parent.width * toast.tc))
                     height: bodyItem.height
                     opacity: toast.tc
-                    readonly property real cornerR: Math.min(18, width * 0.5, height * 0.5)
+                    readonly property real cornerR: Math.min(area.wacos ? 22 : 18, width * 0.5, height * 0.5)
 
                     LGlass {
                         anchors.fill: parent
@@ -149,6 +152,7 @@ Item {
 
                     MenuBorder {
                         anchors.fill: parent
+                        cornerR: area.wacos ? slab.cornerR : 14
                         amount: 0.5
                     }
 
@@ -176,6 +180,8 @@ Item {
                             body: toast.body
                             icon: toast.icon
                             urgency: toast.urgency
+                            cardStyle: area.host.notifCardStyle
+                            showTime: area.wacos
                             stamp: toast.time
                             nowMs: area.host.currentDate.getTime()
                             showClose: hoverHandler.hovered

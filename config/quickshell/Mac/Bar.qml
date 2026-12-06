@@ -34,6 +34,12 @@ Scope {
     // Menu label inset: "tahoe" puts a row's first content 9 px inside the highlight (measured on
     // macOS 26), "lerp" keeps Lerp's 16 px. Shared by MenuRow, tray menus and Help results.
     readonly property string menuLabelInset: cfg.menuLabelInset === "lerp" ? "lerp" : "tahoe"
+    // Notification style sources: "lerp" keeps Lerp's cards and × buttons; "wacos" uses WacOS's
+    // Tahoe cards (34 px icon centred, title and time on one row) and a "Clear" pill.
+    readonly property string notifCardStyle: cfg.notifCardStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string notifClearStyle: cfg.notifClearStyle === "wacos" ? "wacos" : "lerp"
+    // Notification Center widgets, in order ("calendar", "clock").
+    readonly property var notifWidgets: Array.isArray(cfg.notifWidgets) ? cfg.notifWidgets.filter(w => w === "calendar" || w === "clock") : []
     readonly property bool notificationsEnabled: NotificationService.wantEnabled
     readonly property bool clockAppEnabled: cfg.clockAppEnabled !== false
     readonly property bool barLayerNeeded: barEnabled || spotlightEnabled || ccEnabled || notificationsEnabled
@@ -221,6 +227,7 @@ Scope {
             spotlightActions: true, spotlightWindows: true, spotlightWeb: true,
             ccEnabled: true, clockAppEnabled: true, ccStyle: "tiles",
             helpSearchStyle: "lerp", helpPointerStyle: "lerp", menuLabelInset: "tahoe",
+            notifCardStyle: "lerp", notifClearStyle: "lerp", notifWidgets: [],
             barLogoMode: "arch", barCustomLogoPath: "",
             barWidgets: defaultBarWidgets.slice(),
             ccControls: ccDefault.slice(),

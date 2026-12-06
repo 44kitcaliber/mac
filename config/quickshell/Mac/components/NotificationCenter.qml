@@ -10,9 +10,41 @@ Item {
     required property var barPal
     z: 10
 
-    readonly property real targetH: notifPop.host.notifHist.count === 0
-        ? 64
-        : (52 + (host.notifClearing ? Math.max(58, nfl.height) : nfl.height) + 48)
+    // Style sources (Bar.qml): bar.notifCardStyle / bar.notifClearStyle ("lerp" | "wacos") and the
+    // bar.notifWidgets list. WacOS: 344 px cards (radius 22, 7 px stack peeks), no title row, and a
+    // "Clear" pill under the list when more than one app has notifications.
+    readonly property bool wacosCards: host.notifCardStyle === "wacos"
+    readonly property bool wacosClear: host.notifClearStyle === "wacos"
+    readonly property var widgetList: host.notifWidgets || []
+    readonly property real cardW: wacosCards ? 344 : 356
+    readonly property real cardR: wacosCards ? 22 : 20
+    readonly property bool hasNotifs: notifPop.host.notifHist.count > 0
+    readonly property int groupCount: {
+        notifPop.histRev;
+        var m = notifPop.host.notifHist, seen = ({}), n = 0;
+        for (var i = 0; i < m.count; i++) {
+            var it = m.get(i);
+            var key = (it.app || "").trim() || ("#" + it.nid);
+            if (!seen[key]) { seen[key] = true; n++; }
+        }
+        return n;
+    }
+    readonly property bool showHeader: hasNotifs && !wacosClear
+    readonly property bool showFooter: hasNotifs && (!wacosClear || groupCount > 1)
+    readonly property real listY: wacosClear ? 10 : 46
+    readonly property real listH: host.notifClearing ? Math.max(58, nfl.height) : nfl.height
+    readonly property real footerY: listY + listH + 12
+    readonly property real footerH: !showFooter ? 0 : (wacosClear ? 24 : 28)
+    // WacOS widgets: 164 x 164, 16 apart, in rows as wide as a card.
+    readonly property real widgetS: 164
+    readonly property real widgetGap: 16
+    readonly property int widgetCols: Math.max(1, Math.floor((cardW + widgetGap) / (widgetS + widgetGap)))
+    readonly property real widgetsH: widgetList.length === 0 ? 0
+        : Math.ceil(widgetList.length / widgetCols) * (widgetS + widgetGap) - widgetGap
+    readonly property real widgetsY: !hasNotifs ? 58 : (showFooter ? footerY + footerH + 16 : listY + listH + 10)
+    readonly property real targetH: widgetList.length > 0
+        ? widgetsY + widgetsH + 14
+        : (!hasNotifs ? 64 : (showFooter ? footerY + footerH + 14 : listY + listH + 14))
     property real fullH: targetH
     Behavior on fullH { enabled: !host.notifClearing; NumberAnimation { duration: 560; easing.type: Easing.OutQuint } }
     property int histRev: 0
@@ -88,8 +120,8 @@ Item {
         return out;
     }
     readonly property real ps: host.barPopupScale
-    readonly property real fullW: 380
-    readonly property real dstX: Math.max(6, panel.width - fullW * ps - 8)
+    readonly property real fullW: cardW + 24
+    readonly property real dstX: Math.max(6, panel.width - fullW * ps - (wacosCards ? 4 : 8))
     readonly property real dstY: host.barH + 6
     readonly property real closedX: panel.width + 12
 
@@ -159,6 +191,7 @@ Item {
         required property color topColor
         required property color botColor
         required property color borderColor
+        property real frontR: 20
         property bool clipFirstPeek: false
         x: 0; y: 0
         width: cardW
@@ -192,7 +225,7 @@ Item {
                 x: 0; y: 0
                 width: sp.cardW
                 height: sp.baseH
-                radius: 20
+                radius: sp.frontR
                 color: "#000000"
             }
             Rectangle {
@@ -227,7 +260,7 @@ Item {
             width: notifPop.fullW; height: notifPop.fullH
 
             Item {
-                visible: notifPop.host.notifHist.count > 0
+                visible: notifPop.showHeader
                 x: 14; y: 8; width: parent.width - 28; height: 32
                 opacity: notifPop.chrome
                 Text {
@@ -258,9 +291,9 @@ Item {
             Flickable {
                 id: nfl
                 opacity: 1
-                x: 4; y: 46
+                x: 4; y: notifPop.listY
                 width: parent.width - 8
-                height: Math.min(ncol.height, Math.max(240, panel.height - host.barH - 160))
+                height: Math.min(ncol.height, Math.max(240, panel.height - host.barH - 160 - (notifPop.widgetsH > 0 ? notifPop.widgetsH + 16 : 0)))
                 contentHeight: ncol.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -289,7 +322,8 @@ Item {
                             readonly property int stackCount: modelData.stackCount
                             readonly property var nids: modelData.nids
                             readonly property int stackLayers: isHeader ? 0 : Math.min(2, Math.max(0, stackCount - 1))
-                            readonly property real stackH: stackLayers === 0 ? 0 : (stackLayers === 1 ? 10 : 19)
+                            readonly property real stackH: stackLayers === 0 ? 0
+                                : (notifPop.wacosCards ? 7 * stackLayers : (stackLayers === 1 ? 10 : 19))
                             readonly property real totalCardH: isHeader ? 28 : (hc.height + stackH)
                             width: ncol.width
                             clip: false
@@ -396,7 +430,8 @@ Item {
                                     id: stackLayer1
                                     visible: hcd.stackLayers >= 1
                                     z: 4
-                                    cardW: hcd.width; baseH: hc.height; inset: 12; peekH: 10; cardR: 18
+                                    cardW: hcd.width; baseH: hc.height; frontR: notifPop.cardR
+                                    inset: notifPop.wacosCards ? 10 : 12; peekH: notifPop.wacosCards ? 7 : 10; cardR: notifPop.wacosCards ? 22 : 18
                                     topColor: barPal.dark ? Qt.rgba(0.030, 0.035, 0.070, 0.72) : Qt.rgba(0.92, 0.93, 0.98, 0.86)
                                     botColor: barPal.dark ? Qt.rgba(0.055, 0.060, 0.098, 0.66) : Qt.rgba(0.95, 0.96, 1.00, 0.86)
                                     borderColor: barPal.dark ? Qt.rgba(0.65, 0.72, 0.88, 0.13) : Qt.rgba(0.10, 0.12, 0.18, 0.10)
@@ -405,7 +440,8 @@ Item {
                                     id: stackLayer2
                                     visible: hcd.stackLayers >= 2
                                     z: 3
-                                    cardW: hcd.width; baseH: hc.height; inset: 24; peekH: 19; cardR: 16
+                                    cardW: hcd.width; baseH: hc.height; frontR: notifPop.cardR
+                                    inset: notifPop.wacosCards ? 20 : 24; peekH: notifPop.wacosCards ? 14 : 19; cardR: notifPop.wacosCards ? 22 : 16
                                     clipFirstPeek: true
                                     topColor: barPal.dark ? Qt.rgba(0.020, 0.024, 0.055, 0.58) : Qt.rgba(0.90, 0.91, 0.97, 0.66)
                                     botColor: barPal.dark ? Qt.rgba(0.038, 0.042, 0.076, 0.50) : Qt.rgba(0.92, 0.93, 0.99, 0.64)
@@ -426,10 +462,10 @@ Item {
                                     LGlass {
                                         anchors.fill: parent
                                         dark: host.effDark
-                                        cornerR: 20
+                                        cornerR: notifPop.cardR
                                         tint: host.glassOpacity
                                     }
-                                    MenuBorder { z: 2; anchors.fill: parent; cornerR: 20; dark: host.effDark; tint: host.menuBorderColor; amount: 0.65 }
+                                    MenuBorder { z: 2; anchors.fill: parent; cornerR: notifPop.cardR; dark: host.effDark; tint: host.menuBorderColor; amount: 0.65 }
                                     HoverHandler { id: hhov }
                                     MouseArea {
                                         anchors.fill: parent
@@ -446,6 +482,7 @@ Item {
                                         app: hc.app; summary: hc.summary; body: hc.body; icon: hc.icon
                                         urgency: hc.urgency; stamp: hc.time; nowMs: notifPop.host.currentDate.getTime()
                                         showTime: true
+                                        cardStyle: host.notifCardStyle
                                         showClose: hhov.hovered
                                         onCloseClicked: hcd.dissolve(1)
                                     }
@@ -457,16 +494,34 @@ Item {
             }
             Row {
                 id: notifFooter
-                visible: notifPop.host.notifHist.count > 0
+                visible: notifPop.showFooter
                 opacity: notifPop.chrome
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: nfl.y + nfl.height + 12
                 spacing: 10
                 PillBtn {
                     id: clrBotBtn
-                    height: 28
-                    glyphKind: "close"; glyphSize: 12
+                    height: notifPop.wacosClear ? 24 : 28
+                    glyphKind: notifPop.wacosClear ? "" : "close"; glyphSize: 12
+                    label: notifPop.wacosClear ? I18n.tr("Clear") : ""
                     onClicked: host.notifClearAnimated()
+                }
+            }
+            Repeater {
+                model: notifPop.widgetList
+                delegate: NotifWidget {
+                    required property string modelData
+                    required property int index
+                    readonly property int col: index % notifPop.widgetCols
+                    readonly property int row: Math.floor(index / notifPop.widgetCols)
+                    kind: modelData
+                    host: notifPop.host
+                    barPal: notifPop.barPal
+                    x: 12 + col * (notifPop.widgetS + notifPop.widgetGap)
+                    y: notifPop.widgetsY + row * (notifPop.widgetS + notifPop.widgetGap)
+                    width: notifPop.widgetS
+                    height: notifPop.widgetS
+                    cornerR: notifPop.wacosCards ? 26 : 20
                 }
             }
         }

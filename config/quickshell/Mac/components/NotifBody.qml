@@ -16,6 +16,10 @@ Item {
     property real nowMs: 0
     property bool showClose: false
     property bool showTime: false
+    // "wacos": WacOS's Tahoe card (34 px icon centred at x 13, title and time on one row, no app
+    // line, 16 px lines). "lerp": the original layout.
+    property string cardStyle: "lerp"
+    readonly property bool wacos: cardStyle === "wacos"
 
     signal closeClicked()
 
@@ -23,7 +27,7 @@ Item {
     property real _refocus: 0
 
     width: parent ? parent.width : 340
-    height: Math.max(74, bodyCol.height + 30)
+    height: wacos ? Math.max(57, 12 + 16 + wBody.lines * 16 + 13) : Math.max(74, bodyCol.height + 30)
 
     Component.onCompleted: _ready = true
     onSummaryChanged: if (_ready) refocusAnim.restart()
@@ -60,6 +64,7 @@ Item {
     }
 
     Item {
+        visible: !root.wacos
         x: 14
         y: 15
         width: 44
@@ -92,6 +97,7 @@ Item {
 
     Column {
         id: bodyCol
+        visible: !root.wacos
         x: 70
         y: 14
         width: parent.width - 114
@@ -150,25 +156,127 @@ Item {
         anchors.topMargin: 14
         anchors.right: parent.right
         anchors.rightMargin: 14
-        visible: root.showTime && text.length > 0
+        visible: !root.wacos && root.showTime && text.length > 0
         text: root.relTime()
         color: root.t.fg2
         font.pixelSize: 12
     }
 
+    // ---- WacOS card (cardStyle "wacos")
+    Item {
+        visible: root.wacos
+        x: 13
+        y: Math.round((root.height - 34) / 2)
+        width: 34
+        height: 34
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 34 * 0.08
+            radius: width * 0.2
+            color: Qt.rgba(0.55, 0.55, 0.58, 1)
+            visible: wIcon.status !== Image.Ready
+
+            BarGlyph {
+                anchors.centerIn: parent
+                kind: "bell"
+                width: 16
+                height: 16
+                color: "#ffffff"
+            }
+        }
+
+        Image {
+            id: wIcon
+            anchors.fill: parent
+            source: root.wacos ? root.icon : ""
+            fillMode: Image.PreserveAspectFit
+            sourceSize: Qt.size(68, 68)
+            smooth: true
+            mipmap: true
+            visible: status === Image.Ready
+        }
+    }
+
+    Item {
+        visible: root.wacos
+        x: 57
+        y: 12
+        width: root.width - 57 - 14
+        height: root.height - 25
+        opacity: 1 - root._refocus * 0.45
+
+        Text {
+            id: wTime
+            anchors.right: parent.right
+            anchors.rightMargin: 0
+            height: 16
+            verticalAlignment: Text.AlignVCenter
+            visible: root.showTime && text.length > 0
+            text: root.relTime()
+            color: root.t.fg2
+            font.pixelSize: 12
+        }
+
+        Text {
+            x: 0
+            height: 16
+            width: Math.max(0, (wTime.visible ? wTime.x - 6 : parent.width))
+            verticalAlignment: Text.AlignVCenter
+            text: root.summary.length > 0 ? root.summary : root.app
+            color: root.t.fg
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            horizontalAlignment: root.isRtl(text) ? Text.AlignRight : Text.AlignLeft
+        }
+
+        Text {
+            id: wBody
+            readonly property int lines: text.length > 0 ? Math.max(1, Math.min(3, lineCount)) : 0
+            y: 16
+            width: parent.width
+            text: root.body
+            visible: text.length > 0
+            color: root.t.fg
+            font.pixelSize: 13
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 16
+            wrapMode: Text.Wrap
+            maximumLineCount: 3
+            elide: Text.ElideRight
+            horizontalAlignment: root.isRtl(text) ? Text.AlignRight : Text.AlignLeft
+        }
+    }
+
+    // WacOS: a 19 px disc centred on the card's top-left corner (4, 4) with a soft drop, no rim.
     Rectangle {
-        x: -6
-        y: -6
+        visible: root.showClose && root.wacos
+        x: -6.3
+        y: -5.8
+        z: 9
+        width: 20.6
+        height: 20.6
+        radius: 10.3
+        color: Qt.rgba(0, 0, 0, root.t.dark !== false ? 0.35 : 0.12)
+    }
+
+    Rectangle {
+        x: root.wacos ? -5.5 : -6
+        y: root.wacos ? -5.5 : -6
         z: 10
-        width: 22
-        height: 22
-        radius: 11
+        width: root.wacos ? 19 : 22
+        height: width
+        radius: width / 2
         visible: root.showClose
         readonly property bool isDark: root.t.dark !== false
-        color: closeMouse.containsMouse
+        color: root.wacos
+            ? (isDark ? Qt.rgba(0.24, 0.24, 0.25, 0.98) : Qt.rgba(0.98, 0.98, 0.98, 0.98))
+            : closeMouse.containsMouse
             ? (isDark ? Qt.rgba(0.34, 0.34, 0.38, 0.94) : Qt.rgba(0.88, 0.88, 0.92, 0.96))
             : (isDark ? Qt.rgba(0.24, 0.24, 0.26, 0.88) : Qt.rgba(0.96, 0.96, 0.98, 0.92))
-        border.width: 1
+        border.width: root.wacos ? 0 : 1
         border.color: isDark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.14)
 
         Behavior on color {
@@ -180,9 +288,10 @@ Item {
         BarGlyph {
             anchors.centerIn: parent
             kind: "close"
-            width: 10
-            height: 10
-            color: root.t.fg
+            width: root.wacos ? 9 : 10
+            height: width
+            color: !root.wacos || closeMouse.containsMouse ? root.t.fg
+                : (parent.isDark ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.62))
         }
 
         MouseArea {
