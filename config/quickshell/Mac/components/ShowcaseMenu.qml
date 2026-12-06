@@ -1,10 +1,12 @@
 import QtQuick
 import UI
 import LerpCore
+import "HelpSearch.js" as HelpSearch
 
 // One menu on the Help search's "show me" path: the real app menu (level 0 drops from its bar
-// title, deeper levels cascade from the marked row), opened in front of the Help menu without
-// taking keyboard focus.
+// title, deeper levels cascade from the marked row), opened behind the Help menu without taking
+// keyboard focus, and moved aside (without covering the previous menu) when the Help menu would
+// cover its marked row.
 // The marked row is the next menu on the path or the target item; it shows Tahoe's grey
 // "inactive menu" pill. Clicking the target performs it.
 MenuPopoverBase {
@@ -18,6 +20,8 @@ MenuPopoverBase {
     property var markItem: null
     property bool isTarget: false
     property real titleX: 0
+    // Panel rect { x, y, w, h } of the Help menu, which stays in front of these menus.
+    property var avoid: null
 
     signal targetActivated()
 
@@ -52,12 +56,22 @@ MenuPopoverBase {
     readonly property real markMidY: markY + 12 * s
 
     width: Math.max(232, Math.min(420, Math.ceil(naturalRowWidth) + 10))
+    // Where it would normally open (bar title, or a cascade off the parent's marked row), unless
+    // that puts the marked row under the Help menu: then the other cascade side, or beside Help.
     anchorX: {
-        if (!parentMenu) return titleX;
-        var w = width * s;
-        var x = parentMenu.x + parentMenu.width * s - 4 * s;
-        if (x + w > panel.width - 6) x = parentMenu.x - w + 4 * s;
-        return x;
+        var w = width * s, c = [];
+        if (!parentMenu) c.push(titleX);
+        else {
+            var r = parentMenu.x + parentMenu.width * s - 4 * s, l = parentMenu.x - w + 4 * s;
+            if (r + w > panel.width - 6) c.push(l, r);
+            else c.push(r, l);
+        }
+        var a = avoid;
+        if (!a) return c[0];
+        c.push(a.x - w - 4, a.x + a.w + 4);
+        var ps = [];
+        for (var m = parentMenu; m; m = m.parentMenu) ps.push({ x: m.x, y: m.y, w: m.width * s, h: m.height * s });
+        return HelpSearch.placeMenu(c, w, markY, markY + 24 * s, a, panel.width, ps, y, y + height * s);
     }
     y: !parentMenu ? host.barH + 1
         : Math.max(host.barH + 1, Math.min(parentMenu.markY - 5 * s, popBottom - (menuCol.height + 10) * s))
@@ -75,14 +89,6 @@ MenuPopoverBase {
         var top = r.y, bottom = r.y + r.height;
         if (top < flick.contentY) flick.contentY = top;
         else if (bottom > flick.contentY + flick.height) flick.contentY = bottom - flick.height;
-    }
-
-    // These menus open over the Help menu on the bar's one layer surface, so their glass cannot
-    // blur the Help menu below: a near-opaque backing stands in for the blur.
-    Rectangle {
-        anchors.fill: parent
-        radius: 12
-        color: root.host.panelDarkMode ? Qt.rgba(0.11, 0.11, 0.12, 0.92) : Qt.rgba(0.95, 0.95, 0.96, 0.92)
     }
 
     // The path menus are shown, not used: swallow pointer input except on the target row.

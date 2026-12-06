@@ -10,6 +10,10 @@ Item {
     required property var panel
     required property var barPal
     property var showcase: null
+    // The Help menu (AppMenuPopover level 0); its rect is kept clear of marked rows and the pointer.
+    property var helpMenu: null
+    readonly property var helpRect: helpMenu && helpMenu.visible
+        ? { x: helpMenu.x, y: helpMenu.y, w: helpMenu.width * host.barPopupScale, h: helpMenu.height * host.barPopupScale } : null
     readonly property var path: showcase ? showcase.path : []
     readonly property var menus: [m0, m1, m2, m3, m4, m5, m6]
     // For BarWindow's input mask.
@@ -28,8 +32,8 @@ Item {
     signal activate(var item)
 
     anchors.fill: parent
-    // In front of the Help menu (z 10), as newly opened menus are, so the item is never hidden.
-    z: 11
+    // Behind the Help menu (z 10), which keeps the search field and results in front.
+    z: 9
 
     function levelItem(i) { return i < path.length - 1 ? path[i] : null; }
     function markItem(i) { return i < path.length - 1 ? path[i + 1] : null; }
@@ -42,6 +46,7 @@ Item {
         markItem: sc.markItem(level)
         isTarget: level === sc.path.length - 2
         titleX: sc.showcase ? sc.showcase.titleX : 0
+        avoid: sc.helpRect
         onTargetActivated: sc.activate(markItem)
     }
     Level { id: m0; level: 0 }

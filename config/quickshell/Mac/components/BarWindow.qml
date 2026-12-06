@@ -614,6 +614,7 @@ PanelWindow {
             panel: ui
             barPal: panelPal
             showcase: ui.helpShowcase
+            helpMenu: appMenu0
             onActivate: item => {
                 ui.pop = "";
                 if (item && item.enabled) item.activate();
@@ -627,6 +628,7 @@ PanelWindow {
             itemRight: helpShow.target ? helpShow.target.x + helpShow.target.width * helpShow.target.s : 0
             itemMidY: helpShow.target ? helpShow.target.markMidY : 0
             screenWidth: ui.width
+            avoid: helpShow.helpRect
         }
         TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
         WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }

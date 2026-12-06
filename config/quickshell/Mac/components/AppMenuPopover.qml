@@ -237,6 +237,17 @@ MenuPopoverBase {
         entry.activate();
     }
 
+    // While the search shows an item, the opened menus sit behind this one. They share the bar's
+    // layer surface, so this menu's glass cannot blur them: a near-opaque backing stands in for it.
+    Rectangle {
+        anchors.fill: parent
+        radius: 12
+        visible: opacity > 0
+        opacity: root.helpSearch && !!root.panel.helpShowcase ? 1 : 0
+        color: root.host.panelDarkMode ? Qt.rgba(0.11, 0.11, 0.12, 0.92) : Qt.rgba(0.95, 0.95, 0.96, 0.92)
+        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+    }
+
     Flickable {
         id: flick
         anchors { fill: parent; margins: 5 }

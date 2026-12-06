@@ -15,8 +15,11 @@ Item {
     property real itemRight: 0
     property real itemMidY: 0
     property real screenWidth: 0
+    // Help menu rect (panel coordinates) the pointer should not cover when the other side is free.
+    property var avoid: null
     readonly property real s: host.barPopupScale
-    readonly property var place: HelpSearch.pointerPlacement(itemLeft / s, itemRight / s, itemMidY / s, screenWidth / s)
+    readonly property var place: HelpSearch.pointerPlacement(itemLeft / s, itemRight / s, itemMidY / s, screenWidth / s,
+        avoid ? { x: avoid.x / s, y: avoid.y / s, w: avoid.w / s, h: avoid.h / s } : null)
     readonly property bool toRight: place.right
     readonly property bool dark: host.panelDarkMode
     readonly property bool defaultAccent: String(host.accent).toLowerCase() === "#0a84ff"

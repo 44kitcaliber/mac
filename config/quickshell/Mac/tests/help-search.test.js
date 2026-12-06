@@ -52,6 +52,22 @@ eq(H.unloaded([sub('File', [sub('Recent', [])])]).map(x => x.label), ['Recent'],
 // Pointer: right of the item (x = maxX - 12, y = midY - 28) unless that runs off screen.
 eq(H.pointerPlacement(100, 276, 200, 1920), { right: true, x: 264, y: 172 }, 'pointer to the right');
 eq(H.pointerPlacement(1700, 1900, 200, 1920), { right: false, x: 1596, y: 172 }, 'pointer flips left');
+// With the Help menu's rect to avoid, the pointer takes the free side when the right one is covered.
+const help = { x: 300, y: 30, w: 360, h: 300 };
+eq(H.pointerPlacement(200, 290, 100, 1920, help).right, false, 'pointer avoids the Help menu');
+eq(H.pointerPlacement(700, 900, 100, 1920, help).right, true, 'pointer stays right when clear');
+// Opened menus sit behind Help: the first candidate whose marked row Help does not cover wins.
+eq(H.placeMenu([445, 213, 300 - 232 - 4], 232, 84, 108, help, 1920), 64, 'cascade moves beside the Help menu');
+eq(H.placeMenu([445, 213], 232, 400, 424, help, 1920), 445, 'row below the Help menu keeps the normal side');
+eq(H.placeMenu([700], 232, 84, 108, help, 1920), 700, 'clear menus stay put');
+eq(H.placeMenu([1800], 232, 84, 108, null, 1920), 1682, 'clamped to the screen like MenuPopoverBase');
+// A cascade must not cover the menu it comes from: the left side over the parent loses to beside-Help.
+const par = [{ x: 47, y: 30, w: 232, h: 90 }];
+eq(H.placeMenu([282, 6, 47, 664], 232, 84, 108, help, 1920, par, 80, 160), 664, 'cascade skips its parent');
+// ...but may overlap it by the usual 4 pt, and must also clear menus further up the path.
+const chain = [{ x: 664, y: 80, w: 232, h: 60 }, { x: 47, y: 30, w: 232, h: 120 }];
+eq(H.placeMenu([892, 436, 47, 664], 232, 104, 128, help, 1920, chain, 100, 150), 892, 'deeper cascade continues right');
+eq(H.placeMenu([400, 350], 232, 84, 108, { x: 0, y: 0, w: 1920, h: 1080 }, 1920), 400, 'unavoidable: first candidate');
 // Pop: 1 -> 1.1 at 0.1 s -> 1 at 0.2 s.
 near(H.popScale(0), 1, 'pop start'); near(H.popScale(0.1), 1.1, 'pop peak'); near(H.popScale(0.2), 1, 'pop end');
 // Bob: still until 0.2 + 1/6 s, then a 2 pt circle every 1/0.6 s, in 15 fps steps.

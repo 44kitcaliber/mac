@@ -126,10 +126,40 @@ function unloaded(roots, cap) {
 // --- "Show me" pointer (SCTShowcaseWindow 116x56, art 100x32), all in points.
 var POINTER_W = 116, POINTER_H = 56, ART_W = 100, ART_H = 32;
 
-// Window origin for an item rect: right of the row (tip pointing left) unless that runs off screen.
-function pointerPlacement(itemLeft, itemRight, itemMidY, screenW) {
-    var right = itemRight - 12 + POINTER_W <= screenW;
-    return { right: right, x: right ? itemRight - 12 : itemLeft + 12 - POINTER_W, y: itemMidY - POINTER_H / 2 };
+function overlaps(x, w, top, bottom, r) {
+    return !!r && x < r.x + r.w && x + w > r.x && top < r.y + r.h && bottom > r.y;
+}
+
+// Window origin for an item rect: right of the row (tip pointing left) unless that runs off screen
+// or, when `avoid` (the Help menu's rect) is given, would cover it while the left side would not.
+function pointerPlacement(itemLeft, itemRight, itemMidY, screenW, avoid) {
+    var y = itemMidY - POINTER_H / 2, top = itemMidY - ART_H / 2, bottom = itemMidY + ART_H / 2;
+    var rx = itemRight - 12, lx = itemLeft + 12 - POINTER_W;
+    var rightFits = rx + POINTER_W <= screenW, leftFits = lx >= 0;
+    var rightClear = !overlaps(rx + (POINTER_W - ART_W) / 2, ART_W, top, bottom, avoid);
+    var leftClear = !overlaps(lx + (POINTER_W - ART_W) / 2, ART_W, top, bottom, avoid);
+    var right = rightFits && (rightClear || !leftFits || !leftClear);
+    if (!rightFits && !leftFits) right = true;
+    return { right: right, x: right ? rx : lx, y: y };
+}
+
+// x for a menu opened on the "show me" path, which sits behind the Help menu: the first candidate
+// (clamped to the screen like MenuPopoverBase) whose marked row is not under `avoid` and which does
+// not cover the earlier menus on the path (`parents`: [{ x, y, w, h }], `top`/`bottom` this menu's own
+// extent; a cascade's usual 4 pt overlap is allowed); else the first candidate.
+function placeMenu(candidates, w, rowTop, rowBottom, avoid, screenW, parents, top, bottom) {
+    var first = null;
+    for (var i = 0; i < candidates.length; i++) {
+        var c = candidates[i];
+        if (c === undefined || c === null || isNaN(c)) continue;
+        var x = Math.round(Math.max(6, Math.min(screenW - w - 6, c)));
+        if (first === null) first = x;
+        if (overlaps(x, w, rowTop, rowBottom, avoid)) continue;
+        var covers = false;
+        for (var k = 0; parents && k < parents.length && !covers; k++) covers = overlaps(x + 6, w - 12, top, bottom, parents[k]);
+        if (!covers) return x;
+    }
+    return first === null ? 6 : first;
 }
 
 // Pop: 0.2 s linear triangle, scale 1 -> 1.1 (at 0.1 s) -> 1.
@@ -157,6 +187,6 @@ function pointerOffset(t, right) {
 if (typeof module !== "undefined") module.exports = {
     SOURCES: SOURCES, CATEGORIES: CATEGORIES, STYLE_KEYS: STYLE_KEYS, sourceOf: sourceOf, overall: overall,
     presetPatch: presetPatch, isHelpTitle: isHelpTitle, normalize: normalize, search: search, unloaded: unloaded,
-    pointerPlacement: pointerPlacement, popScale: popScale, pointerOffset: pointerOffset,
+    pointerPlacement: pointerPlacement, placeMenu: placeMenu, popScale: popScale, pointerOffset: pointerOffset,
     POINTER_W: POINTER_W, POINTER_H: POINTER_H, ART_W: ART_W, ART_H: ART_H
 };
