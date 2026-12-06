@@ -67,7 +67,7 @@ sh "$script"
 grep -qx "    before_sleep_cmd = $hook" "$conf" \
     || { echo "existing hook was not upgraded with --wait" >&2; cat "$conf" >&2; exit 1; }
 
-# An env-form hook is upgraded in place and not duplicated with a second command.
+# An env-form hook is upgraded in place (keeping --wait outside the quotes) and not duplicated.
 cat >"$conf" <<'EOF'
 general {
     before_sleep_cmd = sh "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/LerpLock/lock-via-ipc.sh"
@@ -76,7 +76,22 @@ EOF
 sh "$script"
 [ "$(grep -c 'lock-via-ipc.sh' "$conf")" -eq 1 ] \
     || { echo "env-form hook was duplicated" >&2; cat "$conf" >&2; exit 1; }
-grep -q 'lock-via-ipc.sh --wait' "$conf" \
-    || { echo "env-form hook did not gain --wait" >&2; cat "$conf" >&2; exit 1; }
+grep -q 'lock-via-ipc.sh" --wait' "$conf" \
+    || { echo "env-form hook did not place --wait outside quotes" >&2; cat "$conf" >&2; exit 1; }
+
+before=$(cat "$conf")
+sh "$script"
+[ "$(cat "$conf")" = "$before" ] \
+    || { echo "quoted env-form hook with --wait is not idempotent" >&2; cat "$conf" >&2; exit 1; }
+
+# A previously mangled hook with --wait trapped inside quotes is repaired.
+cat >"$conf" <<'EOF'
+general {
+    before_sleep_cmd = sh "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/LerpLock/lock-via-ipc.sh --wait" --wait
+}
+EOF
+sh "$script"
+grep -qx '    before_sleep_cmd = sh "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/LerpLock/lock-via-ipc.sh" --wait' "$conf" \
+    || { echo "mangled quoted hook was not repaired" >&2; cat "$conf" >&2; exit 1; }
 
 echo "hypridle-hook: ok"

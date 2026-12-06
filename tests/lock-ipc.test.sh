@@ -19,6 +19,7 @@ calls="$CALLS_FILE"
 case "$*" in
   *" state"*)
     s=$(cat "$state" 2>/dev/null || true)
+    if [ "$s" = "down" ]; then exit 255; fi
     if [ "$s" = "hang" ]; then while :; do sleep 0.2; done; fi
     printf '%s\n' "$s"
     if [ "$s" = "stopping" ]; then printf 'ready\n' >"$state"; fi
@@ -67,5 +68,20 @@ while [ ! -f "$tmp/watchdog-started" ] && [ "$tries" -lt 20 ]; do
     tries=$((tries + 1))
 done
 [ -f "$tmp/watchdog-started" ] || { echo "wedged state probe did not start the watchdog" >&2; exit 1; }
+
+# Cold start (no running locker, qs exits 255) with --wait must wait for the
+# watchdog-launched locker to come up instead of aborting on the first poll.
+rm -f "$tmp/watchdog-started"
+cat >"$tmp/helper/lock-watchdog.sh" <<SH
+#!/bin/sh
+: >"$tmp/watchdog-started"
+sleep 0.3
+printf 'busy\n' >"$state"
+SH
+chmod +x "$tmp/helper/lock-watchdog.sh"
+printf 'down\n' >"$state"
+sh "$tmp/helper/lock-via-ipc.sh" --wait \
+    || { echo "cold-start --wait aborted before watchdog started locker" >&2; exit 1; }
+[ -f "$tmp/watchdog-started" ] || { echo "cold-start --wait did not start watchdog" >&2; exit 1; }
 
 echo "lock-ipc: ok"
