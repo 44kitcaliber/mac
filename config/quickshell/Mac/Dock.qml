@@ -74,15 +74,16 @@ Scope {
     function setLook(k, v) { root[k] = v; var o = {}; o[k] = v; Settings.patch("bar", o); }
 
     property string monitor: ""
-    property int iconSize: 52
+    // Tahoe proportions (WacOS measurements): 48 pt icons, padding scaled from the icon.
+    property int iconSize: 48
     property real magnification: 1.7
-    property int spacing: 6
-    property int hPad: 10
-    property int topPad: 8
-    property int bottomPad: 9
-    property int cornerRadius: 18
+    property int spacing: 3
+    readonly property int hPad: Math.round(iconSize * 0.125)
+    readonly property int topPad: Math.round(iconSize * 0.156)
+    readonly property int bottomPad: Math.round(iconSize * 0.148)
+    property int cornerRadius: 19
     readonly property real uiS: bar ? bar.uiScale : 1
-    property int margin: 6
+    property int margin: 5
     readonly property bool darkMode: AppearanceService.darkMode
     readonly property bool dockDark: root.darkMode
     readonly property string appearanceMode: AppearanceService.appearanceMode
@@ -426,8 +427,8 @@ Scope {
 
     function resetSettings() {
         dockEnabled = true; settingsEnabled = true; desktopIcons = true; desktopIconSize = 64;
-        monitor = ""; iconSize = 52; magnification = 1.7; magnificationEnabled = true;
-        spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
+        monitor = ""; iconSize = 48; magnification = 1.7; magnificationEnabled = true;
+        spacing = 3; margin = 5; cornerRadius = 19; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;
         showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
         iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = [];

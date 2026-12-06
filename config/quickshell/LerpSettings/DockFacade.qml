@@ -42,12 +42,12 @@ QtObject {
     readonly property bool dockEnabled: dockData.dockEnabled !== false
     readonly property bool desktopIcons: dockData.desktopIcons === true
     readonly property int desktopIconSize: dockData.desktopIconSize || 64
-    readonly property int iconSize: dockData.iconSize || 52
+    readonly property int iconSize: dockData.iconSize || 48
     readonly property real magnification: dockData.magnification || 1.7
     readonly property bool magnificationEnabled: dockData.magnificationEnabled !== false
-    readonly property real spacing: dockData.spacing !== undefined ? dockData.spacing : 6
-    readonly property real margin: dockData.margin !== undefined ? dockData.margin : 6
-    readonly property real cornerRadius: dockData.cornerRadius !== undefined ? dockData.cornerRadius : 18
+    readonly property real spacing: dockData.spacing !== undefined ? dockData.spacing : 3
+    readonly property real margin: dockData.margin !== undefined ? dockData.margin : 5
+    readonly property real cornerRadius: dockData.cornerRadius !== undefined ? dockData.cornerRadius : 19
     readonly property string hideMode: dockData.hideMode || "smart"
     readonly property int hideDelay: dockData.hideDelay !== undefined ? dockData.hideDelay : 450
     readonly property bool showTrash: dockData.showTrash !== false

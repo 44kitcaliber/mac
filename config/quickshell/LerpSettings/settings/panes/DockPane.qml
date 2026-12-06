@@ -26,7 +26,7 @@ Column {
         id: previewBanner
 
         readonly property var backdrop: Theme.dark ? Theme.tile.dark : Theme.tile.light
-        readonly property real baseIconSize: (root.dock ? root.dock.iconSize : 52) * 0.5
+        readonly property real baseIconSize: (root.dock ? root.dock.iconSize : 48) * 0.5
 
         width: parent.width
         height: 150
@@ -61,10 +61,10 @@ Column {
             visible: root.previewApps.length > 0
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 10 + (root.dock ? root.dock.margin : 6) * 0.5
+            anchors.bottomMargin: 10 + (root.dock ? root.dock.margin : 5) * 0.5
             width: iconRow.implicitWidth + 16
             height: previewBanner.baseIconSize + 12
-            radius: (root.dock ? root.dock.cornerRadius : 18) * 0.6
+            radius: (root.dock ? root.dock.cornerRadius : 19) * 0.6
             color: root.dock && root.dock.dockDark
                 ? Qt.rgba(0.11, 0.11, 0.13, fillAlpha)
                 : Qt.rgba(0.98, 0.98, 1.0, fillAlpha)
@@ -80,7 +80,7 @@ Column {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 6
                 height: previewBanner.baseIconSize
-                spacing: (root.dock ? root.dock.spacing : 6) * 0.5
+                spacing: (root.dock ? root.dock.spacing : 3) * 0.5
 
                 Repeater {
                     model: root.previewApps
@@ -167,10 +167,10 @@ Column {
                 from: 32
                 to: 128
                 stepSize: 1
-                value: root.dock ? root.dock.iconSize : 52
+                value: root.dock ? root.dock.iconSize : 48
                 leftLabel: I18n.tr("Small")
                 rightLabel: I18n.tr("Large")
-                resetValue: 52
+                resetValue: 48
                 onMoved: v => {
                     if (root.ctx)
                         root.ctx.setDock("iconSize", Math.round(v));
@@ -296,10 +296,10 @@ Column {
                 from: 0
                 to: 20
                 stepSize: 1
-                value: root.dock ? root.dock.spacing : 6
+                value: root.dock ? root.dock.spacing : 3
                 leftLabel: I18n.tr("Tight")
                 rightLabel: I18n.tr("Loose")
-                resetValue: 6
+                resetValue: 3
                 onMoved: v => {
                     if (root.ctx)
                         root.ctx.setDock("spacing", Math.round(v));
@@ -314,10 +314,10 @@ Column {
                 from: 0
                 to: 40
                 stepSize: 1
-                value: root.dock ? root.dock.margin : 6
+                value: root.dock ? root.dock.margin : 5
                 leftLabel: I18n.tr("Flush")
                 rightLabel: I18n.tr("Floating")
-                resetValue: 6
+                resetValue: 5
                 onMoved: v => {
                     if (root.ctx)
                         root.ctx.setDock("margin", Math.round(v));
@@ -332,10 +332,10 @@ Column {
                 from: 0
                 to: 32
                 stepSize: 1
-                value: root.dock ? root.dock.cornerRadius : 18
+                value: root.dock ? root.dock.cornerRadius : 19
                 leftLabel: I18n.tr("Square")
                 rightLabel: I18n.tr("Round")
-                resetValue: 18
+                resetValue: 19
                 onMoved: v => {
                     if (root.ctx)
                         root.ctx.setDock("cornerRadius", Math.round(v));
