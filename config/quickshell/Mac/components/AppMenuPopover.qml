@@ -1,6 +1,7 @@
 import QtQuick
 import UI
 import LerpCore
+import "HelpSearch.js" as HelpSearch
 
 // One level of the focused app's menu: level 0 drops from a bar title,
 // higher levels cascade from the parent level's submenu row.
@@ -34,6 +35,16 @@ MenuPopoverBase {
         return false;
     }
     readonly property real popBottom: host.barH + host.popRoom - 10
+    // Tahoe Help-menu search (bar.helpSearchStyle "tahoe"): a search field heads the Help menu and
+    // lists matching items from the whole app menu; selecting one shows it (HelpShowcase).
+    readonly property bool helpSearch: level === 0 && host.helpSearchStyle === "tahoe" && !!menuItem
+        && HelpSearch.isHelpTitle(menuItem.label)
+    property string query: ""
+    property int resultSel: -1
+    readonly property var results: {
+        void MenuService.appMenu.revision;
+        return helpSearch ? HelpSearch.search(MenuService.appMenu.items, query) : [];
+    }
     // Tahoe menus grow to fit their widest row (label + shortcut), from the shell
     // menus' 232px up to a cap; longer labels elide.
     readonly property real naturalRowWidth: {
@@ -48,7 +59,8 @@ MenuPopoverBase {
     // Cascades wait for their rows, which lazily built submenus send after aboutToShow.
     shown: !!liveItem && (level === 0 || rows.length > 0)
     anchorX: level === 0 ? panel.menuDropX : cascadeX + 4
-    width: Math.max(232, Math.min(420, Math.ceil(naturalRowWidth) + 10))
+    width: helpSearch ? Math.max(360, Math.min(420, Math.ceil(naturalRowWidth) + 10))
+        : Math.max(232, Math.min(420, Math.ceil(naturalRowWidth) + 10))
     y: level === 0 ? host.barH + 1
         : Math.max(host.barH + 1, Math.min(cascadeY, popBottom - (menuCol.height + 10) * host.barPopupScale))
     height: Math.min(menuCol.height + 10, (popBottom - y) / host.barPopupScale)
@@ -75,8 +87,85 @@ MenuPopoverBase {
         kbNav = level > 0 ? (!!cascade && cascade.keys) : panel.menuKbMode;
         sel = level === 0 || kbNav ? firstValid() : -1;
         liveItem.aboutToShow();
+        resetSearch();
     }
-    onVisibleChanged: if (!visible && !liveItem) menuItem = null
+    onVisibleChanged: {
+        if (!visible && !liveItem) menuItem = null;
+        if (visible && helpSearch) Qt.callLater(focusSearch);
+    }
+    onResultSelChanged: {
+        panel.stopHelpShowcase();
+        if (resultSel < 0) return;
+        sel = -1;
+        panel.closeAppSubmenus(0);
+        showcaseTimer.restart();
+    }
+    onResultsChanged: if (resultSel >= results.length) resultSel = -1
+    // Tahoe shows the item one run-loop turn (1 ms) after the selection settles.
+    Timer {
+        id: showcaseTimer
+        interval: 1
+        onTriggered: {
+            var r = root.resultSel >= 0 ? root.results[root.resultSel] : null;
+            if (r) root.panel.showHelpShowcase(r.path);
+        }
+    }
+
+    function resetSearch() {
+        resultSel = -1;
+        if (searchInput.text !== "") searchInput.text = "";
+        query = "";
+        if (!helpSearch) return;
+        sel = -1;
+        // Ask lazily filled submenus for their entries so the search sees the whole tree.
+        var lazy = HelpSearch.unloaded(MenuService.appMenu.items, 64);
+        for (var i = 0; i < lazy.length; i++) lazy[i].aboutToShow();
+        if (visible) Qt.callLater(focusSearch);
+    }
+    function focusSearch() {
+        if (helpSearch && shown) searchInput.forceActiveFocus();
+    }
+    function activateResult(i) {
+        var r = results[i];
+        if (!r || !r.enabled) return;
+        panel.pop = "";
+        r.item.activate();
+    }
+    // Arrow keys from the search field walk the results, then the Help menu's own rows.
+    function stepSearch(d) {
+        var n = results.length;
+        kbNav = true;
+        if (resultSel >= 0) {
+            if (d > 0 && resultSel + 1 < n) resultSel++;
+            else if (d > 0) { resultSel = -1; sel = firstValid(); }
+            else resultSel--;
+        } else if (valid(sel)) {
+            if (d < 0 && sel === firstValid()) {
+                sel = -1;
+                if (n > 0) resultSel = n - 1;
+            } else move(d);
+        } else if (n > 0) resultSel = d > 0 ? 0 : n - 1;
+        else if (d > 0) sel = firstValid();
+    }
+    function searchKey(event) {
+        var k = event.key;
+        if (k === Qt.Key_Down || k === Qt.Key_Up) stepSearch(k === Qt.Key_Down ? 1 : -1);
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+            if (resultSel >= 0) activateResult(resultSel);
+            else if (valid(sel)) activate(sel);
+        } else if (k === Qt.Key_Escape) {
+            if (searchInput.text !== "") searchInput.text = "";
+            else panel.pop = "";
+        } else if ((k === Qt.Key_Left || k === Qt.Key_Right) && searchInput.text === "") {
+            if (k === Qt.Key_Left) leftPressed();
+            else rightPressed();
+        } else {
+            // Any other key stops the showcase at once (Tahoe stopShowcase:).
+            panel.stopHelpShowcase();
+            return;
+        }
+        event.accepted = true;
+    }
     onActivated: idx => activate(idx)
     onRightPressed: {
         if (valid(sel) && rows[sel].hasChildren) openSubmenu(sel, true);
@@ -92,6 +181,11 @@ MenuPopoverBase {
     }
 
     onLetterPressed: (ch, alt) => {
+        if (!alt && helpSearch) {
+            searchInput.text += ch;
+            focusSearch();
+            return;
+        }
         if (!alt) {
             for (var i = 0; i < rows.length; i++) {
                 var r = rows[i];
@@ -118,6 +212,7 @@ MenuPopoverBase {
     }
 
     function hover(i) {
+        resultSel = -1;
         sel = i;
         kbNav = false;
         var entry = rows[i];
@@ -154,6 +249,107 @@ MenuPopoverBase {
         Column {
             id: menuCol
             width: flick.width
+
+            // Search area (SCTBackgroundView 360x40, field at 10,8 340x22 in the menu).
+            Item {
+                id: searchArea
+                visible: root.helpSearch
+                width: menuCol.width
+                height: 40
+                readonly property bool dark: root.host.panelDarkMode
+                Rectangle {
+                    id: fieldBox
+                    x: 5; y: 8
+                    width: parent.width - 10
+                    height: 22
+                    radius: height / 2
+                    color: searchArea.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
+                    border.width: 1
+                    border.color: searchArea.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
+                    // Keyboard focus ring (accent, outside the field).
+                    Rectangle {
+                        visible: searchInput.activeFocus
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: height / 2
+                        color: "transparent"
+                        border.width: 3
+                        border.color: Qt.rgba(root.host.accent.r, root.host.accent.g, root.host.accent.b, 0.5)
+                    }
+                    WGlyph {
+                        id: searchGlyph
+                        x: 7
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 13; height: 13
+                        kind: "search"
+                        color: searchArea.dark ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.50)
+                    }
+                    TextInput {
+                        id: searchInput
+                        anchors { left: searchGlyph.right; leftMargin: 5; right: parent.right; rightMargin: 9 }
+                        anchors.verticalCenter: parent.verticalCenter
+                        clip: true
+                        color: searchArea.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
+                        selectionColor: root.host.accent
+                        selectedTextColor: "#FFFFFF"
+                        font.family: root.normalFont
+                        font.pixelSize: 13
+                        renderType: Text.NativeRendering
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: I18n.tr("Search")
+                        Accessible.searchEdit: true
+                        onTextChanged: {
+                            root.panel.stopHelpShowcase();
+                            root.resultSel = -1;
+                            if (text !== "") root.sel = -1;
+                            root.query = text;
+                        }
+                        Keys.onPressed: event => root.searchKey(event)
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            visible: searchInput.text === ""
+                            text: I18n.tr("Search")
+                            color: searchArea.dark ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(0, 0, 0, 0.34)
+                            font: searchInput.font
+                            renderType: Text.NativeRendering
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.IBeamCursor
+                        onPressed: mouse => { searchInput.forceActiveFocus(); mouse.accepted = false; }
+                    }
+                }
+            }
+            // Results (rows of 24 starting 5 below the search area), then a separator.
+            Column {
+                visible: root.helpSearch && root.results.length > 0
+                width: menuCol.width
+                topPadding: 5
+                Repeater {
+                    model: root.helpSearch ? root.results : []
+                    delegate: HelpResultRow {
+                        required property var modelData
+                        required property int index
+                        host: root.host
+                        fontFamily: root.normalFont
+                        width: menuCol.width
+                        title: modelData.title
+                        off: !modelData.enabled
+                        selected: root.resultSel === index
+                        onHoverEntered: { root.kbNav = false; root.resultSel = index; }
+                        onClicked: root.activateResult(index)
+                    }
+                }
+                MenuRow {
+                    host: root.host
+                    barPal: root.barPal
+                    fontFamily: root.normalFont
+                    width: menuCol.width
+                    separator: true
+                }
+            }
 
             Repeater {
                 id: rowRepeater

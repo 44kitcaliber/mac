@@ -80,6 +80,27 @@ function rays(ctx, n, r1, r2) {
     }
 }
 
+// Help-search result icon on a 19x14 grid (scaled to fit): a menu frame with two text lines and a
+// selected row (the bar, in accentColor) whose own text line is knocked out. Original artwork.
+function drawMenuItemGlyph(ctx, w, h, color, accentColor) {
+    var s = Math.min(w / 19, h / 14);
+    ctx.save();
+    ctx.translate((w - 19 * s) / 2, (h - 14 * s) / 2);
+    ctx.scale(s, s);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.1;
+    roundRect(ctx, 1.5, 0.75, 16, 12.5, 2.6, false);
+    ctx.lineWidth = 1.0;
+    line(ctx, 4.5, 3.6, 11, 3.6);
+    line(ctx, 4.5, 10.4, 9.5, 10.4);
+    ctx.fillStyle = accentColor;
+    roundRect(ctx, 3.2, 5.4, 12.6, 3.2, 1.6, true);
+    cut(ctx, function () { ctx.lineWidth = 1.0; line(ctx, 4.9, 7.0, 9.2, 7.0); });
+    ctx.restore();
+}
+
 // Draws glyphs shared by WGlyph and DesktopGlyph on an 18x18 grid. Returns true if handled.
 function drawSharedGlyph(ctx, k, level, opts) {
     var o = opts || {};

@@ -14,6 +14,9 @@ Item {
     property int rowCount: 0
     property var rowValidFn: function (i) { return false; }
 
+    // False for menus shown alongside the focused one (the Help search showcase).
+    property bool takesFocus: true
+
     property int sel: -1
     property bool kbNav: false
     property bool altHeld: false
@@ -37,13 +40,13 @@ Item {
     visible: opacity > 0
     scale: host.barPopupScale * (shown ? 1 : 0.97)
     transformOrigin: Item.TopLeft
-    focus: shown
+    focus: shown && takesFocus
 
     onShownChanged: {
         if (!shown) { altHeld = false; shiftHeld = false; }
     }
-    onVisibleChanged: if (visible) forceActiveFocus()
-    Component.onCompleted: if (visible) forceActiveFocus()
+    onVisibleChanged: if (visible && takesFocus) forceActiveFocus()
+    Component.onCompleted: if (visible && takesFocus) forceActiveFocus()
 
     Behavior on opacity { NumberAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }

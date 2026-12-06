@@ -41,6 +41,13 @@ PanelWindow {
         Region { item: appMenu5.visible ? appMenu5 : null }
         Region { item: appMenu6.visible ? appMenu6 : null }
         Region { item: appMenu7.visible ? appMenu7 : null }
+        Region { item: helpShow.m0Item && helpShow.m0Item.visible ? helpShow.m0Item : null }
+        Region { item: helpShow.m1Item && helpShow.m1Item.visible ? helpShow.m1Item : null }
+        Region { item: helpShow.m2Item && helpShow.m2Item.visible ? helpShow.m2Item : null }
+        Region { item: helpShow.m3Item && helpShow.m3Item.visible ? helpShow.m3Item : null }
+        Region { item: helpShow.m4Item && helpShow.m4Item.visible ? helpShow.m4Item : null }
+        Region { item: helpShow.m5Item && helpShow.m5Item.visible ? helpShow.m5Item : null }
+        Region { item: helpShow.m6Item && helpShow.m6Item.visible ? helpShow.m6Item : null }
         Region { item: ccMask.active ? ccMask : null }
         Region { item: calMask.active ? calMask : null }
         Region { item: wifiPop.visible ? wifiPop : null }
@@ -401,6 +408,24 @@ PanelWindow {
         function closeAppSubmenus(depth) {
             if (appSubmenus.length > depth) appSubmenus = appSubmenus.slice(0, depth);
         }
+        // Help search "show me" (HelpShowcase): the real menu path to a result, opened beside the
+        // Help menu. Any key, a selection change or closing Help stops it at once.
+        property var helpShowcase: null
+        readonly property string helpShowcaseTop: {
+            if (!helpShowcase) return "";
+            var titles = visibleMenuTitles;
+            for (var i = 0; i < titles.length; i++) if (titles[i].item === helpShowcase.path[0]) return titles[i].id;
+            return "";
+        }
+        function showHelpShowcase(path) {
+            if (!isAppMenu || !path || path.length < 2) { helpShowcase = null; return; }
+            var titles = visibleMenuTitles, id = "";
+            for (var i = 0; i < titles.length && id === ""; i++) if (titles[i].item === path[0]) id = titles[i].id;
+            if (id === "") { helpShowcase = null; return; }
+            var x = stripRef ? stripRef.menuTitleX(id) : -1;
+            helpShowcase = { path: path, titleX: x >= 0 ? x : menuDropX, pointer: host.helpPointerStyle === "tahoe" };
+        }
+        function stopHelpShowcase() { helpShowcase = null; }
         Connections {
             target: MenuService.appMenu
             // Relayouts may delete open submenu entries; keep only the still-valid prefix.
@@ -466,6 +491,7 @@ PanelWindow {
             if (!isMenu) menuKbMode = false;
             armed = "";
             appSubmenus = [];
+            helpShowcase = null;
             wifiPrompt = "";
             pendingWifiJoin = "";
             spHoverLabel = "";
@@ -582,6 +608,26 @@ PanelWindow {
         AppMenuPopover { id: appMenu5; host: win.host; panel: ui; barPal: panelPal; level: 5; parentLevel: appMenu4 }
         AppMenuPopover { id: appMenu6; host: win.host; panel: ui; barPal: panelPal; level: 6; parentLevel: appMenu5 }
         AppMenuPopover { id: appMenu7; host: win.host; panel: ui; barPal: panelPal; level: 7; parentLevel: appMenu6 }
+        HelpShowcase {
+            id: helpShow
+            host: win.host
+            panel: ui
+            barPal: panelPal
+            showcase: ui.helpShowcase
+            onActivate: item => {
+                ui.pop = "";
+                if (item && item.enabled) item.activate();
+            }
+        }
+        HelpPointer {
+            z: 12
+            host: win.host
+            active: helpShow.pointing
+            itemLeft: helpShow.target ? helpShow.target.x : 0
+            itemRight: helpShow.target ? helpShow.target.x + helpShow.target.width * helpShow.target.s : 0
+            itemMidY: helpShow.target ? helpShow.target.markMidY : 0
+            screenWidth: ui.width
+        }
         TrayMenuPopover { id: trayPop; host: win.host; panel: ui; barPal: panelPal }
         WifiPopover { id: wifiPop; host: win.host; panel: ui; barPal: pal }
         BluetoothPopover { id: btPop; host: win.host; panel: ui; barPal: pal }

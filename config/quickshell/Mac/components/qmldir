@@ -59,3 +59,7 @@ AppChooserDialog 1.0 AppChooserDialog.qml
 VolumeUnlockDialog 1.0 VolumeUnlockDialog.qml
 AppMenuPopover 1.0 AppMenuPopover.qml
 MenuRow 1.0 MenuRow.qml
+HelpResultRow 1.0 HelpResultRow.qml
+HelpPointer 1.0 HelpPointer.qml
+HelpShowcase 1.0 HelpShowcase.qml
+ShowcaseMenu 1.0 ShowcaseMenu.qml

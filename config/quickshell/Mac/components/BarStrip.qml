@@ -163,7 +163,8 @@ Rectangle {
                 delegate: Item {
                     id: mt
                     required property var modelData
-                    readonly property bool open: panel.pop === modelData.id
+                    // Also lit while the Help search shows an item in this menu.
+                    readonly property bool open: panel.pop === modelData.id || panel.helpShowcaseTop === modelData.id
                     readonly property bool activeApp: modelData.id === "app"
                     width: modelData.id === "system" ? 40 : (tl.implicitWidth + 20 + (activeApp && screenBar.widgetEnabled("workspaces") ? wsBox.width : 0))
                     height: 30

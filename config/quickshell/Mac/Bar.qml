@@ -27,6 +27,10 @@ Scope {
     readonly property bool reduceMotion: cfg.reduceMotion === true
     readonly property bool ccEnabled: cfg.ccEnabled !== false
     readonly property string ccStyle: cfg.ccStyle || "tiles"
+    // Help-menu search sources (components/HelpSearch.js): "lerp" keeps the plain Help menu,
+    // "tahoe" adds the menu-item search field / the animated "show me" pointer.
+    readonly property string helpSearchStyle: cfg.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property string helpPointerStyle: cfg.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property bool notificationsEnabled: NotificationService.wantEnabled
     readonly property bool clockAppEnabled: cfg.clockAppEnabled !== false
     readonly property bool barLayerNeeded: barEnabled || spotlightEnabled || ccEnabled || notificationsEnabled
@@ -213,6 +217,7 @@ Scope {
             spotlightEnabled: true, spotlightApps: true, spotlightFiles: true, spotlightCalc: true,
             spotlightActions: true, spotlightWindows: true, spotlightWeb: true,
             ccEnabled: true, clockAppEnabled: true, ccStyle: "tiles",
+            helpSearchStyle: "lerp", helpPointerStyle: "lerp",
             barLogoMode: "arch", barCustomLogoPath: "",
             barWidgets: defaultBarWidgets.slice(),
             ccControls: ccDefault.slice(),

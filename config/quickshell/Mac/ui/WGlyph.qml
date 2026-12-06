@@ -7,6 +7,8 @@ Canvas {
     property color color: Theme.colors.text
     property real level: 3          // speaker/sun 0..3, wifi 0..3, battery 0..100
     property bool flag: false       // disabled slash for wifi/bluetooth/mic
+    // Second colour for duotone kinds (menuitem: the selection bar).
+    property color accentColor: color
     width: 18; height: 18
     antialiasing: true
     readonly property var knownKinds: [
@@ -20,7 +22,7 @@ Canvas {
         "accessibility", "about", "zoom", "motion", "speech", "pointer", "ear", "flower", "hand",
         "fingerprint", "users", "printer", "lockscreen", "shield", "gamepad", "phone",
         "appearance", "dock", "behavior", "menubar", "apps", "widgets", "wallpaper",
-        "sharebox", "overlap", "glassClear", "glassTinted"
+        "sharebox", "overlap", "glassClear", "glassTinted", "menuitem"
     ]
     function paintIfVisible() {
         if (visible && width > 0 && height > 0)
@@ -31,6 +33,7 @@ Canvas {
         if (kind !== "" && knownKinds.indexOf(kind) < 0) console.warn("WGlyph: unknown kind '" + kind + "'");
     }
     onColorChanged: paintIfVisible()
+    onAccentColorChanged: paintIfVisible()
     onLevelChanged: paintIfVisible()
     onFlagChanged: paintIfVisible()
     onWidthChanged: paintIfVisible()
@@ -39,6 +42,10 @@ Canvas {
     onPaint: {
         var ctx = getContext("2d");
         ctx.reset();
+        if (kind === "menuitem") {
+            CD.drawMenuItemGlyph(ctx, width, height, color, accentColor);
+            return;
+        }
         var s = Math.min(width, height) / 18;
         ctx.scale(s, s);
         ctx.strokeStyle = color;
