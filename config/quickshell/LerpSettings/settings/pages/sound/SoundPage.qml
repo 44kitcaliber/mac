@@ -213,6 +213,17 @@ PageBase {
                 onToggled: v => { if (page.ctx) page.ctx.setBar("uiSounds", v); }
             }
         }
+        Field {
+            highlight: page.routeProps.focus === "sound.uistyle"
+            enabled: page.bar ? page.bar.uiSounds !== false : true
+            title: I18n.tr("Sound effects")
+            subtitle: I18n.tr("macOS plays your own copies of the Mac sounds from ~/.local/share/sounds/macos (WacOS file names). Lerp's sound plays for any file that is missing.")
+            SPopUp {
+                model: [I18n.tr("Lerp"), I18n.tr("macOS")]
+                current: page.bar && page.bar.uiSoundStyle === "macos" ? 1 : 0
+                onPicked: i => { if (page.ctx) page.ctx.setBar("uiSoundStyle", i === 1 ? "macos" : "lerp"); }
+            }
+        }
     }
 
     Label {

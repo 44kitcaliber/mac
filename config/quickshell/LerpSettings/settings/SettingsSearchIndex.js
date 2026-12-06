@@ -22,6 +22,7 @@ var rows = [
     { id: "sound.output", title: "Output device", subtitle: "Speakers, headphones and HDMI", route: "sound", focus: "sound.output", keywords: "audio sink speakers headphones hdmi" },
     { id: "sound.input", title: "Input volume", subtitle: "Microphone level and mute", route: "sound", focus: "sound.input", keywords: "audio microphone mic input record" },
     { id: "sound.inputdevice", title: "Input device", subtitle: "Choose the microphone", route: "sound", focus: "sound.input", keywords: "audio microphone mic source" },
+    { id: "sound.uistyle", title: "Sound effects", subtitle: "Lerp or your own macOS sound files", route: "sound", focus: "sound.uistyle", keywords: "sound effects macos mac trash screenshot notification volume pop tink wacos" },
     { id: "sound.apps", title: "Application volume", subtitle: "Per-app playback levels", route: "sound", focus: "sound.apps", keywords: "audio apps mixer volume stream" },
     { id: "sound.ui", title: "Interface sounds", subtitle: "Play user-interface sound effects", route: "sound", focus: "sound.ui", keywords: "audio effects ui clicks" },
     { id: "sound.recordaudio", title: "Record audio", subtitle: "Capture the default audio source with screen recordings", route: "menubar", keywords: "screen recording audio wf-recorder microphone system sound" },

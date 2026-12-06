@@ -31,6 +31,7 @@ QtObject {
     readonly property var notifClearStyle: target ? target.notifClearStyle : "lerp"
     readonly property var notifWidgets: target ? target.notifWidgets : []
     readonly property var trayIconStyle: target ? target.trayIconStyle : "lerp"
+    readonly property var uiSoundStyle: target ? target.uiSoundStyle : "lerp"
     readonly property var clockHighlightStyle: target ? target.clockHighlightStyle : "lerp"
     readonly property var workspacesPosition: target ? target.workspacesPosition : "status"
     readonly property var barLogoMode: target ? target.barLogoMode : undefined

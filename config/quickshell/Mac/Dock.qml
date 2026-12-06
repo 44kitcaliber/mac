@@ -627,7 +627,7 @@ Scope {
 
     readonly property bool trashFull: Trash.full
     function trashCheck() { Trash.refresh(); }
-    function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8); }
+    function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8, "empty_trash"); }
     function trashDroppedUrls(urls) {
         var paths = [], arr = Array.isArray(urls) ? urls : [];
         for (var i = 0; i < arr.length; i++) {

@@ -49,6 +49,7 @@ Window {
             highContrast: "a11y-display",
             reduceMotion: "a11y-motion",
             uiSounds: "sound",
+            uiSoundStyle: "sound",
             spotlightEnabled: "spotlight",
             spotlightApps: "spotlight",
             spotlightFiles: "spotlight",

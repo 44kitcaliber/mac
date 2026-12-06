@@ -41,6 +41,7 @@ Scope {
     // Tray icons: "lerp" keeps app colours (themed icons as silhouettes); "wacos" draws every icon in
     // the bar's text colour with WacOS's luminance-to-alpha filter (components/TrayMonoIcon.qml).
     readonly property string trayIconStyle: cfg.trayIconStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string uiSoundStyle: cfg.uiSoundStyle === "macos" ? "macos" : "lerp"
     // Open date/time item: "lerp" fills it with the accent; "wacos" uses WacOS's clear glass capsule.
     readonly property string clockHighlightStyle: cfg.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
     // Notification Center widgets, in order ("calendar", "clock").
@@ -237,7 +238,7 @@ Scope {
             ccEnabled: true, clockAppEnabled: true, ccStyle: "tiles",
             helpSearchStyle: "lerp", helpPointerStyle: "lerp", menuLabelInset: "tahoe",
             notifCardStyle: "lerp", notifClearStyle: "lerp", notifWidgets: [],
-            trayIconStyle: "lerp", clockHighlightStyle: "lerp",
+            trayIconStyle: "lerp", clockHighlightStyle: "lerp", uiSoundStyle: "lerp",
             workspacesPosition: "status",
             barLogoMode: "arch", barCustomLogoPath: "",
             barWidgets: defaultBarWidgets.slice(),
@@ -335,7 +336,7 @@ Scope {
     readonly property string osdIcon: osd.icon
     function osdQuiet(kind, ms) { osd.quiet(kind, ms); }
     function showOsd(kind, value, label, icon) { osd.show(kind, value, label, icon); }
-    function playSound(name, vol) { AppHelpers.playSound(name, vol); }
+    function playSound(name, vol, macName) { AppHelpers.playSound(name, vol, macName); }
     onChargingChanged: if (charging && osdReady) playSound("charge")
 
     readonly property var sink: AudioService.sink
