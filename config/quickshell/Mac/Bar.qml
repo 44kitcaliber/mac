@@ -724,6 +724,7 @@ Scope {
                 readonly property bool showSeconds: root.showSeconds
                 readonly property bool calendarOpen: barWin.panelRef.pop === "cal"
                 readonly property bool notificationsOpen: barWin.panelRef.pop === "notif"
+                readonly property string clockHighlightStyle: root.clockHighlightStyle
                 readonly property bool barTextDark: !screenPals.bar.dark
                 readonly property var barPalette: screenPals.bar
                 function openCalendar() { barWin.panelRef.openPop("cal", 0); }
