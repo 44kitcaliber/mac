@@ -13,6 +13,8 @@ Item {
     property bool separator: false
     property bool off: false
     property bool selected: false
+    // Selected while the pointer or keyboard is in this row's open submenu: Tahoe's grey pill.
+    property bool inactive: false
     property bool focusRing: false
     property bool danger: false
     property bool lead: false
@@ -32,8 +34,13 @@ Item {
     readonly property color labelCol: dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
     readonly property color iconCol: dark ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(0, 0, 0, 0.88)
     readonly property color tertiaryCol: dark ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(0, 0, 0, 0.34)
-    readonly property color hoverFill: Qt.rgba(host.accent.r, host.accent.g, host.accent.b, dark ? 0.85 : 0.88)
-    readonly property color textCol: hot ? "#FFFFFF" : (off ? tertiaryCol : labelCol)
+    // Tahoe hover pill (measured): opaque accent; the default blue is a darker blue in dark mode.
+    readonly property bool defaultAccent: String(host.accent).toLowerCase() === "#0a84ff"
+    readonly property color hoverFill: defaultAccent
+        ? (dark ? Qt.rgba(0.090, 0.414, 0.901, 1) : Qt.rgba(0.039, 0.510, 1.0, 1))
+        : Qt.rgba(host.accent.r, host.accent.g, host.accent.b, 1)
+    readonly property bool accentHot: hot && !inactive
+    readonly property color textCol: accentHot ? "#FFFFFF" : (off ? tertiaryCol : labelCol)
     // Width the row needs without eliding: lead, label, a gap, then the shortcut or chevron.
     readonly property real naturalWidth: separator ? 0
         : labelText.x + labelText.implicitWidth + 12
@@ -54,9 +61,17 @@ Item {
         visible: row.hot
         anchors.fill: parent
         radius: 7
-        color: row.danger ? "#FF453A" : row.hoverFill
-        border.width: row.focusRing ? 1.5 : 0
+        color: row.danger ? "#FF453A"
+            : (row.inactive ? (row.dark ? Qt.rgba(0.157, 0.157, 0.157, 0.60) : Qt.rgba(0.965, 0.965, 0.965, 0.60)) : row.hoverFill)
+        border.width: row.focusRing && !row.inactive ? 1.5 : 0
         border.color: Qt.rgba(1, 1, 1, 0.75)
+        // Grey pill overlay: white 10% (dark) or black 10% (light).
+        Rectangle {
+            visible: row.inactive && !row.danger
+            anchors.fill: parent
+            radius: parent.radius
+            color: row.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.10)
+        }
     }
     BarGlyph {
         visible: !row.separator && row.glyph !== ""
@@ -64,14 +79,14 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 15; height: 15
         kind: row.glyph === "moon" ? "m_sleep" : (row.glyph === "gear" ? "m_settings" : row.glyph)
-        color: row.hot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.iconCol)
+        color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.iconCol)
     }
     Text {
         visible: !row.separator && row.mark !== ""
         x: row.mark === "radio" ? 5 : 4
         anchors.verticalCenter: parent.verticalCenter
         text: row.mark === "radio" ? "●" : (row.mark === "mixed" ? "–" : "✓")
-        color: row.hot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.labelCol)
+        color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.labelCol)
         font.family: row.fontFamily
         font.pixelSize: row.mark === "radio" ? 8 : 13
         renderType: Text.NativeRendering
@@ -100,7 +115,7 @@ Item {
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         text: row.shortcut
-        color: row.hot ? Qt.rgba(1, 1, 1, 0.85) : row.tertiaryCol
+        color: row.accentHot ? Qt.rgba(1, 1, 1, 0.85) : row.tertiaryCol
         font.family: row.fontFamily
         font.pixelSize: 13
         renderType: Text.NativeRendering
@@ -113,7 +128,7 @@ Item {
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         text: "\u203A"
-        color: row.hot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.labelCol)
+        color: row.accentHot ? "#FFFFFF" : (row.off ? row.tertiaryCol : row.labelCol)
         font.family: row.fontFamily
         font.pixelSize: 14
         renderType: Text.NativeRendering

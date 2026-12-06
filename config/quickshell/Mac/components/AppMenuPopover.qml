@@ -10,6 +10,16 @@ MenuPopoverBase {
     required property var barPal
     required property int level
     property var parentLevel: null
+    // Set by the next level while the pointer or keyboard is inside it; this level's
+    // selected row then shows Tahoe's grey "inactive menu" pill instead of the accent.
+    property bool submenuActive: false
+    Binding {
+        when: !!root.parentLevel
+        target: root.parentLevel
+        property: "submenuActive"
+        value: root.shown && root.sel >= 0
+        restoreMode: Binding.RestoreValue
+    }
 
     readonly property string normalFont: host.fontForWeight(Font.Normal, barPal.fam)
     readonly property var cascade: level > 0 ? (panel.appSubmenus[level - 1] || null) : null
@@ -161,6 +171,7 @@ MenuPopoverBase {
                     separator: modelData.separator
                     off: !modelData.enabled
                     selected: keySel
+                    inactive: keySel && root.submenuActive && modelData.hasChildren
                     focusRing: keySel && root.kbNav
                     lead: root.hasLead
                     submenu: modelData.hasChildren
