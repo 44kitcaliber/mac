@@ -26,7 +26,18 @@ MenuPopoverBase {
     signal targetActivated()
 
     takesFocus: false
-    shown: !!menuItem && rows.length > 0
+    fadeOut: false
+    // Shown only once its rows are laid out. aboutToShow() makes DBusMenu apps (Electron) refill
+    // the children, which can leave the menu briefly empty: hold the last geometry for that gap
+    // instead of flashing (or fading out) a 10 px tall, rowless menu.
+    readonly property bool hasContent: rows.length > 0 && menuCol.height > 0
+    property real heldHeight: 0
+    property real heldRowWidth: 0
+    property var graceItem: null
+    onHasContentChanged: if (!hasContent && menuItem && heldHeight > 0) { graceItem = menuItem; refillGrace.restart(); }
+    Timer { id: refillGrace; interval: 150 }
+    shown: !!menuItem && (hasContent || (refillGrace.running && graceItem === menuItem))
+    readonly property real menuHeight: hasContent ? menuCol.height : heldHeight
     readonly property string normalFont: host.fontForWeight(Font.Normal, barPal.fam)
     readonly property var rows: menuItem ? menuItem.children : []
     readonly property int markIndex: {
@@ -55,7 +66,12 @@ MenuPopoverBase {
     }
     readonly property real markMidY: markY + 12 * s
 
-    width: Math.max(232, Math.min(420, Math.ceil(naturalRowWidth) + 10))
+    onNaturalRowWidthChanged: if (hasContent && naturalRowWidth > 0) heldRowWidth = naturalRowWidth
+    Connections {
+        target: menuCol
+        function onHeightChanged() { if (root.hasContent) root.heldHeight = menuCol.height; }
+    }
+    width: Math.max(232, Math.min(420, Math.ceil(hasContent ? naturalRowWidth : heldRowWidth) + 10))
     // Where it would normally open (bar title, or a cascade off the parent's marked row), unless
     // that puts the marked row under the Help menu: then the other cascade side, or beside Help.
     anchorX: {
@@ -74,8 +90,8 @@ MenuPopoverBase {
         return HelpSearch.placeMenu(c, w, markY, markY + 24 * s, a, panel.width, ps, y, y + height * s);
     }
     y: !parentMenu ? host.barH + 1
-        : Math.max(host.barH + 1, Math.min(parentMenu.markY - 5 * s, popBottom - (menuCol.height + 10) * s))
-    height: Math.min(menuCol.height + 10, (popBottom - y) / s)
+        : Math.max(host.barH + 1, Math.min(parentMenu.markY - 5 * s, popBottom - (menuHeight + 10) * s))
+    height: Math.min(menuHeight + 10, (popBottom - y) / s)
     glassTint: host.panelDarkMode ? Math.max(host.glassOpacity, 0.55) : host.glassOpacity
     rowCount: rows.length
 

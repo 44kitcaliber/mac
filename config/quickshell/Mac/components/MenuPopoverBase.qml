@@ -15,6 +15,8 @@ Item {
 
     // False for menus shown alongside the focused one (the Help search showcase).
     property bool takesFocus: true
+    // False hides at once instead of fading out (the showcase swaps menus between results).
+    property bool fadeOut: true
 
     property int sel: -1
     property bool kbNav: false
@@ -48,7 +50,7 @@ Item {
     onVisibleChanged: if (visible && takesFocus) forceActiveFocus()
     Component.onCompleted: if (visible && takesFocus) forceActiveFocus()
 
-    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+    Behavior on opacity { enabled: base.shown || base.fadeOut; NumberAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 
     function valid(i) {

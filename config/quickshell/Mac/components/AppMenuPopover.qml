@@ -86,10 +86,31 @@ MenuPopoverBase {
         && HelpSearch.isHelpTitle(menuItem.label)
     property string query: ""
     property int resultSel: -1
-    readonly property var results: {
+    readonly property var liveResults: {
         void MenuService.appMenu.revision;
         return helpSearch ? HelpSearch.search(MenuService.appMenu.items, query) : [];
     }
+    // Electron apps refill a submenu on aboutToShow: it is empty for a moment, then filled again.
+    // The results keep the last match list through such a refill instead of collapsing the menu.
+    property var results: []
+    property string resultsQuery: ""
+    onLiveResultsChanged: holdResults()
+    onHelpSearchChanged: holdResults()
+    function holdResults() {
+        if (liveResults.length === 0 && results.length > 0 && helpSearch && query !== "" && query === resultsQuery) {
+            if (!resultsGrace.running) resultsGrace.restart();
+            return;
+        }
+        resultsGrace.stop();
+        results = liveResults;
+        resultsQuery = query;
+    }
+    Timer {
+        id: resultsGrace
+        interval: 150
+        onTriggered: { root.results = root.liveResults; root.resultsQuery = root.query; }
+    }
+    Component.onCompleted: holdResults()
     // Tahoe menus grow to fit their widest row (label + shortcut), from the shell
     // menus' 232px up to a cap; longer labels elide.
     readonly property real naturalRowWidth: {
