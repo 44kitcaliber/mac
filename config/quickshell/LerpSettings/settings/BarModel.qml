@@ -24,6 +24,8 @@ QtObject {
     readonly property var barEnabled: target ? target.barEnabled : undefined
     readonly property var barHeight: target ? target.barHeight : undefined
     readonly property var barBackgroundMode: target ? target.barBackgroundMode : "transparent"
+    readonly property var helpSearchStyle: target ? target.helpSearchStyle : "lerp"
+    readonly property var helpPointerStyle: target ? target.helpPointerStyle : "lerp"
     readonly property var barLogoMode: target ? target.barLogoMode : undefined
     readonly property var barCustomLogoPath: target ? target.barCustomLogoPath : undefined
     readonly property var showBatteryPercent: target ? target.showBatteryPercent : undefined

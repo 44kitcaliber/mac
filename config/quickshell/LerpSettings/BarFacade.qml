@@ -27,6 +27,8 @@ QtObject {
     readonly property string fontFamily: barData.fontFamily || "Inter"
     readonly property int barHeight: barData.barHeight !== undefined ? barData.barHeight : 28
     readonly property string barBackgroundMode: barData.barBackgroundMode || "transparent"
+    readonly property string helpSearchStyle: barData.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property string helpPointerStyle: barData.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property bool uiScaleAuto: barData.uiScaleAuto !== false
     readonly property real uiScaleManual: barData.uiScaleManual !== undefined ? barData.uiScaleManual : 1.0
     readonly property string barLogoMode: barData.barLogoMode || "arch"

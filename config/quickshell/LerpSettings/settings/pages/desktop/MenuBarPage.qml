@@ -120,6 +120,55 @@ PageBase {
     Item { width: parent.width; height: 10 }
     Label {
         header: true
+        text: I18n.tr("Help Menu")
+    }
+
+    // Help-menu style sources (Mac/components/HelpSearch.js), like the Dock style sources:
+    // Lerp keeps the plain Help menu; macOS Tahoe adds the menu-item search and its pointer.
+    Card {
+        Field {
+            title: I18n.tr("Help menu style")
+            subtitle: I18n.tr("macOS Tahoe adds a search field to every app's Help menu that finds items in all of its menus.")
+            SPopUp {
+                readonly property string search: ctx.bar ? ctx.bar.helpSearchStyle : "lerp"
+                readonly property string pointer: ctx.bar ? ctx.bar.helpPointerStyle : "lerp"
+                readonly property bool mixed: search !== pointer
+                label: I18n.tr("Help menu style")
+                model: mixed ? [I18n.tr("Lerp"), I18n.tr("macOS Tahoe"), I18n.tr("Mixed")] : [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: mixed ? 2 : (search === "tahoe" ? 1 : 0)
+                onActivated: i => {
+                    if (!ctx.bar || i > 1) return;
+                    ctx.setBar("helpSearchStyle", i === 1 ? "tahoe" : "lerp");
+                    ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp");
+                }
+            }
+        }
+        Field {
+            title: I18n.tr("Search field")
+            subtitle: I18n.tr("Lerp: no search field. macOS Tahoe: search menu items from the Help menu.")
+            SPopUp {
+                label: I18n.tr("Search field")
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: ctx.bar && ctx.bar.helpSearchStyle === "tahoe" ? 1 : 0
+                onActivated: i => ctx.setBar("helpSearchStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
+        Field {
+            visible: ctx.bar && ctx.bar.helpSearchStyle === "tahoe"
+            title: I18n.tr("Show item")
+            subtitle: I18n.tr("Selecting a result opens its menu and highlights the item. macOS Tahoe also points at it with an animated arrow.")
+            SPopUp {
+                label: I18n.tr("Show item")
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: ctx.bar && ctx.bar.helpPointerStyle === "tahoe" ? 1 : 0
+                onActivated: i => ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
+    }
+
+    Item { width: parent.width; height: 10 }
+    Label {
+        header: true
         text: I18n.tr("Menu Bar Controls")
     }
 
