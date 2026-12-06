@@ -385,7 +385,16 @@ Rectangle {
                         radius: height / 2
                         color: ((panel.pop === "tray" && panel.trayItem === tray.modelData) || trayMa.containsMouse) ? barPal.hover : "transparent"
                     }
+                    // bar.trayIconStyle "wacos": every icon in the bar's text colour (TrayMonoIcon).
+                    TrayMonoIcon {
+                        visible: host.trayIconStyle === "wacos"
+                        anchors.centerIn: parent
+                        source: visible ? Icons.resolve(tray.modelData.icon, 16) : ""
+                        ink: barPal.fg
+                        dark: barPal.dark
+                    }
                     Image {
+                        visible: host.trayIconStyle !== "wacos"
                         anchors.centerIn: parent
                         width: 16; height: 16
                         source: Icons.resolve(tray.modelData.icon, 16)

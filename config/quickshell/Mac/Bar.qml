@@ -38,6 +38,11 @@ Scope {
     // Tahoe cards (34 px icon centred, title and time on one row) and a "Clear" pill.
     readonly property string notifCardStyle: cfg.notifCardStyle === "wacos" ? "wacos" : "lerp"
     readonly property string notifClearStyle: cfg.notifClearStyle === "wacos" ? "wacos" : "lerp"
+    // Tray icons: "lerp" keeps app colours (themed icons as silhouettes); "wacos" draws every icon in
+    // the bar's text colour with WacOS's luminance-to-alpha filter (components/TrayMonoIcon.qml).
+    readonly property string trayIconStyle: cfg.trayIconStyle === "wacos" ? "wacos" : "lerp"
+    // Open date/time item: "lerp" fills it with the accent; "wacos" uses WacOS's clear glass capsule.
+    readonly property string clockHighlightStyle: cfg.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
     // Notification Center widgets, in order ("calendar", "clock").
     readonly property var notifWidgets: Array.isArray(cfg.notifWidgets) ? cfg.notifWidgets.filter(w => w === "calendar" || w === "clock") : []
     readonly property bool notificationsEnabled: NotificationService.wantEnabled
@@ -228,6 +233,7 @@ Scope {
             ccEnabled: true, clockAppEnabled: true, ccStyle: "tiles",
             helpSearchStyle: "lerp", helpPointerStyle: "lerp", menuLabelInset: "tahoe",
             notifCardStyle: "lerp", notifClearStyle: "lerp", notifWidgets: [],
+            trayIconStyle: "lerp", clockHighlightStyle: "lerp",
             barLogoMode: "arch", barCustomLogoPath: "",
             barWidgets: defaultBarWidgets.slice(),
             ccControls: ccDefault.slice(),
