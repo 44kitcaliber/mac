@@ -225,24 +225,43 @@ MenuPopoverBase {
         if (parentLevel) parentLevel.forceActiveFocus();
     }
 
+    // Letters in an open app menu (GTK/Qt mnemonics, then macOS type-to-select):
+    // 1. rows whose mnemonic is the letter: a single one activates (a submenu opens), several
+    //    step the selection through them;
+    // 2. Alt+letter with no such row goes to the bar title with that mnemonic (GTK/Qt menubar);
+    // 3. otherwise the selection moves to the next row whose label starts with the typed letters;
+    // 4. with no row at all, the letter is tried on the bar titles.
     onLetterPressed: (ch, alt) => {
         if (!alt && helpSearch) {
             searchInput.text += ch;
             focusSearch();
             return;
         }
-        if (!alt) {
-            for (var i = 0; i < rows.length; i++) {
-                var r = rows[i];
-                if (!r || !r.visible || r.separator || !r.enabled || r.mnemonicIndex < 0) continue;
-                if (r.label.charAt(r.mnemonicIndex).toLowerCase() !== ch) continue;
-                sel = i;
-                kbNav = true;
-                activate(i);
-                return;
-            }
+        var hits = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            if (!valid(i) || r.mnemonicIndex < 0) continue;
+            if (r.label.charAt(r.mnemonicIndex).toLowerCase() === ch) hits.push(i);
         }
-        panel.mnemonicMenu(ch);
+        kbNav = true;
+        if (hits.length === 1) {
+            sel = hits[0];
+            activate(hits[0]);
+            return;
+        }
+        if (hits.length > 1) {
+            var next = hits[0];
+            for (var h = 0; h < hits.length; h++) if (hits[h] > sel) { next = hits[h]; break; }
+            sel = next;
+            return;
+        }
+        if (alt && panel.mnemonicMenu(ch, true)) return;
+        var t = typeSelect(ch, function (k) { return rows[k].label; });
+        if (t >= 0) {
+            sel = t;
+            return;
+        }
+        panel.mnemonicMenu(ch, alt);
     }
 
     function openSubmenu(i, keys) {

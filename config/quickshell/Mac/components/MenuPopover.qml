@@ -51,6 +51,16 @@ MenuPopoverBase {
 
     onRowsChanged: resetSel()
     onActivated: idx => activate(idx)
+    // Shell menus have no mnemonics: Alt+letter goes to the bar titles, a letter selects the next
+    // row starting with the typed letters (macOS type-to-select), else tries the bar titles.
+    acceptsLetters: true
+    onLetterPressed: (ch, alt) => {
+        kbNav = true;
+        if (alt && panel.mnemonicMenu(ch, true)) return;
+        var t = typeSelect(ch, function (k) { var r = effectiveRow(rows[k]); return r.displayLabel !== undefined ? r.displayLabel : I18n.tr(r.label); });
+        if (t >= 0) sel = t;
+        else panel.mnemonicMenu(ch, alt);
+    }
     onRightPressed: panel.stepMenu(1)
     onLeftPressed: panel.stepMenu(-1)
 

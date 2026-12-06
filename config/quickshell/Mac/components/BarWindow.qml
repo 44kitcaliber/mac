@@ -446,12 +446,19 @@ PanelWindow {
             openPop(id, x >= 0 ? x : menuDropX);
         }
         // Alt+letter (or a letter no row claims) jumps to the app menu title with that mnemonic.
-        function mnemonicMenu(ch) {
+        // With Alt, titles without any mnemonic (Electron's) match on their first letter.
+        function mnemonicMenu(ch, byInitial) {
             var titles = visibleMenuTitles;
             for (var i = 0; i < titles.length; i++) {
                 var t = titles[i];
                 if (!t.item || t.mnemonicIndex === undefined || t.mnemonicIndex < 0) continue;
                 if (t.label.charAt(t.mnemonicIndex).toLowerCase() === ch) { openMenuFromKeys(t.id); return true; }
+            }
+            if (!byInitial) return false;
+            for (var j = 0; j < titles.length; j++) {
+                var u = titles[j];
+                if (!u.item || u.id === "app" || (u.mnemonicIndex !== undefined && u.mnemonicIndex >= 0)) continue;
+                if (String(u.label).charAt(0).toLowerCase() === ch) { openMenuFromKeys(u.id); return true; }
             }
             return false;
         }

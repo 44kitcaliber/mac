@@ -43,6 +43,7 @@ Item {
 
     onShownChanged: {
         if (!shown) { altHeld = false; shiftHeld = false; }
+        typeBuffer = "";
     }
     onVisibleChanged: if (visible && takesFocus) forceActiveFocus()
     Component.onCompleted: if (visible && takesFocus) forceActiveFocus()
@@ -61,6 +62,30 @@ Item {
 
     function lastValid() {
         for (var i = rowCount - 1; i >= 0; i--) if (valid(i)) return i;
+        return -1;
+    }
+
+    // macOS type-to-select: letters typed within a second build a prefix; the selection moves to
+    // the first enabled row whose label starts with it. Repeating one letter steps through the rows
+    // starting with that letter. labelAt(i) gives row i's label. Returns the row, or -1.
+    property string typeBuffer: ""
+    property double typeAt: 0
+    function typeSelect(ch, labelAt) {
+        var now = Date.now();
+        typeBuffer = (now - typeAt < 1000 ? typeBuffer : "") + ch;
+        typeAt = now;
+        var buf = typeBuffer, repeat = true;
+        for (var c = 1; c < buf.length; c++) if (buf.charAt(c) !== buf.charAt(0)) repeat = false;
+        var prefix = repeat ? buf.charAt(0) : buf;
+        var start = valid(sel) ? sel : -1;
+        // A repeated letter moves past the current row; a growing prefix may stay on it.
+        var from = repeat ? start + 1 : Math.max(start, 0);
+        for (var k = 0; k < rowCount; k++) {
+            var i = (from + k) % rowCount;
+            if (!valid(i)) continue;
+            var l = String(labelAt(i) || "").toLowerCase().replace(/^[^a-z0-9\u00c0-\uffff]+/, "");
+            if (l.indexOf(prefix) === 0) return i;
+        }
         return -1;
     }
 
