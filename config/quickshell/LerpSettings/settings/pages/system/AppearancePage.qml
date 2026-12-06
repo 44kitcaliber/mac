@@ -474,11 +474,11 @@ PageBase {
                 current: page.shadowPresets.indexOf(page.shadowPreset)
                 onPicked: i => {
                     page.setAppearance("shadowPreset", page.shadowPresets[i]);
-                    // Tahoe windows carry a 1 px black outline and menus follow Tint; choosing the preset sets both.
-                    if (page.shadowPresets[i] === "tahoe") {
-                        page.setAppearance("windowOutline", true);
+                    // Tahoe menus follow Tint. The window outline stays as it is: on Tahoe the 1 px black
+                    // line sits outside a bright inner rim, and replacing Lerp's light edge with the black
+                    // line alone reads darker and heavier than Tahoe (owner, system-84).
+                    if (page.shadowPresets[i] === "tahoe")
                         page.setGlass("frostMenuTint", -1);
-                    }
                 }
             }
         }
@@ -533,7 +533,7 @@ PageBase {
         }
         Field {
             title: I18n.tr("Window outline")
-            subtitle: I18n.tr("A 1 px black line around every window, as on macOS Tahoe.")
+            subtitle: I18n.tr("Replaces the light window edge with Tahoe's 1 px dark outer line. Pair it with the edge highlight below for the full Tahoe edge.")
             Toggle {
                 checked: appearanceData.windowOutline === true
                 onToggled: v => page.setAppearance("windowOutline", v)
