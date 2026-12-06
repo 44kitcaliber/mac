@@ -551,10 +551,15 @@ PageBase {
         }
         Field {
             title: I18n.tr("Window outline")
-            subtitle: I18n.tr("Replaces the light window edge with Tahoe's 1 px dark outer line. Pair it with the edge highlight below for the full Tahoe edge.")
+            subtitle: I18n.tr("Adds Tahoe's 1 px dark outer border outside the inner light rim.")
             Toggle {
                 checked: appearanceData.windowOutline === true
-                onToggled: v => page.setAppearance("windowOutline", v)
+                onToggled: v => {
+                    if (v && appearanceData.windowRim !== true && settings)
+                        settings.patch("appearance", { windowOutline: true, windowRim: true });
+                    else
+                        page.setAppearance("windowOutline", v);
+                }
             }
         }
         Field {
