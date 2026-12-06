@@ -490,12 +490,24 @@ PanelWindow {
             ui.dragHover = true;
             ui.fileDrag = true;
         }
-        function anyDragEnter(drag) {
+        function trashDragEnter(drag) {
+            if (!drag.hasUrls) { anyDragEnter(drag); return; }
             drag.accept(Qt.CopyAction);
             fileDragEnd.stop();
             ui.revealed = true;
             hideTimer.stop();
             ui.dragHover = true;
+            ui.fileDrag = false;
+        }
+        function trashDrop(drop) {
+            fileDragEnd.restart();
+            host.trashDroppedUrls(drop.urls);
+        }
+        function anyDragEnter(drag) {
+            drag.accepted = false;
+            fileDragEnd.restart();
+            ui.revealed = true;
+            hideTimer.stop();
         }
         function fileDropPin(drop) {
             var at = win.fileDropAt, inZone = win.gapWanted;
@@ -789,14 +801,15 @@ PanelWindow {
                             anchors.bottomMargin: -host.bottomPad
                             width: cell.width
                             height: tileVisual.iconHeight + host.bottomPad
-                            enabled: !cell.isSep && ((cell.cellData.kind === "app" && !cell.cellData.special) || cell.cellData.kind === "win")
+                            enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win")
                             onEntered: drag => {
-                                if (drag.hasUrls) ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x);
+                                if (cell.cellData.special === "trash") { ui.trashDragEnter(drag); return; }
+                                if (drag.hasUrls) { ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x); dropSpring.restart(); }
                                 else ui.anyDragEnter(drag);
-                                dropSpring.restart();
                             }
                             onPositionChanged: drag => {
                                 fileDragEnd.stop();
+                                if (cell.cellData.special === "trash") return;
                                 if (drag.hasUrls) win.fileDragX = cell.mapToItem(ui, drag.x, 0).x;
                             }
                             onExited: { dropSpring.stop(); fileDragEnd.restart(); }
@@ -804,6 +817,7 @@ PanelWindow {
                                 dropSpring.stop();
                                 if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                                 drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
+                                if (cell.cellData.special === "trash") { ui.trashDrop(drop); return; }
                                 win.fileDragX = cell.mapToItem(ui, drop.x, 0).x;
                                 // over an app, outside the folders part: open the files with it
                                 if (!win.gapWanted) { fileDragEnd.restart(); host.openDroppedFiles(cell.cellData, drop.urls); }

@@ -596,6 +596,18 @@ Scope {
     readonly property bool trashFull: Trash.full
     function trashCheck() { Trash.refresh(); }
     function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8); }
+    function trashDroppedUrls(urls) {
+        var paths = [], arr = Array.isArray(urls) ? urls : [];
+        for (var i = 0; i < arr.length; i++) {
+            var p = urlToPath(arr[i]);
+            if (p !== "" && paths.indexOf(p) < 0) paths.push(p);
+        }
+        if (paths.length === 0) return false;
+        Trash.trash(paths);
+        trashCheck();
+        AppHelpers.playSound("trash", 0.7);
+        return true;
+    }
 
     property int windowTick: 0
     Timer { id: tickDebounce; interval: 120; repeat: false; onTriggered: root.windowTick++ }

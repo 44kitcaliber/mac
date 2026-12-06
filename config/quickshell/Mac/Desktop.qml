@@ -419,6 +419,17 @@ Scope {
     function combine(aPath, bPath) { desktopFiles.combine(aPath, bPath); }
     function moveInto(srcPath, folderPath) { moveMany([srcPath], folderPath); }
     function moveMany(paths, folderPath) { desktopFiles.moveInto(paths, folderPath); }
+    function copyMany(paths, folderPath) { desktopFiles.copyInto(paths, folderPath); }
+    function urlToPath(u) {
+        var s = String(u || "");
+        if (s.indexOf("file://") !== 0) return "";
+        s = s.substring(7);
+        try { s = decodeURIComponent(s); } catch (e) {}
+        return s.length > 1 ? s.replace(/\/+$/, "") : s;
+    }
+    property string dragSourceScreen: ""
+    property real dragStartX: 0
+    property real dragStartY: 0
     function trash(path) { trashMany([path]); }
     function trashMany(paths) {
         Trash.trash(paths);
@@ -630,9 +641,13 @@ Scope {
                     return -1;
                 }
 
-                function finishDrag(px, py) {
-                    var moved = root.selectedItems().filter(function (it) { return !!layoutMap[it.name]; });
-                    var dx = dragDX, dy = dragDY;
+                function finishDrag(px, py, dxOverride, dyOverride) {
+                    var sameScreen = (root.dragSourceScreen === "" || root.dragSourceScreen === modelData.name);
+                    var moved = sameScreen
+                        ? root.selectedItems().filter(function (it) { return !!layoutMap[it.name]; })
+                        : root.selectedItems();
+                    var dx = dxOverride !== undefined ? dxOverride : dragDX;
+                    var dy = dyOverride !== undefined ? dyOverride : dragDY;
                     dragActive = false; dragDX = 0; dragDY = 0; dropPath = "";
                     if (moved.length === 0) return;
                     var target = iconAt(px, py);
@@ -642,15 +657,49 @@ Scope {
 
                     var layout = root.cloneObj(layoutMap);
                     var start = {};
-                    for (var i = 0; i < moved.length; i++) { start[moved[i].name] = layout[moved[i].name]; delete layout[moved[i].name]; }
+                    for (var i = 0; i < moved.length; i++) {
+                        if (layout[moved[i].name]) {
+                            start[moved[i].name] = layout[moved[i].name];
+                            delete layout[moved[i].name];
+                        }
+                    }
                     var result = {}, any = false;
                     for (var j = 0; j < moved.length; j++) {
                         var n = moved[j].name, o = start[n];
-                        var f = root.nearestFreePlace(n, modelData.name, o.x + dx, o.y + dy, width, height, layout);
+                        var tx = (sameScreen && o) ? (o.x + dx) : (px - w.cellW / 2 + j * 16);
+                        var ty = (sameScreen && o) ? (o.y + dy) : (py - w.cellH / 2 + j * 16);
+                        var f = root.nearestFreePlace(n, modelData.name, tx, ty, width, height, layout);
                         if (f) { layout[n] = f; result[n] = { x: f.x, y: f.y }; any = true; }
-                        else layout[n] = o;
+                        else if (o) layout[n] = o;
                     }
                     if (any) root.setPlaces(modelData.name, result);
+                }
+
+                function handleExternalDrop(px, py, urls, move) {
+                    var paths = [];
+                    for (var i = 0; i < urls.length; i++) {
+                        var p = root.urlToPath(urls[i]);
+                        if (p !== "" && paths.indexOf(p) < 0) paths.push(p);
+                    }
+                    if (paths.length === 0) return false;
+                    var target = iconAt(px, py);
+                    if (target && target.isDir) {
+                        if (move) root.moveMany(paths, target.path);
+                        else root.copyMany(paths, target.path);
+                        return true;
+                    }
+                    var layout = root.cloneObj(layoutMap);
+                    var prePlaces = {}, anyPlace = false;
+                    for (var j = 0; j < paths.length; j++) {
+                        var base = paths[j].split("/").pop();
+                        if (!base || layout[base]) continue;
+                        var f = root.nearestFreePlace(base, modelData.name, px - w.cellW / 2 + j * 16, py - w.cellH / 2 + j * 16, width, height, layout);
+                        if (f) { layout[base] = f; prePlaces[base] = { x: f.x, y: f.y }; anyPlace = true; }
+                    }
+                    if (anyPlace) root.setPlaces(modelData.name, prePlaces);
+                    if (move) root.moveMany(paths, root.dir);
+                    else root.copyMany(paths, root.dir);
+                    return true;
                 }
 
                 Item {
@@ -778,16 +827,31 @@ Scope {
                             }
                         }
                         onPositionChanged: mouse => {
-                            if (!pressed || !(mouse.buttons & Qt.LeftButton)) return;
+                            if (!pressed || !(mouse.buttons & Qt.LeftButton) || FileDrag.active) return;
                             if (!moved && Math.abs(mouse.x - px) + Math.abs(mouse.y - py) < 6) return;
                             moved = true;
                             if (pressedItem) {
                                 if (!root.isSelected(pressedItem.path)) return;
+                                var sel = root.selectedItems();
+                                if (sel.length === 0) return;
+                                var paths = sel.map(function (it) { return it.path; });
+                                var iconSrc = root.iconSourceFor(pressedItem);
+                                root.dragSourceScreen = w.modelData.name;
+                                root.dragStartX = px;
+                                root.dragStartY = py;
                                 w.dragActive = true;
-                                w.dragDX = mouse.x - px;
-                                w.dragDY = mouse.y - py;
-                                var t = w.iconAt(mouse.x, mouse.y);
-                                w.dropPath = (t && !root.isSelected(t.path) && (t.isDir || root.selectionCount === 1)) ? t.path : "";
+                                w.dragDX = 0;
+                                w.dragDY = 0;
+                                w.dropPath = "";
+                                FileDrag.start(paths, iconSrc, w.modelData.name, w.iconSize);
+                                w.dragActive = false;
+                                w.dragDX = 0;
+                                w.dragDY = 0;
+                                w.dropPath = "";
+                                root.dragSourceScreen = "";
+                                pressedItem = null;
+                                moved = false;
+                                collapseTo = "";
                             } else {
                                 w.marqueeActive = true;
                                 w.mqX0 = px; w.mqY0 = py; w.mqX1 = mouse.x; w.mqY1 = mouse.y;
@@ -807,6 +871,55 @@ Scope {
                             if (mouse.button !== Qt.LeftButton || addMode) return;
                             var it = w.iconAt(mouse.x, mouse.y);
                             if (it) { root.openItem(it); w.clearIconFocus(); }
+                        }
+                    }
+
+                    DropArea {
+                        id: desktopDrop
+                        anchors.fill: parent
+                        enabled: !w.sheetOpen
+                        function isInternal(ev) {
+                            return FileDrag.active && ev && ev.formats && ev.formats.indexOf("application/x-lerp-desktop-drag") >= 0;
+                        }
+                        function externalMoveOnly(ev) {
+                            return (ev.supportedActions & Qt.CopyAction) === 0 && (ev.supportedActions & Qt.MoveAction) !== 0;
+                        }
+                        function updateTarget(ev) {
+                            if (isInternal(ev)) {
+                                var t = w.iconAt(ev.x, ev.y);
+                                w.dropPath = (t && !root.isSelected(t.path) && (t.isDir || root.selectionCount === 1)) ? t.path : "";
+                                ev.accept(Qt.MoveAction);
+                                return;
+                            }
+                            if (ev.hasUrls) {
+                                var tf = w.iconAt(ev.x, ev.y);
+                                w.dropPath = (tf && tf.isDir) ? tf.path : "";
+                                ev.accept(externalMoveOnly(ev) ? Qt.MoveAction : Qt.CopyAction);
+                                return;
+                            }
+                            w.dropPath = "";
+                            ev.accepted = false;
+                        }
+                        onEntered: drag => updateTarget(drag)
+                        onPositionChanged: drag => updateTarget(drag)
+                        onExited: w.dropPath = ""
+                        onDropped: drop => {
+                            w.dropPath = "";
+                            if (isInternal(drop)) {
+                                drop.accept(Qt.MoveAction);
+                                w.finishDrag(drop.x, drop.y, drop.x - root.dragStartX, drop.y - root.dragStartY);
+                                return;
+                            }
+                            if (drop.hasUrls) {
+                                var moveOnly = externalMoveOnly(drop);
+                                if (w.handleExternalDrop(drop.x, drop.y, drop.urls, moveOnly)) {
+                                    drop.accept(moveOnly ? Qt.MoveAction : Qt.CopyAction);
+                                } else {
+                                    drop.accepted = false;
+                                }
+                                return;
+                            }
+                            drop.accepted = false;
                         }
                     }
 
