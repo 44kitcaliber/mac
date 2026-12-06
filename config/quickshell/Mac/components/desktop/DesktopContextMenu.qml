@@ -34,6 +34,7 @@ Item {
         dark: dctx.dark
         cornerR: dctx.radius
         tint: GlassPolicy.menuTint(GlassPolicy.opacity, dctx.dark)
+        materialTint: GlassPolicy.menuMaterialTint(GlassPolicy.opacity, dctx.dark)
     }
 
     MenuBorder {
