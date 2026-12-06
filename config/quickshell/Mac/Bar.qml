@@ -45,6 +45,10 @@ Scope {
     readonly property string clockHighlightStyle: cfg.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
     // Notification Center widgets, in order ("calendar", "clock").
     readonly property var notifWidgets: Array.isArray(cfg.notifWidgets) ? cfg.notifWidgets.filter(w => w === "calendar" || w === "clock") : []
+    // Workspace switcher place: "status" (before the tray, the default: macOS has nothing between
+    // the app name and its menus), "clock" (before the clock), "left" (before the app name) or
+    // "app" (after the app name, Lerp's original place).
+    readonly property string workspacesPosition: ["status", "clock", "left", "app"].indexOf(cfg.workspacesPosition) >= 0 ? cfg.workspacesPosition : "status"
     readonly property bool notificationsEnabled: NotificationService.wantEnabled
     readonly property bool clockAppEnabled: cfg.clockAppEnabled !== false
     readonly property bool barLayerNeeded: barEnabled || spotlightEnabled || ccEnabled || notificationsEnabled
@@ -234,6 +238,7 @@ Scope {
             helpSearchStyle: "lerp", helpPointerStyle: "lerp", menuLabelInset: "tahoe",
             notifCardStyle: "lerp", notifClearStyle: "lerp", notifWidgets: [],
             trayIconStyle: "lerp", clockHighlightStyle: "lerp",
+            workspacesPosition: "status",
             barLogoMode: "arch", barCustomLogoPath: "",
             barWidgets: defaultBarWidgets.slice(),
             ccControls: ccDefault.slice(),

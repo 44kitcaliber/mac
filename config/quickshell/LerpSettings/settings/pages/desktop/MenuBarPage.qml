@@ -398,6 +398,22 @@ PageBase {
                 }
             }
         }
+        // bar.workspacesPosition: macOS puts nothing between the app name and its menus, so the
+        // switcher defaults to the status area, before the tray.
+        Field {
+            id: wsPosField
+            readonly property var positions: ["status", "clock", "left", "app"]
+            title: I18n.tr("Workspace switcher position")
+            subtitle: I18n.tr("Where the workspace switcher sits in the menu bar.")
+            enabled: !ctx.bar || ctx.bar.barWidgetEnabled("workspaces")
+            SPopUp {
+                label: I18n.tr("Workspace switcher position")
+                model: [I18n.tr("Before the menu bar icons"), I18n.tr("Next to the clock"),
+                        I18n.tr("Before the app name"), I18n.tr("After the app name")]
+                current: Math.max(0, wsPosField.positions.indexOf(ctx.bar ? ctx.bar.workspacesPosition : "status"))
+                onActivated: i => ctx.setBar("workspacesPosition", wsPosField.positions[i])
+            }
+        }
         Field {
             title: I18n.tr("System tray")
             Toggle {

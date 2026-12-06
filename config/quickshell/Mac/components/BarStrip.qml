@@ -97,6 +97,85 @@ Rectangle {
         }
     }
 
+    // Workspace switcher. Its place follows host.workspacesPosition; only the instance for that
+    // place is shown.
+    component WsIndicator: Item {
+        id: wsBox
+        property bool shown: false
+        visible: shown && barBg.screenBar.widgetEnabled("workspaces")
+        readonly property int margin: 5
+        height: 30
+        width: visible ? wsRow.width + margin * 2 : 0
+        Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+
+        Row {
+            id: wsRow
+            anchors.left: parent.left
+            anchors.leftMargin: wsBox.margin
+            anchors.verticalCenter: parent.verticalCenter
+            height: 11
+            spacing: 5
+            readonly property var mon: Hyprland.monitorFor(barBg.screenInfo)
+            readonly property int activeId: mon && mon.activeWorkspace ? mon.activeWorkspace.id : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1)
+            Repeater {
+                model: barBg.host.wsIds
+                delegate: Item {
+                    id: wsi
+                    required property var modelData
+                    readonly property bool cur: wsRow.activeId === modelData
+                    width: cur ? 23 : 11
+                    height: 11
+                    Accessible.role: Accessible.Button
+                    Accessible.name: I18n.tr("Workspace ") + modelData
+                    Accessible.checkable: true
+                    Accessible.checked: wsi.cur
+                    Accessible.focusable: true
+                    Accessible.onPressAction: { barBg.panel.pop = ""; barBg.host.hlWorkspace("" + wsi.modelData); }
+                    Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: height / 2
+                        color: barBg.barPal.workspaceTrack
+                        opacity: wsMa.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic } }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: wsi.cur ? barBg.barPal.workspaceActive : barBg.barPal.workspaceInactive
+                        Behavior on color { ColorAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                    }
+                    MouseArea {
+                        id: wsMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: barBg.wsTipItem.hoverAt(wsi.modelData, wsi.mapToItem(barBg, 0, 0).x + wsi.width / 2)
+                        onExited: barBg.wsTipItem.clear()
+                        onClicked: { barBg.wsTipItem.clear(); barBg.panel.pop = ""; barBg.host.hlWorkspace("" + wsi.modelData); }
+                    }
+                }
+            }
+            move: Transition { NumberAnimation { properties: "x"; duration: Theme.slow; easing.type: Easing.OutCubic } }
+        }
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real accumY: 0
+            property double lastStepMs: 0
+            onWheel: event => {
+                var now = Date.now();
+                if (now - lastStepMs > 400) accumY = 0;
+                accumY += event.angleDelta.y;
+                if (Math.abs(accumY) < 120 || now - lastStepMs < 150) return;
+                barBg.host.hlWorkspace(accumY > 0 ? "e-1" : "e+1");
+                accumY = 0;
+                lastStepMs = now;
+            }
+        }
+    }
+
     readonly property real leftNatural: leftRow.implicitWidth * host.barWidgetScale
     readonly property real centerNatural: centerRow.implicitWidth * host.barWidgetScale
     readonly property real rightNatural: rightRow.implicitWidth * host.barWidgetScale
@@ -135,10 +214,113 @@ Rectangle {
     TonePlate { id: centerPlate; target: centerClip }
     TonePlate { id: rightPlate; target: rightClip }
 
+    readonly property Item wsTipItem: wsTip
     WorkspaceTip {
         id: wsTip
         barPal: barBg.barPal
         labelY: barBg.height + 2
+    }
+
+    readonly property var rightWidgets: Plugins.barWidgetsFor("right")
+    readonly property int clockAt: {
+        var w = rightWidgets || [];
+        for (var i = 0; i < w.length; i++) if (w[i] && (w[i].id === "lerp.clock" || w[i].pluginId === "lerp.clock")) return i;
+        return w.length;
+    }
+    readonly property var visibleTitles: host.menuTitles.filter(function (item) {
+        return item.id === "system" ? screenBar.widgetEnabled("systemMenu")
+            : item.id === "app" ? (screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus"))
+            : screenBar.widgetEnabled("appMenus");
+    })
+
+    Component {
+        id: menuTitleDelegate
+        Item {
+            id: mt
+            required property var modelData
+            // Also lit while the Help search shows an item in this menu.
+            readonly property bool open: panel.pop === modelData.id || panel.helpShowcaseTop === modelData.id
+            readonly property bool activeApp: modelData.id === "app"
+            width: modelData.id === "system" ? 40 : (tl.implicitWidth + 20 + (activeApp && screenBar.widgetEnabled("workspaces") ? wsBox.width : 0))
+            height: 30
+            Accessible.role: Accessible.MenuItem
+            Accessible.name: barBg.menuName(mt)
+            Accessible.focusable: true
+            Accessible.onPressAction: mt.activate()
+            function activate() {
+                panel.openPop(modelData.id, mt.mapToItem(barBg, 0, 0).x);
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 1
+                width: (mt.activeApp && wsBox.visible ? tl.implicitWidth + 20 : parent.width) - 2
+                height: 24
+                radius: 12
+                color: mt.open ? host.accent : "transparent"
+            }
+            BarGlyph {
+                visible: mt.modelData.id === "system" && screenBar.barLogoMode === "arch"
+                anchors.centerIn: parent
+                width: 15; height: 15
+                kind: "arch"
+                color: mt.open ? "#FFFFFF" : barPal.fg
+            }
+            Image {
+                visible: mt.modelData.id === "system" && screenBar.barLogoMode === "lerp"
+                anchors.centerIn: parent
+                width: 15; height: 15
+                source: (mt.open || barPal.dark) ? Qt.resolvedUrl("../lerp-logo-white.svg") : Qt.resolvedUrl("../lerp-logo-black.svg")
+                sourceSize: Qt.size(128, 160)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+            }
+            Image {
+                id: customBarLogo
+                visible: mt.modelData.id === "system" && screenBar.barLogoMode === "custom" && screenBar.barCustomLogoUrl !== ""
+                anchors.centerIn: parent
+                width: 17; height: 17
+                source: screenBar.barCustomLogoUrl
+                sourceSize: Qt.size(64, 64)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+            }
+            BarGlyph {
+                visible: mt.modelData.id === "system" && screenBar.barLogoMode === "custom"
+                         && (screenBar.barCustomLogoUrl === "" || customBarLogo.status === Image.Error)
+                anchors.centerIn: parent
+                width: 15; height: 15
+                kind: "arch"
+                color: mt.open ? "#FFFFFF" : barPal.fg
+            }
+            Text {
+                id: tl
+                visible: mt.modelData.id !== "system"
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -wsBox.width / 2
+                textFormat: Text.StyledText
+                text: barBg.titleMarkup(mt.modelData)
+                color: mt.open ? "#FFFFFF" : barPal.fg
+                font.family: host.fontForWeight(mt.activeApp ? Font.Bold : Font.Normal, host.fontFamily)
+                font.pixelSize: 13
+                font.weight: mt.activeApp ? Font.Bold : Font.Normal
+                renderType: Text.NativeRendering
+            }
+            WsIndicator {
+                id: wsBox
+                shown: mt.activeApp && barBg.host.workspacesPosition === "app"
+                x: mt.width - width
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            MouseArea {
+                anchors.fill: parent
+                anchors.rightMargin: wsBox.width
+                hoverEnabled: true
+                onClicked: mt.activate()
+                onEntered: panel.hoverPop(mt.modelData.id, mt.mapToItem(barBg, 0, 0).x)
+            }
+        }
     }
 
     Item {
@@ -155,168 +337,13 @@ Rectangle {
             transformOrigin: Item.Left
             scale: host.barWidgetScale
             Repeater {
-                model: host.menuTitles.filter(function (item) {
-                    return item.id === "system" ? screenBar.widgetEnabled("systemMenu")
-                        : item.id === "app" ? (screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus"))
-                        : screenBar.widgetEnabled("appMenus");
-                })
-                delegate: Item {
-                    id: mt
-                    required property var modelData
-                    // Also lit while the Help search shows an item in this menu.
-                    readonly property bool open: panel.pop === modelData.id || panel.helpShowcaseTop === modelData.id
-                    readonly property bool activeApp: modelData.id === "app"
-                    width: modelData.id === "system" ? 40 : (tl.implicitWidth + 20 + (activeApp && screenBar.widgetEnabled("workspaces") ? wsBox.width : 0))
-                    height: 30
-                    Accessible.role: Accessible.MenuItem
-                    Accessible.name: barBg.menuName(mt)
-                    Accessible.focusable: true
-                    Accessible.onPressAction: mt.activate()
-                    function activate() {
-                        panel.openPop(modelData.id, mt.mapToItem(barBg, 0, 0).x);
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: 1
-                        width: (mt.activeApp && wsBox.visible ? tl.implicitWidth + 20 : parent.width) - 2
-                        height: 24
-                        radius: 12
-                        color: mt.open ? host.accent : "transparent"
-                    }
-                    BarGlyph {
-                        visible: mt.modelData.id === "system" && screenBar.barLogoMode === "arch"
-                        anchors.centerIn: parent
-                        width: 15; height: 15
-                        kind: "arch"
-                        color: mt.open ? "#FFFFFF" : barPal.fg
-                    }
-                    Image {
-                        visible: mt.modelData.id === "system" && screenBar.barLogoMode === "lerp"
-                        anchors.centerIn: parent
-                        width: 15; height: 15
-                        source: (mt.open || barPal.dark) ? Qt.resolvedUrl("../lerp-logo-white.svg") : Qt.resolvedUrl("../lerp-logo-black.svg")
-                        sourceSize: Qt.size(128, 160)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                    }
-                    Image {
-                        id: customBarLogo
-                        visible: mt.modelData.id === "system" && screenBar.barLogoMode === "custom" && screenBar.barCustomLogoUrl !== ""
-                        anchors.centerIn: parent
-                        width: 17; height: 17
-                        source: screenBar.barCustomLogoUrl
-                        sourceSize: Qt.size(64, 64)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                    }
-                    BarGlyph {
-                        visible: mt.modelData.id === "system" && screenBar.barLogoMode === "custom"
-                                 && (screenBar.barCustomLogoUrl === "" || customBarLogo.status === Image.Error)
-                        anchors.centerIn: parent
-                        width: 15; height: 15
-                        kind: "arch"
-                        color: mt.open ? "#FFFFFF" : barPal.fg
-                    }
-                    Text {
-                        id: tl
-                        visible: mt.modelData.id !== "system"
-                        anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: -wsBox.width / 2
-                        textFormat: Text.StyledText
-                        text: barBg.titleMarkup(mt.modelData)
-                        color: mt.open ? "#FFFFFF" : barPal.fg
-                        font.family: host.fontForWeight(mt.activeApp ? Font.Bold : Font.Normal, host.fontFamily)
-                        font.pixelSize: 13
-                        font.weight: mt.activeApp ? Font.Bold : Font.Normal
-                        renderType: Text.NativeRendering
-                    }
-                    Item {
-                        id: wsBox
-                        visible: mt.activeApp && screenBar.widgetEnabled("workspaces")
-                        x: mt.width - width
-                        anchors.verticalCenter: parent.verticalCenter
-                        readonly property int margin: 5
-                        height: 30
-                        width: visible ? wsRow.width + margin * 2 : 0
-                        Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-
-                        Row {
-                            id: wsRow
-                            anchors.left: parent.left
-                            anchors.leftMargin: wsBox.margin
-                            anchors.verticalCenter: parent.verticalCenter
-                            height: 11
-                            spacing: 5
-                            readonly property var mon: Hyprland.monitorFor(screenInfo)
-                            readonly property int activeId: mon && mon.activeWorkspace ? mon.activeWorkspace.id : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1)
-                            Repeater {
-                                model: host.wsIds
-                                delegate: Item {
-                                    id: wsi
-                                    required property var modelData
-                                    readonly property bool cur: wsRow.activeId === modelData
-                                    width: cur ? 23 : 11
-                                    height: 11
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: I18n.tr("Workspace ") + modelData
-                                    Accessible.checkable: true
-                                    Accessible.checked: wsi.cur
-                                    Accessible.focusable: true
-                                    Accessible.onPressAction: { panel.pop = ""; host.hlWorkspace("" + wsi.modelData); }
-                                    Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        anchors.margins: -3
-                                        radius: height / 2
-                                        color: barPal.workspaceTrack
-                                        opacity: wsMa.containsMouse ? 1 : 0
-                                        Behavior on opacity { NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic } }
-                                    }
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: height / 2
-                                        color: wsi.cur ? barPal.workspaceActive : barPal.workspaceInactive
-                                        Behavior on color { ColorAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
-                                    }
-                                    MouseArea {
-                                        id: wsMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: wsTip.hoverAt(wsi.modelData, wsi.mapToItem(barBg, 0, 0).x + wsi.width / 2)
-                                        onExited: wsTip.clear()
-                                        onClicked: { wsTip.clear(); panel.pop = ""; host.hlWorkspace("" + wsi.modelData); }
-                                    }
-                                }
-                            }
-                            move: Transition { NumberAnimation { properties: "x"; duration: Theme.slow; easing.type: Easing.OutCubic } }
-                        }
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            property real accumY: 0
-                            property double lastStepMs: 0
-                            onWheel: event => {
-                                var now = Date.now();
-                                if (now - lastStepMs > 400) accumY = 0;
-                                accumY += event.angleDelta.y;
-                                if (Math.abs(accumY) < 120 || now - lastStepMs < 150) return;
-                                host.hlWorkspace(accumY > 0 ? "e-1" : "e+1");
-                                accumY = 0;
-                                lastStepMs = now;
-                            }
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.rightMargin: wsBox.width
-                        hoverEnabled: true
-                        onClicked: mt.activate()
-                        onEntered: panel.hoverPop(mt.modelData.id, mt.mapToItem(barBg, 0, 0).x)
-                    }
-                }
+                model: barBg.visibleTitles.filter(function (item) { return item.id === "system"; })
+                delegate: menuTitleDelegate
+            }
+            WsIndicator { shown: barBg.host.workspacesPosition === "left" }
+            Repeater {
+                model: barBg.visibleTitles.filter(function (item) { return item.id !== "system"; })
+                delegate: menuTitleDelegate
             }
             PluginSlot { id: leftPluginBarWidgets; widgets: Plugins.barWidgetsFor("left") }
         }
@@ -361,6 +388,7 @@ Rectangle {
             scale: host.barWidgetScale
             spacing: 4
 
+            WsIndicator { shown: barBg.host.workspacesPosition === "status" }
             Repeater {
                 model: screenBar.showTray ? SystemTray.items : null
                 delegate: Item {
@@ -560,7 +588,10 @@ Rectangle {
                 onActivated: panel.openPop("cc", 0)
                 BarGlyph { anchors.centerIn: parent; width: 17; height: 17; kind: "cc"; color: ccBtn.active ? "#FFFFFF" : barPal.fg }
             }
-            PluginSlot { id: pluginBarWidgets; widgets: Plugins.barWidgetsFor("right") }
+            // "clock" puts the switcher just before the clock widget (or last, without one).
+            PluginSlot { id: pluginBarWidgets; widgets: barBg.rightWidgets.slice(0, barBg.clockAt) }
+            WsIndicator { shown: barBg.host.workspacesPosition === "clock" }
+            PluginSlot { id: clockBarWidgets; widgets: barBg.rightWidgets.slice(barBg.clockAt) }
             Item {
                 id: privacyDotsBox
                 readonly property bool dotsOn: host.privacyAny && screenBar.widgetEnabled("privacy")
