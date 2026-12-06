@@ -120,12 +120,22 @@ PageBase {
     Item { width: parent.width; height: 10 }
     Label {
         header: true
-        text: I18n.tr("Help Menu")
+        text: I18n.tr("Menus")
     }
 
-    // Help-menu style sources (Mac/components/HelpSearch.js), like the Dock style sources:
-    // Lerp keeps the plain Help menu; macOS Tahoe adds the menu-item search and its pointer.
+    // Menu label inset (all bar menus) and the Help-menu style sources (Mac/components/HelpSearch.js),
+    // like the Dock style sources: Lerp keeps the plain Help menu; macOS Tahoe adds the search.
     Card {
+        Field {
+            title: I18n.tr("Menu label inset")
+            subtitle: I18n.tr("Where menu labels, check marks and icons start inside the highlight.")
+            SPopUp {
+                label: I18n.tr("Menu label inset")
+                model: [I18n.tr("macOS Tahoe (9 px)"), I18n.tr("Lerp (16 px)")]
+                current: ctx.bar && ctx.bar.menuLabelInset === "lerp" ? 1 : 0
+                onActivated: i => ctx.setBar("menuLabelInset", i === 1 ? "lerp" : "tahoe")
+            }
+        }
         Field {
             title: I18n.tr("Help menu style")
             subtitle: I18n.tr("macOS Tahoe adds a search field to every app's Help menu that finds items in all of its menus.")

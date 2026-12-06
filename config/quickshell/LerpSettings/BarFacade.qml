@@ -29,6 +29,7 @@ QtObject {
     readonly property string barBackgroundMode: barData.barBackgroundMode || "transparent"
     readonly property string helpSearchStyle: barData.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string helpPointerStyle: barData.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property string menuLabelInset: barData.menuLabelInset === "lerp" ? "lerp" : "tahoe"
     readonly property bool uiScaleAuto: barData.uiScaleAuto !== false
     readonly property real uiScaleManual: barData.uiScaleManual !== undefined ? barData.uiScaleManual : 1.0
     readonly property string barLogoMode: barData.barLogoMode || "arch"
