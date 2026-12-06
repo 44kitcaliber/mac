@@ -12,6 +12,14 @@ Item {
     property real tint: 0.4
     property bool analytical: true
     readonly property bool useAnalytical: g.analytical && bd.available && !g.solid && GlassPolicy.nativeMaterial
+    // The compositor already tints analytical glass by the Tint slider; only a stronger tint draws.
+    readonly property color topUpColor: {
+        var a = GlassPolicy.tintTopUp(g.tint);
+        if (a <= 0) return "transparent";
+        var c = (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint)
+            ? Qt.color(GlassPolicy.tintColor) : Qt.color(g.dark ? "#17171a" : "#f7f7f9");
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
 
     BackdropShape {
         id: bd
@@ -26,7 +34,7 @@ Item {
         color: g.solid
             ? (g.dark ? "#1b1b1d" : "#f3f3f5")
             : (g.useAnalytical
-                ? "transparent"
+                ? g.topUpColor
                 : ((g.nativePane || GlassPolicy.mode === "frost")
                     ? GlassPolicy.paneColor(g.dark, g.tint)
                     : (g.dark

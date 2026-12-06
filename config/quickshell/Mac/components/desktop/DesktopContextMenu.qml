@@ -33,7 +33,7 @@ Item {
         anchors.fill: parent
         dark: dctx.dark
         cornerR: dctx.radius
-        tint: GlassPolicy.menuTint(GlassPolicy.opacity)
+        tint: GlassPolicy.menuTint(GlassPolicy.opacity, dctx.dark)
     }
 
     MenuBorder {

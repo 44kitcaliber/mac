@@ -474,8 +474,11 @@ PageBase {
                 current: page.shadowPresets.indexOf(page.shadowPreset)
                 onPicked: i => {
                     page.setAppearance("shadowPreset", page.shadowPresets[i]);
-                    // Tahoe windows carry a 1 px black outline; choosing the preset turns it on.
-                    if (page.shadowPresets[i] === "tahoe") page.setAppearance("windowOutline", true);
+                    // Tahoe windows carry a 1 px black outline and menus follow Tint; choosing the preset sets both.
+                    if (page.shadowPresets[i] === "tahoe") {
+                        page.setAppearance("windowOutline", true);
+                        page.setGlass("frostMenuTint", -1);
+                    }
                 }
             }
         }
@@ -647,7 +650,7 @@ PageBase {
             Field {
                 visible: page.glassMode === "frost"
                 title: I18n.tr("Menus match Tint")
-                subtitle: I18n.tr("Off gives Frost menus their own, usually stronger, tint so they stay easy to read.")
+                subtitle: I18n.tr("On, menus use the Tint above (at least 55% in dark mode), as with the macOS Tahoe shadow style. Off gives them their own tint.")
                 opacity: page.blurOn ? 1 : 0.45
                 Toggle {
                     enabled: page.blurOn

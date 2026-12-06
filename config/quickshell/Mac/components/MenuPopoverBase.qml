@@ -113,7 +113,7 @@ Item {
         anchors.fill: parent
         dark: host.panelDarkMode
         cornerR: 12
-        tint: GlassPolicy.menuTint(base.glassTint)
+        tint: GlassPolicy.menuTint(base.glassTint, host.panelDarkMode)
     }
 
     // Tahoe 1px outer outline (dark ~0.87, light ~0.20) + 1px inner glass rim.
