@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import UI
 import "../.."
+import LerpCore as Core
 import LerpCore.I18n
 
 PageBase {
@@ -59,6 +60,14 @@ PageBase {
         return typeof v === "number" && isFinite(v) ? v : fallback;
     }
     function setGlass(key, value) { if (settings) settings.set("glass", key, value); }
+    // Liquid Glass sheet presets (core lib/GlassStyle.js); "custom" once any value is edited.
+    readonly property var glassPresets: ["lerp", "wacos", "tahoe", "custom"]
+    readonly property string glassPreset: Core.GlassStyle.current(glassData)
+    function applyGlassPreset(name) {
+        var p = Core.GlassStyle.presetPatch(name);
+        for (var k in p) page.setGlass(k, p[k]);
+    }
+    function glassDefault(key) { return Core.GlassStyle.DEFAULTS[key]; }
     function applyGlassBlend(t) {
         var k = Math.max(0, Math.min(1, Number(t)));
         page.dragBlend = k;
@@ -599,6 +608,15 @@ PageBase {
 
         Card {
             Field {
+                title: I18n.tr("Glass style")
+                subtitle: I18n.tr("Sets every slider below. Lerp is the default; WacOS and macOS Tahoe use their measured values. Changing a slider makes it Custom.")
+                SPopUp {
+                    model: [I18n.tr("Lerp"), I18n.tr("WacOS"), I18n.tr("macOS Tahoe"), I18n.tr("Custom")]
+                    current: page.glassPresets.indexOf(page.glassPreset)
+                    onPicked: i => { if (page.glassPresets[i] !== "custom") page.applyGlassPreset(page.glassPresets[i]); }
+                }
+            }
+            Field {
                 title: I18n.tr("Blur")
                 subtitle: I18n.tr("Blur the desktop and windows behind the menu bar, Dock, widgets, menus, Spotlight, Control Centre and Settings.")
                 Toggle {
@@ -631,6 +649,8 @@ PageBase {
                     from: 0; to: 80; stepSize: 1
                     leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Very blurry")
                     value: page.glassNum("blur", 5)
+                    resetValue: page.glassDefault("blur")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("blur", Math.round(v))
                 }
             }
@@ -644,17 +664,20 @@ PageBase {
                     from: 0; to: 1; stepSize: 0.01
                     leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Tinted")
                     value: page.glassTintValue
+                    resetValue: page.glassDefault("opacity")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("opacity", Math.round(v * 100) / 100)
                 }
             }
             Field {
-                visible: page.glassMode === "frost"
                 title: I18n.tr("Menus match Tint")
-                subtitle: I18n.tr("On, menus use the Tint above (at least 55% in dark mode), as with the macOS Tahoe shadow style. Off gives them their own tint.")
-                opacity: page.blurOn ? 1 : 0.45
+                subtitle: page.glassMode === "frost"
+                    ? I18n.tr("On, menus use the Tint above (at least 55% in dark mode), as on macOS Tahoe. Off gives them their own Menu tint.")
+                    : I18n.tr("Liquid Glass menus always use the Tint above. Set Blur type to Frost to give menus their own tint.")
+                opacity: page.blurOn && page.glassMode === "frost" ? 1 : 0.45
                 Toggle {
-                    enabled: page.blurOn
-                    checked: page.frostMenuTintValue < 0
+                    enabled: page.blurOn && page.glassMode === "frost"
+                    checked: page.glassMode !== "frost" || page.frostMenuTintValue < 0
                     onToggled: v => page.setGlass("frostMenuTint", v ? -1 : 0.58)
                 }
             }
@@ -669,7 +692,8 @@ PageBase {
                     from: 0; to: 1; stepSize: 0.01
                     leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Tinted")
                     value: Math.max(0, page.frostMenuTintValue)
-                    resetValue: 0.58
+                    resetValue: page.glassDefault("frostMenuTint")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("frostMenuTint", Math.round(v * 100) / 100)
                 }
             }
@@ -684,6 +708,8 @@ PageBase {
                     from: 0; to: 1.6; stepSize: 0.05
                     leftLabel: I18n.tr("Flat"); rightLabel: I18n.tr("Strong")
                     value: page.glassNum("liquid", 1.0)
+                    resetValue: page.glassDefault("liquid")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("liquid", Math.round(v * 100) / 100)
                 }
             }
@@ -698,6 +724,8 @@ PageBase {
                     from: 0; to: 1; stepSize: 0.01
                     leftLabel: I18n.tr("None"); rightLabel: I18n.tr("Bright")
                     value: page.glassNum("rim", 0.45)
+                    resetValue: page.glassDefault("rim")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("rim", Math.round(v * 100) / 100)
                 }
             }
@@ -709,6 +737,8 @@ PageBase {
                     from: 0; to: 80; stepSize: 1
                     leftLabel: I18n.tr("Clear"); rightLabel: I18n.tr("Very blurry")
                     value: page.glassNum("windowBlur", 40)
+                    resetValue: page.glassDefault("windowBlur")
+                    resetStyle: "icon"
                     onMoved: v => page.setGlass("windowBlur", Math.round(v))
                 }
             }
