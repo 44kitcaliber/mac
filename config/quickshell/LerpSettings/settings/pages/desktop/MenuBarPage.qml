@@ -405,6 +405,18 @@ PageBase {
                 onToggled: v => { if (ctx.bar) ctx.setBar("showTray", v); }
             }
         }
+        // Tray icon style source (Mac/components/TrayMonoIcon.qml).
+        Field {
+            visible: ctx.bar ? ctx.bar.showTray : true
+            title: I18n.tr("Tray icons")
+            subtitle: I18n.tr("WacOS draws every tray icon in the menu bar's text colour, keeping its inner detail, like macOS.")
+            SPopUp {
+                label: I18n.tr("Tray icons")
+                model: [I18n.tr("Lerp (app colours)"), I18n.tr("WacOS (monochrome)")]
+                current: ctx.bar && ctx.bar.trayIconStyle === "wacos" ? 1 : 0
+                onActivated: i => ctx.setBar("trayIconStyle", i === 1 ? "wacos" : "lerp")
+            }
+        }
         Repeater {
             model: [
                 { id: "keyboard", title: I18n.tr("Keyboard layout") },

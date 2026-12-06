@@ -103,6 +103,7 @@ var rows = [
     { id: "menubar.size", title: "Menu bar size", subtitle: "Bar and widget scale", route: "menubar", keywords: "menu bar height size scale" },
     { id: "menubar.scale", title: "UI scale", subtitle: "Scale the whole shell", route: "menubar", keywords: "ui scale hidpi zoom" },
     { id: "menubar.logo", title: "Menu bar logo", subtitle: "Arch, Lerp or a custom image", route: "menubar", keywords: "menu bar logo lerp arch image" },
+    { id: "menubar.trayicons", title: "Tray icons", subtitle: "App colours or monochrome (WacOS)", route: "menubar", keywords: "tray icons status monochrome white colour color wacos" },
     { id: "menubar.menuinset", title: "Menu label inset", subtitle: "macOS Tahoe 9 px or Lerp 16 px", route: "menubar", keywords: "menu label inset indent padding margin tahoe lerp" },
     { id: "menubar.helpsearch", title: "Help menu search", subtitle: "Search app menu items from the Help menu (macOS Tahoe)", route: "menubar", keywords: "help menu search find menu items pointer show tahoe" },
     { id: "menubar.24h", title: "24-hour clock", subtitle: "Clock format", route: "menubar", keywords: "clock time 24 hour format" },
