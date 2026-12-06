@@ -1144,32 +1144,12 @@ Scope {
         root.refreshClients();
     }
 
+    // Last `j/clients` reply; `windowplacement` events patch it in place between refreshes.
+    property var clientCache: []
     function refreshClients() {
         var ct = HyprlandRequest.request(Hyprland.requestSocketPath, "j/clients");
-        try { root.computeBusy(JSON.parse(ct)); } catch (err) { root.computeBusy([]); }
-    }
-
-    // Compositor values the edge-tile geometry depends on; re-read at most every few seconds.
-    property var hyprGeo: ({ at: 0, gaps: null, deco: { border: 0, titlebar: 0 } })
-    function hyprOption(name) {
-        try { return String(HyprlandRequest.request(Hyprland.requestSocketPath, "getoption " + name)); } catch (err) { return ""; }
-    }
-    function readHyprGeo() {
-        if (Date.now() - root.hyprGeo.at < 5000) return root.hyprGeo;
-        function gapsOf(text) {
-            var m = /css gap data:\s*(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/.exec(text);
-            return m ? { top: +m[1], right: +m[2], bottom: +m[3], left: +m[4] } : null;
-        }
-        function intOf(text) { var m = /int:\s*(-?\d+)/.exec(text); return m ? Math.max(0, +m[1]) : 0; }
-        // float_gaps falls back to gaps_out while any side is negative, as in CSpace::recheckWorkArea.
-        var gaps = gapsOf(hyprOption("general:float_gaps"));
-        if (!gaps || gaps.top < 0 || gaps.right < 0 || gaps.bottom < 0 || gaps.left < 0) gaps = gapsOf(hyprOption("general:gaps_out"));
-        root.hyprGeo = {
-            at: Date.now(),
-            gaps: gaps || { top: 0, right: 0, bottom: 0, left: 0 },
-            deco: { border: intOf(hyprOption("general:border_size")), titlebar: intOf(hyprOption("plugin:hyprdecor:height")) }
-        };
-        return root.hyprGeo;
+        try { root.clientCache = JSON.parse(ct); } catch (err) { root.clientCache = []; }
+        root.computeBusy();
     }
 
     function dockSmartOn(name) {
@@ -1184,18 +1164,10 @@ Scope {
         return icon + root.topPad + root.bottomPad + (cfg.margin !== undefined ? cfg.margin : root.margin);
     }
 
-    property bool smartPoll: false
-    function computeBusy(clients) {
-        var geo = root.readHyprGeo();
-        var res = DockSmartHide.busyMonitors(monData, clients, {
-            gaps: geo.gaps, deco: geo.deco, smart: root.dockSmartOn, zoneFor: root.dockZoneFor
-        });
-        root.smartPoll = res.floaters > 0;
-        if (JSON.stringify(res.busy) !== JSON.stringify(busyMonitors)) busyMonitors = res.busy;
+    function computeBusy() {
+        var res = DockSmartHide.busyMonitors(monData, root.clientCache, { smart: root.dockSmartOn, zoneFor: root.dockZoneFor });
+        if (JSON.stringify(res) !== JSON.stringify(busyMonitors)) busyMonitors = res;
     }
-    // Hyprland reports no event when a drag snaps or un-snaps a floating window, so watch
-    // geometry while a free or snapped floating window sits on a smart-hide Dock's monitor.
-    Timer { id: smartPollTimer; interval: 400; repeat: true; running: root.smartPoll; onTriggered: root.refreshClients() }
 
     // Events that cannot change Dock items; anything else may move, minimize or reveal windows.
     readonly property var quietEvents: ["windowtitle", "windowtitlev2", "activewindow", "activewindowv2", "activelayout",
@@ -1204,6 +1176,11 @@ Scope {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
+            // hyprlerp announces snaps, zoom, maximize and un-snaps; no Dock items change.
+            if (event.name === "windowplacement") {
+                if (DockSmartHide.applyPlacementEvent(root.clientCache, event.data)) root.computeBusy();
+                return;
+            }
             if (root.quietEvents.indexOf(event.name) < 0) root.eventRebuild = true;
             busyDebounce.restart(); tickDebounce.restart();
         }

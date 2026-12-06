@@ -7,44 +7,39 @@ const eq = (actual, expected, msg) => {
   if (a !== e) fail(msg + '\n  expected ' + e + '\n  got      ' + a);
 };
 
-// 1920x1080 at 1x, 30 px bar reserved on top, no float gaps; 28 px title bars and 1 px borders.
 const mon = { id: 0, name: 'DP-1', x: 0, y: 0, width: 1920, height: 1080, scale: 1, transform: 0,
-  reserved: [0, 30, 0, 0], activeWorkspace: { id: 1 }, specialWorkspace: { id: 0 } };
-const deco = { border: 1, titlebar: 28 };
-const area = H.floatArea(mon, { top: 0, right: 0, bottom: 0, left: 0 });
-eq(area, { x: 0, y: 30, w: 1920, h: 1050 }, 'float work area keeps the bar but not the Dock');
-eq(H.floatArea({ ...mon, width: 3840, height: 2160, scale: 2 }, null).h, 1050, 'scaled monitors use logical size');
+  activeWorkspace: { id: 1 }, specialWorkspace: { id: 0 } };
+eq(H.monitorBox({ ...mon, width: 3840, height: 2160, scale: 2 }).h, 1080, 'scaled monitors use logical size');
 eq(H.monitorBox({ ...mon, transform: 1 }).w, 1080, 'rotated monitors swap width and height');
 
-// A client exactly as hyprlerp edge-tiles it: target box minus title bar and border.
-const inBox = (b, tb) => ({ at: [b.x + 1, b.y + 1 + tb], size: [b.w - 2, b.h - 2 - tb] });
-const win = (geo, extra) => Object.assign({ mapped: true, hidden: false, floating: true, fullscreen: 0,
-  monitor: 0, workspace: { id: 1 }, tags: [] }, geo, extra || {});
-const [L, R, BL, BR] = H.snapBoxes(area);
+const win = (placement, extra) => Object.assign({ address: '0xabc', mapped: true, hidden: false, floating: true,
+  monitor: 0, workspace: { id: 1 }, at: [5, 300], size: [900, 779], placement }, extra || {});
+const opts = { smart: () => true, zoneFor: () => 75 };
+const busy = clients => H.busyMonitors([mon], clients, opts);
 
-eq(H.placement(win(inBox(L, 28)), area, deco), 'snapped', 'left half with a title bar is snapped');
-eq(H.placement(win(inBox(R, 0)), area, deco), 'snapped', 'right half without a title bar is snapped');
-eq(H.placement(win(inBox(BL, 28)), area, deco), 'snapped', 'bottom-left quarter is snapped');
-eq(H.placement(win(inBox(BR, 28)), area, deco), 'snapped', 'bottom-right quarter is snapped');
-eq(H.placement(win({ at: [5, 300], size: [900, 779] }), area, deco), '', 'a hand-placed window over the Dock is not snapped');
-eq(H.placement(win(inBox({ ...L, w: L.w + 40 }, 28)), area, deco), '', 'a snapped window resized by hand stops counting');
-eq(H.placement(win(inBox({ ...L, y: L.y + 60, h: L.h - 60 }, 28)), area, deco), '', 'dragging the top edge down un-snaps');
-eq(H.placement(win({ at: [0, 0], size: [10, 10] }, { floating: false }), area, deco), 'tiled', 'tiled windows count');
-eq(H.placement(win({ at: [0, 0], size: [10, 10] }, { fullscreen: 1 }), area, deco), 'fullscreen', 'maximized windows count');
-eq(H.placement(win({ at: [0, 0], size: [10, 10] }, { tags: ['lerp-soft-max*'] }), area, deco), 'zoomed', 'zoom-button windows count');
+for (const how of ['left-half', 'right-half', 'bottom-left-quarter', 'bottom-right-quarter', 'maximized', 'fullscreen'])
+  eq(busy([win(how)]), { 'DP-1': true }, how + ' hides the Dock');
+for (const how of ['top-left-quarter', 'top-right-quarter'])
+  eq(busy([win(how)]), {}, how + ' leaves the Dock shown');
+eq(busy([win('')]), {}, 'a hand-placed window over the Dock keeps it shown');
+eq(busy([win(undefined)]), {}, 'clients without a placement never count');
+eq(busy([win('tiled', { floating: false })]), { 'DP-1': true }, 'a tiled window reaching the Dock zone hides it');
+eq(busy([win('tiled', { floating: false, at: [5, 30], size: [900, 400] })]), {}, 'a tiled window clear of the Dock zone keeps it shown');
+eq(busy([win('left-half', { workspace: { id: 2 } })]), {}, 'windows on hidden workspaces are ignored');
+eq(busy([win('left-half', { minimized: true })]), {}, 'minimized windows are ignored');
+eq(busy([win('left-half', { monitor: 1 })]), {}, 'windows on other monitors are ignored');
+eq(H.busyMonitors([{ ...mon, specialWorkspace: { id: -98 } }], [win('maximized', { workspace: { id: -98 } })], opts),
+  { 'DP-1': true }, 'an open special workspace counts');
+eq(H.busyMonitors([mon], [win('maximized')], { ...opts, smart: () => false }), {}, 'monitors not in smart mode are skipped');
 
-const opts = { gaps: null, deco, smart: () => true, zoneFor: () => 75 };
-eq(H.busyMonitors([mon], [win(inBox(L, 28))], opts).busy, { 'DP-1': true }, 'one snapped half hides the Dock');
-eq(H.busyMonitors([mon], [win({ at: [5, 300], size: [900, 779] })], opts).busy, {}, 'a manual window over the Dock keeps it shown');
-eq(H.busyMonitors([mon], [win({ at: [5, 30], size: [900, 400] }, { floating: false })], opts).busy, {},
-  'a tiled window clear of the Dock zone keeps it shown');
-eq(H.busyMonitors([mon], [win(inBox(L, 28), { workspace: { id: 2 } })], opts).busy, {}, 'other workspaces do not count');
-eq(H.busyMonitors([mon], [win(inBox(L, 28), { minimized: true })], opts).busy, {}, 'minimized windows do not count');
-eq(H.busyMonitors([mon], [win(inBox(L, 28))], { ...opts, smart: () => false }).busy, {}, 'non-smart Docks are never busy');
-eq(H.busyMonitors([mon], [win({ at: [5, 300], size: [900, 300] }), win(inBox(R, 28))], opts).floaters, 2,
-  'free and snapped floating windows keep the geometry poll running');
-eq(H.busyMonitors([mon], [win({ at: [0, 0], size: [10, 10] }, { floating: false })], opts).floaters, 0,
-  'tiled-only workspaces need no poll');
+const cache = [win(''), win('', { address: '0xdef' })];
+eq(H.applyPlacementEvent(cache, 'def,left-half'), true, 'a placement event updates its client');
+eq(cache[1].placement, 'left-half', 'the event placement is stored');
+eq(H.applyPlacementEvent(cache, 'def,left-half'), false, 'a repeated event changes nothing');
+eq(H.applyPlacementEvent(cache, 'def,'), true, 'an empty placement un-snaps');
+eq(cache[1].placement, '', 'un-snap stores an empty placement');
+eq(H.applyPlacementEvent(cache, '123,maximized'), false, 'unknown windows are ignored');
+eq(H.applyPlacementEvent(cache, 'garbage'), false, 'malformed events are ignored');
 
-if (bad) process.exit(1);
+if (bad) { console.error('dock-smart-hide: ' + bad + ' failure(s)'); process.exit(1); }
 console.log('dock-smart-hide: ok');
