@@ -161,6 +161,8 @@ Scope {
     property var pinned: defaultPinned
     property var pinnedFolders: []
     property var stackSort: ({})
+    // Per-folder "View content as" (DockStackSort.VIEWS); a folder left on Automatic has no key.
+    property var stackViewAs: ({})
     property bool writingPins: false
     property bool pinReloadPending: false
 
@@ -461,7 +463,7 @@ Scope {
         spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; fullscreenReveal = "dwell"; hideDelay = 450; showTrash = true; showLabels = true;
         showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
-        iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = []; stackSort = ({});
+        iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = []; stackSort = ({}); stackViewAs = ({});
 
         if (bar) {
             bar.resetSettings();
@@ -491,7 +493,7 @@ Scope {
         dockEnabled, settingsEnabled, desktopIcons, desktopIconSize, iconSize, magnification, magnificationEnabled,
         spacing, margin, cornerRadius, String(accent), fontFamily, hideMode, fullscreenReveal, hideDelay, monitor, showTrash,
         showLabels, showIndicators, bounceOnLaunch, showThumbs, thumbsMinimizedOnly, windowCapture, iconTint, iconTintColor,
-        iconTintStrength, JSON.stringify(pinnedFolders), JSON.stringify(stackSort)
+        iconTintStrength, JSON.stringify(pinnedFolders), JSON.stringify(stackSort), JSON.stringify(stackViewAs)
     ].join("|")
 
     onSettingsSigChanged: if (settingsReady && !applyingStore) saveTimer.restart()
@@ -513,7 +515,7 @@ Scope {
             bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, thumbsMinimizedOnly: thumbsMinimizedOnly,
             windowCapture: windowCapture, iconTint: iconTint,
             iconTintColor: iconTintColor, iconTintStrength: iconTintStrength, pinnedFolders: pinnedFolders,
-            stackSort: stackSort
+            stackSort: stackSort, stackViewAs: stackViewAs
         };
         Settings.patch("dock", o);
     }
@@ -524,7 +526,7 @@ Scope {
             "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
             "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode", "fullscreenReveal",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
-            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders", "stackSort",
+            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders", "stackSort", "stackViewAs",
             "styleShader", "styleTint", "styleRim", "styleGeometry", "desktopMenuStyle", "customBlur", "customThickness", "customBezel",
             "customDispersion", "customProfile", "customTint", "customTintColor", "customSaturation", "customVeil",
             "customGrain", "customRim", "customOutline", "customHighlight", "customMenuBorder", "customPadH",
@@ -770,14 +772,7 @@ Scope {
         if (!item) return m;
         var prefsEntry = { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { root.openPrefs(); } };
         if (item.kind === "folder") {
-            var sortNow = DockStackSort.modeOf(root.stackSort, item.path);
-            m.push({ kind: "item", label: I18n.tr("Sort by"), disabled: true });
-            for (var si = 0; si < DockStackSort.MODES.length; si++) {
-                (function (mode) {
-                    var label = I18n.tr(DockStackSort.LABELS[mode]);
-                    m.push({ kind: "item", label: (mode === sortNow ? "\u2713  " : "") + label, run: function () { root.setStackSort(item.path, mode); } });
-                })(DockStackSort.MODES[si]);
-            }
+            m = m.concat(stackOptionsMenu(item.path));
             m.push({ kind: "sep" });
             m.push({ kind: "item", label: I18n.tr("Open"), run: function () { Surfaces.openFiles(item.path); } });
             m.push({ kind: "item", label: I18n.tr("Remove from Dock"), run: function () { root.unpinFolder(item.path); } });
@@ -943,20 +938,46 @@ Scope {
     signal stackRequest(string path)
     property string stackPath: ""
     property var stackFiles: []
+    // Every visible entry of the folder; stackFiles keeps the first DockStackSort.LIMIT of them.
+    property int stackTotal: 0
+    // False from a fresh load until its listing arrives, so the stack opens (and picks its view) once.
+    property bool stackReady: false
 
     Process {
         id: stackProc
         property bool keep: false
         stdout: StdioCollector {
             onStreamFinished: {
-                var out = [], files = DockStackSort.sorted(DockStackSort.parse(text), DockStackSort.modeOf(root.stackSort, root.stackPath));
+                var all = DockStackSort.parse(text);
+                var out = [], files = DockStackSort.sorted(all, DockStackSort.modeOf(root.stackSort, root.stackPath));
+                // The open stack re-reads every second: unchanged entries keep their icon (no new lookup or thumbnail request).
+                var known = ({});
+                if (stackProc.keep) for (var k = 0; k < root.stackFiles.length; k++) known[root.stackFiles[k].path] = root.stackFiles[k];
                 for (var i = 0; i < files.length; i++) {
-                    var p = root.stackPath + "/" + files[i].name;
-                    out.push({ name: files[i].name, path: p, isDir: files[i].isDir, mtime: files[i].mtime, icon: root.stackIconFor(p, files[i].isDir) });
+                    var p = root.stackPath + "/" + files[i].name, old = known[p];
+                    var icon = old && old.mtime === files[i].mtime && old.isDir === files[i].isDir ? old.icon : root.stackIconFor(p, files[i].isDir);
+                    out.push({ name: files[i].name, path: p, isDir: files[i].isDir, mtime: files[i].mtime, icon: icon });
                 }
+                root.stackTotal = all.length;
+                root.stackReady = true;
                 // A re-read of an open stack keeps the same array when nothing changed, so the fan does not redraw.
                 if (stackProc.keep && root.sameStack(out, root.stackFiles)) return;
                 root.stackFiles = out;
+            }
+        }
+    }
+
+    // One sub-folder listing at a time for the List view's folder submenus; a newer request replaces
+    // an unfinished one (its callback is dropped).
+    Process {
+        id: subProc
+        property string path: ""
+        property var done: null
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var cb = subProc.done;
+                subProc.done = null;
+                if (cb) cb(DockStackSort.sorted(DockStackSort.parse(text), DockStackSort.modeOf(root.stackSort, subProc.path), root.listMenuMax));
             }
         }
     }
@@ -991,15 +1012,18 @@ Scope {
         if (hit) stackFiles = next;
     }
 
+    // Lists a folder as `stat` lines (DockStackSort.parse); an empty folder prints nothing and succeeds.
+    readonly property string stackListScript: 'for f in "$1"/*; do [ -e "$f" ] && exec stat -L --printf "%F\\t%W\\t%Y\\t%n\\n" -- "$1"/*; done; exit 0'
+
     // keep: re-read the open stack (a download finished or a file went away) without clearing it first.
     function loadStack(path, keep) {
         path = expandPath(path);
         if (!path) return;
         if (keep === true && stackProc.running) return;
         stackProc.keep = keep === true && path === stackPath;
-        if (!stackProc.keep) stackFiles = [];
+        if (!stackProc.keep) { stackFiles = []; stackTotal = 0; stackReady = false; }
         stackPath = path; stackProc.running = false;
-        stackProc.command = ["sh", "-c", 'for f in "$1"/*; do [ -e "$f" ] && exec stat -L --printf "%F\\t%W\\t%Y\\t%n\\n" -- "$1"/*; done; exit 0', "sh", path];
+        stackProc.command = ["sh", "-c", stackListScript, "sh", path];
         stackProc.running = true;
     }
 
@@ -1028,6 +1052,96 @@ Scope {
             Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", e.path]);
         } });
         return m;
+    }
+
+    // "Sort by" and "View content as" submenus of a folder tile (also the List view's Options).
+    function stackOptionsMenu(path) {
+        var sortNow = DockStackSort.modeOf(root.stackSort, path), viewNow = DockStackSort.viewOf(root.stackViewAs, path);
+        var sorts = [], views = [];
+        DockStackSort.MODES.forEach(function (mode) {
+            sorts.push({ kind: "item", label: (mode === sortNow ? "\u2713  " : "") + I18n.tr(DockStackSort.LABELS[mode]), run: function () { root.setStackSort(path, mode); } });
+        });
+        DockStackSort.VIEWS.forEach(function (v) {
+            views.push({ kind: "item", label: (v === viewNow ? "\u2713  " : "") + I18n.tr(DockStackSort.VIEW_LABELS[v]), run: function () { root.setStackViewAs(path, v); } });
+        });
+        return [
+            { kind: "item", label: I18n.tr("Sort by"), children: sorts },
+            { kind: "item", label: I18n.tr("View content as"), children: views }
+        ];
+    }
+
+    function stackViewOf(path) { return DockStackSort.viewOf(root.stackViewAs, expandPath(path)); }
+
+    function setStackViewAs(path, v) {
+        if (DockStackSort.VIEWS.indexOf(v) < 0) return;
+        var next = ({});
+        for (var k in stackViewAs) if (k !== path) next[k] = stackViewAs[k];
+        if (v !== DockStackSort.DEFAULT_VIEW) next[path] = v;
+        stackViewAs = next;
+    }
+
+    // A theme icon's URL, or "" when the icon theme has none (callers draw their own fallback).
+    function themeIconSrc(name, logicalPx) { return Icons.src(name, logicalPx || iconSize); }
+
+    function menuIconSrc(icon) {
+        var s = String(icon || "");
+        return s.charAt(0) === "/" ? "file://" + s : iconSrc(s, 16);
+    }
+
+    // List view (Tahoe: the folder as a Dock menu): its files, folders as submenus, then Options and
+    // Open in Files. Long folders are cut at listMenuMax with a "N More in Files" row.
+    readonly property int listMenuMax: 40
+    readonly property int listMenuDepth: 3
+    function stackListMenu(path) {
+        var m = [];
+        if (!stackReady || stackPath !== path) {
+            m.push({ kind: "item", label: I18n.tr("Loading\u2026"), disabled: true });
+        } else {
+            m = listMenuEntries(stackFiles.slice(0, listMenuMax), 1);
+            if (stackTotal > listMenuMax) m.push(moreInFilesEntry(path, stackTotal - listMenuMax));
+            if (stackFiles.length === 0) m.push({ kind: "item", label: I18n.tr("Empty Folder"), disabled: true });
+        }
+        m.push({ kind: "sep" });
+        m.push({ kind: "item", label: I18n.tr("Options"), children: stackOptionsMenu(path) });
+        m.push({ kind: "item", label: I18n.tr("Open in Files"), run: function () { Surfaces.openFiles(path); } });
+        return m;
+    }
+
+    function moreInFilesEntry(path, n) {
+        return { kind: "item", label: n === 1 ? I18n.tr("1 More in Files") : I18n.tr("%1 More in Files").arg(n), run: function () { Surfaces.openFiles(path); } };
+    }
+
+    // entries: {name, path, isDir, icon?}. A folder above listMenuDepth opens a lazily listed submenu.
+    function listMenuEntries(entries, depth) {
+        var m = [];
+        entries.forEach(function (e) {
+            var icon = e.icon !== undefined ? e.icon : (e.isDir ? folderIconFor(e.path) : listTypeIcon(e.path));
+            var row = { kind: "item", label: e.name, icon: menuIconSrc(icon), run: function () { root.openStackEntry(e); } };
+            if (e.isDir && depth < listMenuDepth) row.children = function (done) { root.listSubmenu(e.path, depth + 1, done); };
+            m.push(row);
+        });
+        return m;
+    }
+
+    // Type icon without a thumbnail request: submenus may list many files nobody looks at twice.
+    function listTypeIcon(p) {
+        var o = PathInfo.info(p);
+        return o.thumb ? o.thumb : typeIcon(o.icon, o.genericIcon);
+    }
+
+    function listSubmenu(path, depth, done) {
+        subProc.running = false;
+        subProc.path = path;
+        subProc.done = function (files) {
+            var entries = files.map(function (f) { return { name: f.name, path: path + "/" + f.name, isDir: f.isDir }; });
+            var m = listMenuEntries(entries, depth);
+            if (m.length === 0) m.push({ kind: "item", label: I18n.tr("Empty Folder"), disabled: true });
+            m.push({ kind: "sep" });
+            m.push({ kind: "item", label: I18n.tr("Open in Files"), run: function () { Surfaces.openFiles(path); } });
+            done(m);
+        };
+        subProc.command = ["sh", "-c", stackListScript, "sh", path];
+        subProc.running = true;
     }
 
     function setStackSort(path, mode) {
@@ -1137,6 +1251,7 @@ Scope {
     function unpinFolder(p) {
         if (!p) return;
         if (stackSort[p] !== undefined) setStackSort(p, DockStackSort.DEFAULT_MODE);
+        if (stackViewAs[p] !== undefined) setStackViewAs(p, DockStackSort.DEFAULT_VIEW);
         var clean = String(p).replace(/\/+$/, "") || "/", arr = Array.isArray(pinnedFolders) ? pinnedFolders : [], out = [];
         for (var i = 0; i < arr.length; i++) {
             var c = String(arr[i]).replace(/\/+$/, "") || "/";
@@ -1400,6 +1515,8 @@ Scope {
         function unpinfolder(p: string): void { root.unpinFolder(p); }
         function stack(p: string): void { root.stackRequest(p); }
         function fan(p: string): void { root.stackRequest(p); }
+        // View content as for a pinned folder: auto | fan | grid | list.
+        function stackView(p: string, v: string): void { root.setStackViewAs(root.expandPath(p), v); }
 
         function pin(id: string): void {
             var e = root.pinEntry(id);

@@ -388,15 +388,32 @@ PanelWindow {
             stackCell = null;
             if (!hh.hovered) hideTimer.restart();
         }
-        function openStack(cell, it) {
+        property bool stackSlow: false
+        // slow: Shift was held on the click (Tahoe's slow-motion open).
+        function openStack(cell, it, slow) {
+            if (host.stackViewOf(it.path) === "list") { openListMenu(cell, it); return; }
             stackCxFallback = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            stackSlow = slow === true;
             stackCell = cell;
             stackItem = it;
             host.loadStack(it.path);
         }
+        // List view: the folder as this tile's Dock menu, rebuilt when its listing arrives.
+        property string listPath: ""
+        function openListMenu(cell, it) {
+            stackItem = null;
+            listPath = host.expandPath(it.path);
+            host.loadStack(it.path);
+            ui.menuCx = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            ui.menuModel = host.stackListMenu(listPath);
+            ui.menuCell = cell;
+            ui.menuItem = it;
+            ui.syncMenu();
+        }
         property var menuItem: null
         property var menuModel: []
         onMenuItemChanged: {
+            if (menuItem === null || menuItem.kind !== "folder" || host.expandPath(menuItem.path) !== listPath) listPath = "";
             if (menuItem === null) {
                 menuCell = null;
                 menuIconTop = -1;
@@ -832,7 +849,7 @@ PanelWindow {
                                     host.openPinnedFile(cell.cellData.path);
                                 } else if (cell.cellData.kind === "folder") {
                                     if (ui.stackItem && ui.stackItem.key === cell.cellData.key) { ui.stackItem = null; return; }
-                                    ui.openStack(cell, cell.cellData);
+                                    ui.openStack(cell, cell.cellData, (mouse.modifiers & Qt.ShiftModifier) !== 0);
                                     if (host.bar) host.bar.playSound("pop", 0.5);
                                 } else {
                                     host.activate(cell.cellData, mouse.button === Qt.MiddleButton, win.mon.name);
@@ -921,6 +938,7 @@ PanelWindow {
 
         Connections {
             target: win.host
+            function onStackFilesChanged() { if (ui.listPath !== "" && ui.menuOpen) ui.menuModel = host.stackListMenu(ui.listPath); }
             function onStackRequest(path) {
                 var it = null;
                 for (var i = 0; i < host.dockAppTail.length; i++) {
@@ -928,6 +946,9 @@ PanelWindow {
                     if (m.kind === "folder" && m.path === path) { it = m; break; }
                 }
                 if (!it) return;
+                // Like a click on the tile: a second request closes the open stack or List menu.
+                if (ui.stackItem && ui.stackItem.key === it.key) { ui.stackItem = null; return; }
+                if (ui.listPath !== "" && ui.menuItem && ui.menuItem.key === it.key) { ui.menuItem = null; return; }
                 var c = null;
                 for (var j = 0; j < rep.count && !c; j++) {
                     var r = rep.itemAt(j);
@@ -956,7 +977,7 @@ PanelWindow {
             }
 
             readonly property real dockOffset: height - win.dWindowHeight
-            // The fan hangs from the Dock's resting top, so a tucked or magnified Dock does not move it.
+            // The stack hangs from the Dock's resting top, so a tucked or magnified Dock does not move it.
             readonly property real dockTop: dockOffset + ui.height - win.dMargin - win.dBgHeight
 
             Item {
@@ -973,8 +994,13 @@ PanelWindow {
                 host: win.host
                 files: host.stackFiles
                 folder: host.stackPath
+                total: host.stackTotal
+                ready: host.stackReady
+                viewAs: host.stackViewOf(host.stackPath)
+                slow: ui.stackSlow
                 anchorX: ui.stackCx
-                anchorY: stackWin.dockTop - 4
+                tileTop: stackWin.dockTop + host.topPad
+                dockTop: stackWin.dockTop
                 workTop: host.bar && host.bar.barEnabled ? host.bar.barH : 0
                 shown: ui.stackItem !== null
                 onClose: ui.stackItem = null

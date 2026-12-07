@@ -1,91 +1,221 @@
-// Dock folder stack "Fan" (Dock at the bottom), ported from WacOS rust-teste/shell/src/pilhas.rs
-// (gitlab.com/renzyx/WacOS 8ffa35d, used with the author's permission).
-// Logical px. The anchor is the stack tile's centre x, 4 px above the top of the Dock background.
-// Slot 0 sits nearest the Dock; slot n (after n files) is the "Open in Files" button.
+// Dock folder stack geometry and motion, after macOS Tahoe 26.7.3's Dock (DOCKStackFanLayer,
+// DOCKStackFanAnimator, DOCKStackGridLayer): constants and formulas as read from the Dock binary.
+// Logical px, y down. "Slots" are the files plus the last button ("Open in Files" / "N More in Files").
 
-var ITEM = 56;              // slot pitch
-var ICON = 46;
-var BOTTOM = 18;            // anchor to slot 0's lower edge
-var TOP_ROOM = 30;          // kept free above the top slot
-var MAX_FILES = 10;
-var CURVE = 0.9;            // slot n is CURVE * n^2 right of the anchor
-var EDGE = 6;               // the arc closes near the screen's right edge so the top slot stays on screen
-var LABEL_H = 22;
-var LABEL_GAP = 10;         // label's right edge to the icon
-var LABEL_PAD_L = 11;
-var LABEL_PAD_R = 9;
-var LABEL_MAX_W = 260;
-var LABEL_FONT = 11.5;
-var BUTTON_R = 17;
-var FROM_DY = 10;           // items rise from inside the tile
-var FROM_SCALE = 0.35;
-var STAGGER_S = 0.022;
-var SPRING_RESPONSE = 0.34;
-var SPRING_DAMPING = 0.82;
-var CLOSE_MS = 160;
-var OPEN_SETTLE_MS = 380;
+var STAGE_K = 0.8;          // the stage is 80 % of the screen minus the menu bar and the Dock
 
-function capacity(anchorY, workTop) {
-    var room = anchorY - workTop - BOTTOM - TOP_ROOM;
-    return Math.max(1, Math.min(MAX_FILES, Math.floor(room / ITEM) - 1));
+// Stage size: the screen without the menu bar and the Dock, scaled by STAGE_K (truncated).
+// side: a left/right Dock takes its thickness off the width instead of the height.
+function stage(screenW, screenH, menubarH, dockH, side) {
+    var w = screenW - (side ? dockH : 0), h = screenH - menubarH - (side ? 0 : dockH);
+    return { w: Math.max(0, Math.floor(STAGE_K * w)), h: Math.max(0, Math.floor(STAGE_K * h)) };
 }
 
-// n files; room is the space from the anchor to the screen's right edge.
-function curve(n, room) {
-    if (n < 1) return CURVE;
-    return Math.max(0, Math.min(CURVE, (room - ICON / 2 - EDGE) / (n * n)));
+// Fan slots that fit the stage height: floor(stageH / 64), no fixed maximum.
+function slots(stageH) {
+    return Math.max(1, Math.floor(stageH / ITEM));
 }
 
-// Centre x of a Dock tile in the Dock surface: the Row slot plus the cell's drag/pin translation.
-// Read inside a binding, so the fan follows every x/width change of the tile (magnification included).
-function tileCenterX(dockX, rowX, cell) {
-    return dockX + rowX + cell.x + (cell.dx || 0) + (cell.pinShift || 0) + cell.width / 2;
+// viewAs: "auto" | "fan" | "grid" | "list". A side Dock always shows a Grid (List stays a menu).
+// Automatic picks the Fan only when every file plus the button fits; otherwise the Grid.
+function viewFor(viewAs, count, slotCount, side) {
+    if (viewAs === "list") return "list";
+    if (side || viewAs === "grid") return "grid";
+    if (viewAs === "fan") return "fan";
+    return count + 1 <= slotCount ? "fan" : "grid";
 }
 
-function center(i, anchorX, anchorY, k) {
-    return { x: anchorX + k * i * i, y: anchorY - BOTTOM - (i + 0.5) * ITEM };
+// Files shown in a Fan of slotCount slots, and the count on the last button (0: "Open in Files").
+// N counts the hidden files plus the one the button takes: 24 files in 12 slots shows 11 + "13 More".
+function fanSplit(count, slotCount) {
+    if (count + 1 <= slotCount) return { files: count, more: 0 };
+    var shown = Math.max(0, slotCount - 1);
+    return { files: shown, more: count - shown };
 }
 
-function spring(t, response, damping) {
+var ITEM = 64;              // item = icon = pitch, no gap
+var ICON = 64;
+var R = 3000;               // the column bends right along a circle of this radius
+var ANCHOR_UP = 58;         // item 0's centre sits this far above the Dock tile's top edge
+var EDGE = 6;               // near the screen's right edge the arc flattens to stay this far inside
+var LABEL_H = 26;
+var LABEL_R = 13;
+var LABEL_FONT = 13;
+var LABEL_PAD = 13;
+var LABEL_GAP = 5;          // pill's near edge to the icon
+var LABEL_TEXT_MAX = 500;
+var SHADOW_K = 1.5;         // shadow frame 1.5x the item, 15 px lower, opacity 0.4
+var SHADOW_DY = 15;
+var SHADOW_OPACITY = 0.4;
+var DISC = 56;              // the button's material disc inside its 64 px slot
+var OPEN_MS = 250;          // CATransaction default duration; Shift slows it to 5 s
+var SLOW_MS = 5000;
+var FADE_MS = 100;          // collapse: opacity fades over 0.1 s from D - 0.05 s
+
+// Distance of slot i's centre above the anchor (the arc's start, ANCHOR_UP - 32 above the tile top).
+function rise(i) {
+    return ITEM / 2 + ITEM * i;
+}
+
+// Rightward offset of a point `y` above the anchor on the R circle (Dock: 3000 - (int)sqrt(R^2 - y^2)).
+function bend(y) {
+    return R - Math.floor(Math.sqrt(Math.max(0, R * R - y * y)));
+}
+
+// Clockwise tilt in degrees of slot i, the circle's tangent: asin(y / R). With the arc flattened by k
+// (0..1) it is the flattened curve's tangent.
+function tiltDeg(i, k) {
+    var y = rise(i);
+    var kk = k === undefined ? 1 : k;
+    return Math.atan(kk * y / Math.sqrt(Math.max(1, R * R - y * y))) * 180 / Math.PI;
+}
+
+// Arc flattening near the screen's right edge: 1 normally; less when the top slot would leave the screen.
+// room: anchor x to the screen's right edge.
+function flatten(n, room) {
+    if (n < 1) return 1;
+    var d = bend(rise(n - 1));
+    if (d <= 0) return 1;
+    return Math.max(0, Math.min(1, (room - ICON / 2 - EDGE) / d));
+}
+
+// The arc's start: tile centre x, ANCHOR_UP - ITEM / 2 above the tile's top edge.
+function anchorY(tileTop) {
+    return tileTop - ANCHOR_UP + ITEM / 2;
+}
+
+function center(i, ax, ay, k) {
+    var y = rise(i);
+    return { x: ax + (k === undefined ? 1 : k) * bend(y), y: ay - y };
+}
+
+// Slot i at arc progress p (0 at the tile, 1 in place): the point moves along the R circle from the
+// tile (angle 0) to the slot's angle, so items slide up the same curve they rest on.
+function along(i, p, ax, ay, k) {
+    var kk = k === undefined ? 1 : k;
+    var y = rise(i), phi1 = Math.asin(Math.min(1, y / R)), phi = phi1 * p;
+    // The resting x uses the Dock's integer bend; spread that rounding over the move.
+    var fix = bend(y) - (R - R * Math.cos(phi1));
+    return {
+        x: ax + kk * (R - R * Math.cos(phi) + fix * p),
+        y: ay - R * Math.sin(phi),
+        rot: tiltDeg(i, kk) * p
+    };
+}
+
+// Core Animation's kCAMediaTimingFunctionEaseInEaseOut: cubic-bezier(0.42, 0, 0.58, 1).
+function ease(t) {
     if (t <= 0) return 0;
-    var w = 2 * Math.PI / response;
-    if (damping >= 1) return 1 - (1 + w * t) * Math.exp(-w * t);
-    var wd = w * Math.sqrt(1 - damping * damping);
-    return 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + damping * w / wd * Math.sin(wd * t));
-}
-
-// Opening: each slot rises on its own spring, a little after the one below. Closing: all fall back together.
-function progress(i, ms, closing) {
-    if (closing) {
-        var u = Math.min(1, Math.max(0, ms) / CLOSE_MS);
-        return 1 - u * u;
+    if (t >= 1) return 1;
+    var x1 = 0.42, x2 = 0.58, u = t;
+    for (var it = 0; it < 8; it++) {
+        var x = 3 * x1 * u * (1 - u) * (1 - u) + 3 * x2 * u * u * (1 - u) + u * u * u - t;
+        var dx = 3 * x1 * (1 - u) * (1 - u) + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u;
+        if (Math.abs(x) < 1e-6 || dx === 0) break;
+        u = Math.max(0, Math.min(1, u - x / dx));
     }
-    return spring(ms / 1000 - i * STAGGER_S, SPRING_RESPONSE, SPRING_DAMPING);
+    return 3 * u * u * (1 - u) + u * u * u;
 }
 
-function settled(ms, n, closing) {
-    return closing ? ms > CLOSE_MS + 10 : ms > OPEN_SETTLE_MS + n * STAGGER_S * 1000;
+// Arc progress at ms into the open (or the close, which runs the open backwards).
+function progress(ms, closing, dur) {
+    var d = dur || OPEN_MS;
+    var p = ease(Math.max(0, ms) / d);
+    return closing ? 1 - p : p;
 }
 
+// Opacity: equal to the progress while opening; while closing it holds, then fades over FADE_MS from D - 50 ms.
+function opacity(ms, closing, dur) {
+    var d = dur || OPEN_MS;
+    if (!closing) return progress(ms, false, d);
+    var start = d - FADE_MS / 2;
+    return 1 - Math.max(0, Math.min(1, (ms - start) / FADE_MS));
+}
+
+function scaleAt(p) {
+    return Math.max(p, 0.001);
+}
+
+function settled(ms, closing, dur) {
+    var d = dur || OPEN_MS;
+    return ms >= (closing ? d + FADE_MS / 2 : d);
+}
+
+// Pill width for a measured text width: the text (max 500) plus 13 px each side.
 function labelWidth(textW) {
-    return Math.min(LABEL_MAX_W, textW + LABEL_PAD_L + LABEL_PAD_R + 2);
+    return Math.ceil(Math.min(textW, LABEL_TEXT_MAX)) + 2 * LABEL_PAD;
 }
 
-// Slot whose row (label through icon) holds the point: 0..n-1 files, n the button, -1 none.
-function hit(x, y, anchorX, anchorY, k, labelWidths) {
+// Slot whose rotated row (pill, gap and icon) holds the point: 0..n-1 files, n the button, -1 none.
+function hit(x, y, ax, ay, k, labelWidths, rtl) {
     for (var i = 0; i < labelWidths.length; i++) {
-        var c = center(i, anchorX, anchorY, k);
-        var left = c.x - ICON / 2 - LABEL_GAP - labelWidths[i];
-        if (y >= c.y - ITEM / 2 && y < c.y + ITEM / 2 && x >= left && x < c.x + ICON / 2) return i;
+        var c = center(i, ax, ay, k), t = tiltDeg(i, k) * Math.PI / 180;
+        var dx = x - c.x, dy = y - c.y;
+        var lx = dx * Math.cos(t) + dy * Math.sin(t), ly = -dx * Math.sin(t) + dy * Math.cos(t);
+        if (rtl) lx = -lx;
+        if (ly >= -ITEM / 2 && ly < ITEM / 2 && lx < ICON / 2 && lx >= -ICON / 2 - LABEL_GAP - labelWidths[i]) return i;
     }
     return -1;
 }
 
+// Centre x of a Dock tile in the Dock surface: the Row slot plus the cell's drag/pin translation.
+// Read inside a binding, so the stack follows every x/width change of the tile (magnification included).
+function tileCenterX(dockX, rowX, cell) {
+    return dockX + rowX + cell.x + (cell.dx || 0) + (cell.pinShift || 0) + cell.width / 2;
+}
+
+var GRID_CELL = 128;        // base cell (preferred item size -1)
+var GRID_SPACE = 28;        // fit test uses cell + 28; the image is cell - 28
+var GRID_LABEL_H = 22;
+var GRID_PAD_W = 34;
+var GRID_PAD_H = 54;        // with the folder title
+var GRID_TITLE_H = 32;      // title strip above the cells (the rest of GRID_PAD_H pads the bottom)
+var GRID_SCROLL_W = 8;
+var GRID_RADIUS = 26;
+var GRID_TAIL_W = 24;
+var GRID_TAIL_H = 10;
+var GRID_TAIL_R = 5;
+var GRID_MARGIN = 30;       // screen margin of the clamped panel
+var GRID_LIFT = 11;         // panel bottom above the Dock's edge
+
+// Grid for count files plus the button on a stage. n cells are visible (rows x cols); the rest scrolls.
+function grid(count, stageW, stageH) {
+    var s = GRID_CELL, total = count + 1;
+    var fit = Math.max(1, Math.floor(stageW / (s + GRID_SPACE)) * Math.floor(stageH / (s + GRID_SPACE)));
+    var n = Math.min(total, fit);
+    var cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+    var rem = n % cols;
+    if (rem > 0 && rem < rows) {
+        cols++;
+        rows = Math.ceil(n / cols);
+    }
+    var cw = Math.floor(stageW / cols);
+    var cell = Math.max(GRID_SPACE + 16, Math.min(rows * cw <= stageH ? cw : Math.floor(stageH / rows), s));
+    var scroll = total > n;
+    return {
+        n: n, cols: cols, rows: rows, cell: cell, image: cell - GRID_SPACE,
+        scroll: scroll, totalRows: Math.ceil(total / cols),
+        width: cols * cell + GRID_PAD_W + (scroll ? GRID_SCROLL_W : 0),
+        height: rows * cell + GRID_PAD_H
+    };
+}
+
+// Panel x: centred on the tile, clamped to the screen with 30 px margins.
+function gridX(ax, w, screenW) {
+    return Math.max(GRID_MARGIN, Math.min(screenW - GRID_MARGIN - w, Math.round(ax - w / 2)));
+}
+
 if (typeof module !== "undefined") {
     module.exports = {
-        ITEM: ITEM, ICON: ICON, BOTTOM: BOTTOM, MAX_FILES: MAX_FILES, CURVE: CURVE, CLOSE_MS: CLOSE_MS,
-        LABEL_GAP: LABEL_GAP, LABEL_MAX_W: LABEL_MAX_W,
-        capacity: capacity, curve: curve, tileCenterX: tileCenterX, center: center, spring: spring, progress: progress,
-        settled: settled, labelWidth: labelWidth, hit: hit
+        STAGE_K: STAGE_K, ITEM: ITEM, ICON: ICON, R: R, ANCHOR_UP: ANCHOR_UP, EDGE: EDGE,
+        LABEL_H: LABEL_H, LABEL_R: LABEL_R, LABEL_FONT: LABEL_FONT, LABEL_PAD: LABEL_PAD, LABEL_GAP: LABEL_GAP,
+        LABEL_TEXT_MAX: LABEL_TEXT_MAX, SHADOW_K: SHADOW_K, SHADOW_DY: SHADOW_DY, SHADOW_OPACITY: SHADOW_OPACITY,
+        DISC: DISC, OPEN_MS: OPEN_MS, SLOW_MS: SLOW_MS, FADE_MS: FADE_MS,
+        GRID_CELL: GRID_CELL, GRID_PAD_W: GRID_PAD_W, GRID_PAD_H: GRID_PAD_H, GRID_MARGIN: GRID_MARGIN,
+        GRID_SCROLL_W: GRID_SCROLL_W,
+        stage: stage, slots: slots, viewFor: viewFor, fanSplit: fanSplit, rise: rise, bend: bend,
+        tiltDeg: tiltDeg, flatten: flatten, anchorY: anchorY, center: center, along: along, ease: ease,
+        progress: progress, opacity: opacity, scaleAt: scaleAt, settled: settled, labelWidth: labelWidth,
+        hit: hit, tileCenterX: tileCenterX, grid: grid, gridX: gridX
     };
 }

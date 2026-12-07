@@ -42,14 +42,21 @@ eq(names(S.sorted(plain, 'name')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips
 eq(names(S.sorted(plain, 'kind')), ['Zips', 'c.pdf', 'a2.PNG', 'a10.png', 'b.txt'], 'Kind: folders, then by extension');
 
 const many = [];
-for (let i = 0; i < 20; i++) many.push(line('regular file', i, i, 'f' + i));
-eq(S.sorted(S.parse(many.join('\n')), 'dateAdded').length, S.LIMIT, 'the fan shows at most LIMIT items');
-eq(S.sorted(S.parse(many.join('\n')), 'dateAdded')[0].name, 'f19', 'the newest item leads the fan');
+for (let i = 0; i < 260; i++) many.push(line('regular file', i, i, 'f' + i));
+eq(S.sorted(S.parse(many.join('\n')), 'dateAdded').length, S.LIMIT, 'the stack builds at most LIMIT entries');
+eq(S.sorted(S.parse(many.join('\n')), 'dateAdded', 5).map(e => e.name), ['f259', 'f258', 'f257', 'f256', 'f255'], 'a caller limit cuts the list');
+eq(S.LIMIT >= 25, true, 'the 24-file Downloads Grid (25 cells) is never cut');
+eq(S.sorted(S.parse(many.join('\n')), 'dateAdded')[0].name, 'f259', 'the newest item leads the stack');
 
 eq(S.modeOf(undefined, '/d'), 'dateAdded', 'default is Date Added');
 eq(S.modeOf({ '/d': 'kind' }, '/d'), 'kind', 'per-folder mode is read');
 eq(S.modeOf({ '/d': 'bogus' }, '/d'), 'dateAdded', 'unknown mode falls back to the default');
 eq(S.MODES.every(m => typeof S.LABELS[m] === 'string'), true, 'every mode has a menu label');
+eq(S.VIEWS, ['auto', 'fan', 'grid', 'list'], 'View content as: Automatic, Fan, Grid, List');
+eq(S.viewOf(undefined, '/d'), 'auto', 'default view is Automatic');
+eq(S.viewOf({ '/d': 'grid' }, '/d'), 'grid', 'per-folder view is read');
+eq(S.viewOf({ '/d': 'stack' }, '/d'), 'auto', 'unknown view falls back to Automatic');
+eq(S.VIEWS.every(v => typeof S.VIEW_LABELS[v] === 'string'), true, 'every view has a menu label');
 
 // The listing command Dock.qml runs must parse: names with spaces and tabs, and an empty folder.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dock-stack-sort-'));
@@ -60,8 +67,8 @@ try {
   fs.mkdirSync(path.join(dir, 'sub'));
   fs.writeFileSync(path.join(dir, '.dot'), 'x');
   const dock = fs.readFileSync(path.join(__dirname, '..', 'Dock.qml'), 'utf8');
-  const m = /stackProc\.command = \["sh", "-c", ('(?:[^'\\]|\\.)*')/.exec(dock);
-  if (!m) throw new Error('Dock.qml stack listing command not found');
+  const m = /readonly property string stackListScript: ('(?:[^'\\]|\\.)*')/.exec(dock);
+  if (!m) throw new Error('Dock.qml stack listing script not found');
   const script = new Function('return ' + m[1])();
   const run = d => spawnSync('sh', ['-c', script, 'sh', d], { encoding: 'utf8' });
   const got = S.parse(run(dir).stdout);
