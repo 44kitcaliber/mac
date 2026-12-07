@@ -234,7 +234,7 @@ ok(/property real pinGap: pinGapTarget\s*\n\s*Behavior on pinGap \{/.test(dockUi
    /onPinGapChanged: if \(pinGap <= 0 && !gapWanted\) pinGapIndex = -1/.test(dockUi) &&
    !/pinGapW|pinSettle|Behavior on width|__pinGap/.test(dockUi),
    'drag-to-pin: one animated pinGap drives glass width, row centre and cell shift (no sideways drift), index latched while closing');
-ok(/onDropped:[\s\S]{0,260}drop\.accept\(Qt\.CopyAction\)[\s\S]{0,560}if \(!win\.gapWanted\) \{[^}]*host\.openDroppedFiles\(cell\.cellData, drop\.urls\)/.test(dockUi),
+ok(/onDropped:[\s\S]{0,320}drop\.accept\(Qt\.CopyAction\)[\s\S]{0,560}if \(!win\.gapWanted\) \{[^}]*host\.openDroppedFiles\(cell\.cellData, drop\.urls\)/.test(dockUi),
    'the Dock drops files onto the app cell that accepted them');
 ok(/onEntered:[\s\S]{0,400}dropSpring\.restart\(\)/.test(dockUi) &&
    /onTriggered: if \(!win\.gapWanted\) host\.springApp\(cell\.cellData/.test(dockUi),

@@ -522,9 +522,12 @@ PanelWindow {
         property bool fileDrag: false
         property bool dragHover: false
         onFileDragChanged: win.recomputePinGap()
-        Timer { id: fileDragEnd; interval: 60; onTriggered: { ui.fileDrag = false; ui.dragHover = false; hideTimer.restart(); } }
+        Timer { id: fileDragEnd; interval: 60; onTriggered: { dropHover.clear(); ui.fileDrag = false; ui.dragHover = false; hideTimer.restart(); } }
+        // Which Trash/folder tile is darkened under a file drag (one for the whole Dock).
+        DockDropHover { id: dropHover }
         function fileDragEnter(drag, xInUi) {
             drag.accept(Qt.CopyAction); // CopyAction only; Move would delete source files in the file manager.
+            dropHover.clear();
             fileDragEnd.stop();
             if (!ui.fileDrag) host.probeDragUrls(drag.urls);
             ui.revealed = true;
@@ -533,9 +536,10 @@ PanelWindow {
             ui.dragHover = true;
             ui.fileDrag = true;
         }
-        function trashDragEnter(drag) {
+        function trashDragEnter(drag, cellKey) {
             if (!drag.hasUrls) { anyDragEnter(drag); return; }
             drag.accept(Qt.CopyAction);
+            dropHover.over(cellKey);
             fileDragEnd.stop();
             ui.revealed = true;
             hideTimer.stop();
@@ -552,6 +556,7 @@ PanelWindow {
         }
         function anyDragEnter(drag) {
             drag.accepted = false;
+            dropHover.clear();
             fileDragEnd.restart();
             ui.revealed = true;
             hideTimer.stop();
@@ -746,7 +751,7 @@ PanelWindow {
                             cellData: cell.cellData
                             isSep: cell.isSep
                             // A file held over the Trash or a folder darkens it like a press, as macOS does.
-                            pressed: ma.pressed || cellDrop.hot
+                            pressed: ma.pressed || cellDrop.lit
                             windowVisible: win.visible
                             tucked: ui.tucked
                             iconSize: win.dIconSize
@@ -846,7 +851,7 @@ PanelWindow {
 
                         DropArea {
                             id: cellDrop
-                            property bool hot: false
+                            readonly property bool lit: dropHover.isLit(cell.key, containsDrag)
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: -host.bottomPad
@@ -856,18 +861,18 @@ PanelWindow {
                             readonly property bool targetCell: cell.cellData.special === "trash" || cell.cellData.kind === "folder"
                             enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win" || cell.cellData.kind === "folder")
                             onEntered: drag => {
-                                if (targetCell) { hot = drag.hasUrls; ui.trashDragEnter(drag); return; }
+                                if (targetCell) { ui.trashDragEnter(drag, cell.key); return; }
                                 if (drag.hasUrls) { ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x); dropSpring.restart(); }
                                 else ui.anyDragEnter(drag);
                             }
                             onPositionChanged: drag => {
                                 fileDragEnd.stop();
-                                if (targetCell) return;
+                                if (targetCell) { dropHover.over(cell.key); return; }
                                 if (drag.hasUrls) win.fileDragX = cell.mapToItem(ui, drag.x, 0).x;
                             }
-                            onExited: { hot = false; dropSpring.stop(); fileDragEnd.restart(); }
+                            onExited: { dropHover.left(cell.key); dropSpring.stop(); fileDragEnd.restart(); }
                             onDropped: drop => {
-                                hot = false;
+                                dropHover.left(cell.key);
                                 dropSpring.stop();
                                 if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                                 drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
