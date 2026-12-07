@@ -128,7 +128,10 @@ PanelWindow {
 
     // ScriptModel preserves delegate identity by key across rebuilds while visible data reads localMap.
     property var dockValues: []
-    ScriptModel { id: dockModel; values: win.dockValues; objectProp: "key" }
+    // Plain string keys: with object values and objectProp, ScriptModel rebinds existing delegates to
+    // the next keys in place and drops the trailing ones, so a removed tile handed its (leaving,
+    // collapsed) delegate to the Downloads stack, which then popped back in. Strings diff by value.
+    ScriptModel { id: dockModel; values: win.dockValues }
     property var localItems: []
     property var localMap: ({})
     property var localKnown: ({})
@@ -216,7 +219,7 @@ PanelWindow {
             for (var mi = 0; mi < list.length; mi++) map[list[mi].key] = list[mi];
             win.localMap = map;
             win.localItems = list;
-            win.dockValues = list.map(function (it) { return { key: it.key }; });
+            win.dockValues = list.map(function (it) { return String(it.key); });
         }
     }
     Timer { id: leaveTimer; interval: host.leaveMs + 30; onTriggered: win.syncList() }
@@ -519,6 +522,10 @@ PanelWindow {
             fileDragEnd.restart();
             host.trashDroppedUrls(drop.urls);
         }
+        function folderDrop(path, drop) {
+            fileDragEnd.restart();
+            if (host.dropIntoFolder(path, drop.urls) && host.bar) host.bar.playSound("pop", 0.5);
+        }
         function anyDragEnter(drag) {
             drag.accepted = false;
             fileDragEnd.restart();
@@ -637,9 +644,9 @@ PanelWindow {
 
                     delegate: Item {
                         id: cell
-                        required property var modelData          // ScriptModel value: { key }
+                        required property var modelData          // ScriptModel value: the cell key
                         required property int index
-                        readonly property string key: modelData && modelData.key !== undefined ? String(modelData.key) : ""
+                        readonly property string key: modelData !== undefined && modelData !== null ? String(modelData) : ""
                         readonly property var cellData: win.localMap[key] || ({ kind: "sep", key: key, nA: 0, nS: 0 })
                         readonly property bool isSep: cellData.kind === "sep"
                         // spring-loading: a file held over an app opens it, so the file can be
@@ -817,15 +824,17 @@ PanelWindow {
                             anchors.bottomMargin: -host.bottomPad
                             width: cell.width
                             height: tileVisual.iconHeight + host.bottomPad
-                            enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win")
+                            // Trash and folder stacks are drop targets themselves (no pin gap opens over them).
+                            readonly property bool targetCell: cell.cellData.special === "trash" || cell.cellData.kind === "folder"
+                            enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win" || cell.cellData.kind === "folder")
                             onEntered: drag => {
-                                if (cell.cellData.special === "trash") { ui.trashDragEnter(drag); return; }
+                                if (targetCell) { ui.trashDragEnter(drag); return; }
                                 if (drag.hasUrls) { ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x); dropSpring.restart(); }
                                 else ui.anyDragEnter(drag);
                             }
                             onPositionChanged: drag => {
                                 fileDragEnd.stop();
-                                if (cell.cellData.special === "trash") return;
+                                if (targetCell) return;
                                 if (drag.hasUrls) win.fileDragX = cell.mapToItem(ui, drag.x, 0).x;
                             }
                             onExited: { dropSpring.stop(); fileDragEnd.restart(); }
@@ -834,6 +843,7 @@ PanelWindow {
                                 if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                                 drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
                                 if (cell.cellData.special === "trash") { ui.trashDrop(drop); return; }
+                                if (cell.cellData.kind === "folder") { ui.folderDrop(cell.cellData.path, drop); return; }
                                 win.fileDragX = cell.mapToItem(ui, drop.x, 0).x;
                                 // over an app, outside the folders part: open the files with it
                                 if (!win.gapWanted) { fileDragEnd.restart(); host.openDroppedFiles(cell.cellData, drop.urls); }

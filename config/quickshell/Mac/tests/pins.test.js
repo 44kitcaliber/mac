@@ -234,7 +234,7 @@ ok(/property real pinGap: pinGapTarget\s*\n\s*Behavior on pinGap \{/.test(dockUi
    /onPinGapChanged: if \(pinGap <= 0 && !gapWanted\) pinGapIndex = -1/.test(dockUi) &&
    !/pinGapW|pinSettle|Behavior on width|__pinGap/.test(dockUi),
    'drag-to-pin: one animated pinGap drives glass width, row centre and cell shift (no sideways drift), index latched while closing');
-ok(/onDropped:[\s\S]{0,260}drop\.accept\(Qt\.CopyAction\)[\s\S]{0,400}if \(!win\.gapWanted\) \{[^}]*host\.openDroppedFiles\(cell\.cellData, drop\.urls\)/.test(dockUi),
+ok(/onDropped:[\s\S]{0,260}drop\.accept\(Qt\.CopyAction\)[\s\S]{0,560}if \(!win\.gapWanted\) \{[^}]*host\.openDroppedFiles\(cell\.cellData, drop\.urls\)/.test(dockUi),
    'the Dock drops files onto the app cell that accepted them');
 ok(/onEntered:[\s\S]{0,400}dropSpring\.restart\(\)/.test(dockUi) &&
    /onTriggered: if \(!win\.gapWanted\) host\.springApp\(cell\.cellData/.test(dockUi),
@@ -274,7 +274,7 @@ ok(/function pin\(id: string\): void \{[\s\S]{0,420}if \(!have\) out\.push\(e\.i
     pinEntry: id => { const k = String(id).replace(/\.desktop$/i, '').toLowerCase(); return apps.find(e => e.id.toLowerCase() === k) || null; },
     pinApp: e => { dropCtx.pinnedApps.push(e.id); return true; } };
   // declared functions become properties of the context and read pinnedFolders/pinEntry/pinApp as its globals
-  vm.runInNewContext(fn('urlToPath') + '\n' + fn('pinDroppedUrls'), dropCtx);
+  vm.runInNewContext(fn('urlArray') + '\n' + fn('urlToPath') + '\n' + fn('pinDroppedUrls'), dropCtx);
   eq(dropCtx.urlToPath('file:///home/user/My%20Docs/'), '/home/user/My Docs', 'file URL decodes and drops the trailing slash');
   eq(dropCtx.urlToPath('https://example.com/a'), '', 'non-file URLs are ignored');
   const pinnedSomething = dropCtx.pinDroppedUrls(['file:///home/user/Downloads', 'file:///home/user/report.pdf',
@@ -287,6 +287,17 @@ ok(/function pin\(id: string\): void \{[\s\S]{0,420}if \(!have\) out\.push\(e\.i
   dropCtx.pinDroppedUrls(['file:///home/user/Music'], 1);
   eq(dropCtx.pinnedFolders, ['/home/user/Downloads', '/home/user/Music', '/home/user/report.pdf', '/tmp/unknown.desktop'],
      'a drop at the gap inserts at that position');
+  // DragEvent.urls is a QList<QUrl> sequence: indexable with a length, but Array.isArray() is false.
+  const seq = { length: 1, 0: 'file:///home/user/Pictures' };
+  ok(dropCtx.pinDroppedUrls(seq), 'a drop whose urls are a Qt sequence (not a JS Array) pins nothing');
+  eq(dropCtx.pinnedFolders[dropCtx.pinnedFolders.length - 1], '/home/user/Pictures', 'a Qt url sequence is read item by item');
+}
+{
+  const homeCtx = { Quickshell: { env: k => (k === 'HOME' ? '/home/user' : '') } };
+  vm.runInNewContext(fn('expandPath') + '\n' + fn('expandPaths'), homeCtx);
+  eq(homeCtx.expandPaths(['$HOME/Downloads', '~/Music', '${HOME}', '/home/user/Downloads', '/srv/$HOME']),
+     ['/home/user/Downloads', '/home/user/Music', '/home/user', '/srv/$HOME'],
+     'pinned folders expand a leading $HOME or ~ (config.example.json ships "$HOME/Downloads") and dedupe');
 }
 ok(/function fileDragEnter\(drag, xInUi\) \{\s*drag\.accept\(Qt\.CopyAction\)/.test(dockUi) &&
    /DropArea \{\s*id: fileDrop[\s\S]{0,600}ui\.fileDragEnter\(drag/.test(dockUi) &&
@@ -323,7 +334,7 @@ ok(/^import LerpFiles$/m.test(src) && /PathInfo\.info\(p\)/.test(src) && /target
     appOf: () => '',
   };
   vm.runInNewContext(
-    fn('urlToPath') + '\n' + fn('raiseWindow') + '\n' + fn('springApp') + '\n' + fn('openDroppedFiles'),
+    fn('urlArray') + '\n' + fn('urlToPath') + '\n' + fn('raiseWindow') + '\n' + fn('springApp') + '\n' + fn('openDroppedFiles'),
     springCtx
   );
   springCtx.springApp({ kind: 'app', key: 'firefox', entry: { id: 'firefox' } }, 'DP-1');

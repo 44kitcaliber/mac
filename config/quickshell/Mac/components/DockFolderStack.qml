@@ -145,7 +145,7 @@ Item {
                     fillMode: fanItem.isImg ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                     source: fanItem.isImg
                         ? ("file://" + (modelData.path || ""))
-                        : stack.host.iconSrc(modelData.isDir ? "folder" : "text-x-generic")
+                        : stack.host.iconSrc(modelData.icon || (modelData.isDir ? "folder" : "text-x-generic"))
                     clip: fanItem.isImg
                 }
             }

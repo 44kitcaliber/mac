@@ -390,7 +390,7 @@ Scope {
             de = entry.tl ? lookup(appOf(entry.tl)) : null;
         }
         if (!de) return;
-        var paths = [], arr = Array.isArray(urls) ? urls : [];
+        var paths = [], arr = urlArray(urls);
         for (var i = 0; i < arr.length; i++) { var p = urlToPath(arr[i]); if (p) paths.push(p); }
         if (paths.length === 0) { launchDesktopEntry(de); return; }
         var cmd = de.command || [];
@@ -527,8 +527,19 @@ Scope {
         ];
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
-            if (o[k] !== undefined) { try { root[k] = o[k]; } catch (err) {} }
+            if (o[k] !== undefined) { try { root[k] = k === "pinnedFolders" ? root.expandPaths(o[k]) : o[k]; } catch (err) {} }
         }
+    }
+
+    // config.example.json ships "$HOME/Downloads" literally; expand $HOME / ~ so the stack can list it.
+    function expandPath(p) {
+        var home = String(Quickshell.env("HOME") || "");
+        return String(p || "").replace(/^~(?=\/|$)/, home).replace(/^\$\{?HOME\}?(?=\/|$)/, home);
+    }
+    function expandPaths(arr) {
+        var out = [], a = Array.isArray(arr) ? arr : [];
+        for (var i = 0; i < a.length; i++) { var p = expandPath(a[i]); if (p !== "" && out.indexOf(p) < 0) out.push(p); }
+        return out;
     }
 
     function applyGlass() {
@@ -629,7 +640,7 @@ Scope {
     function trashCheck() { Trash.refresh(); }
     function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8, "empty_trash"); }
     function trashDroppedUrls(urls) {
-        var paths = [], arr = Array.isArray(urls) ? urls : [];
+        var paths = [], arr = urlArray(urls);
         for (var i = 0; i < arr.length; i++) {
             var p = urlToPath(arr[i]);
             if (p !== "" && paths.indexOf(p) < 0) paths.push(p);
@@ -638,6 +649,35 @@ Scope {
         Trash.trash(paths);
         trashCheck();
         AppHelpers.playSound("trash", 0.7);
+        return true;
+    }
+
+    // Files dropped on a Dock folder: moved in when on the same filesystem (as macOS does), copied
+    // otherwise. Never overwrites; a clash gets a " 2", " 3" ... suffix. Drops are accepted as
+    // CopyAction, so the drag source never deletes anything itself.
+    Process {
+        id: folderDropProc
+        property string dest: ""
+        onExited: if (root.stackPath === dest) root.loadStack(dest)
+    }
+    function dropIntoFolder(folder, urls) {
+        var dest = expandPath(folder), arr = urlArray(urls), paths = [];
+        if (dest === "") return false;
+        for (var i = 0; i < arr.length; i++) {
+            var p = urlToPath(arr[i]);
+            if (p !== "" && p !== dest && paths.indexOf(p) < 0) paths.push(p);
+        }
+        if (paths.length === 0) return false;
+        folderDropProc.running = false;
+        folderDropProc.dest = dest;
+        folderDropProc.command = ["sh", "-c",
+            'd=$1; shift; [ -d "$d" ] || exit 1; dev=$(stat -Lc %d -- "$d"); '
+            + 'for s; do [ -e "$s" ] || [ -L "$s" ] || continue; case "$s" in "$d"|"$d"/*/*) ;; "$d"/*) continue;; esac; '
+            + 'n=${s##*/}; b=$n; e=; case "$n" in ?*.*) b=${n%.*}; e=.${n##*.};; esac; '
+            + 't="$d/$n"; i=2; while [ -e "$t" ] || [ -L "$t" ]; do t="$d/$b $i$e"; i=$((i+1)); done; '
+            + 'if [ "$(stat -c %d -- "$s")" = "$dev" ]; then mv -n -- "$s" "$t"; else cp -a -n -- "$s" "$t"; fi; done',
+            "sh", dest].concat(paths);
+        folderDropProc.running = true;
         return true;
     }
 
@@ -900,12 +940,15 @@ Scope {
                     var tag = lines[i].charAt(0), name = lines[i].substring(1);
                     out.push({ name: name, path: root.stackPath + "/" + name, isDir: tag === "d", isImage: tag === "i" });
                 }
+                // macOS's "Open in Finder" item: the folder itself, also the only item of an empty folder.
+                out.push({ name: I18n.tr("Open in Files"), path: root.stackPath, isDir: true, isImage: false, icon: "system-file-manager" });
                 root.stackFiles = out;
             }
         }
     }
 
     function loadStack(path) {
+        path = expandPath(path);
         if (!path) return;
         stackPath = path; stackFiles = []; stackProc.running = false;
         stackProc.command = [
@@ -920,8 +963,17 @@ Scope {
     }
 
     function pinFolder(p) {
-        p = String(p || "").replace(/^~(?=\/)/, Quickshell.env("HOME"));
+        p = expandPath(p);
         if (p !== "" && pinnedFolders.indexOf(p) < 0) pinnedFolders = pinnedFolders.concat([p]);
+    }
+
+    // DragEvent.urls is a QList<QUrl> sequence: array-like, but Array.isArray() is false for it.
+    function urlArray(urls) {
+        if (!urls) return [];
+        if (Array.isArray(urls)) return urls;
+        var out = [], n = Number(urls.length) || 0;
+        for (var i = 0; i < n; i++) out.push(urls[i]);
+        return out;
     }
 
     function urlToPath(u) {
@@ -933,7 +985,7 @@ Scope {
     }
 
     function pinDroppedUrls(urls, at) {
-        var add = [], pinnedAny = false, arr = Array.isArray(urls) ? urls : [];
+        var add = [], pinnedAny = false, arr = urlArray(urls);
         for (var i = 0; i < arr.length; i++) {
             var p = urlToPath(arr[i]);
             if (p === "") continue;
