@@ -6,6 +6,7 @@ import LerpCore
 import "."
 import "dock"
 import "DockRects.js" as DockRects
+import "DockStackFan.js" as StackFan
 
 PanelWindow {
     id: win
@@ -377,27 +378,18 @@ PanelWindow {
         }
         property bool revealed: false
         property var stackItem: null
-        property real stackCx: 0
-        // The open stack's tile: the fan follows it while the Dock magnifies or settles.
+        // The open stack's tile. stackCx is a binding over its geometry, so the fan follows the tile
+        // whenever magnification (pointer x), pin gaps or a rebuild move it.
         property Item stackCell: null
-        property int stackSettle: 0
+        property real stackCxFallback: 0
+        readonly property real stackCx: stackCell ? StackFan.tileCenterX(dock.x, row.x, stackCell) : stackCxFallback
         onStackItemChanged: {
             if (stackItem !== null) return;
             stackCell = null;
             if (!hh.hovered) hideTimer.restart();
         }
-        onStackCellChanged: wakeStackSync()
-        function wakeStackSync() { if (stackCell !== null) stackSettle = 3; }
-        function syncStack() {
-            var c = stackCell;
-            if (!c) { stackSettle = 0; return; }
-            var x = c.mapToItem(ui, c.width / 2, 0).x;
-            if (Math.abs(x - stackCx) > 0.05) { stackCx = x; stackSettle = 2; }
-            else if (!ui.strengthMoving) stackSettle--;
-        }
-        FrameAnimation { running: ui.stackCell !== null && ui.stackSettle > 0; onTriggered: ui.syncStack() }
         function openStack(cell, it) {
-            stackCx = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            stackCxFallback = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
             stackCell = cell;
             stackItem = it;
             host.loadStack(it.path);
@@ -581,7 +573,6 @@ PanelWindow {
         onStrengthChanged: {
             if (ui.tipOn) ui.tipSettle = 2;
             ui.wakeMenuSync();
-            ui.wakeStackSync();
         }
 
         HoverHandler {
@@ -955,7 +946,7 @@ PanelWindow {
             anchors { left: true; right: true; top: true; bottom: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            visible: folderStack.visible
+            visible: folderStack.active
             WlrLayershell.namespace: "lerp-dock"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: folderStack.shown && !folderStack.dragging ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

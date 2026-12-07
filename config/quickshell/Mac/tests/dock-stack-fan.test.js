@@ -31,6 +31,8 @@ near(F.progress(5, F.CLOSE_MS, true), 0, 'closing ends at the tile');
 if (F.settled(300, 4, false) || !F.settled(500, 4, false)) fail('opening settles after the last slot');
 if (!F.settled(F.CLOSE_MS + 20, 4, true)) fail('closing settles after CLOSE_MS');
 
+near(F.tileCenterX(600, 10, { x: 300, width: 61 }), 940.5, 'tile centre from Dock, Row and cell');
+near(F.tileCenterX(600, 10, { x: 340, width: 92, dx: -4, pinShift: 12 }), 1004, 'tile centre includes the magnified width and the cell translation');
 near(F.labelWidth(40), 62, 'label pads its text');
 near(F.labelWidth(900), F.LABEL_MAX_W, 'long names are capped');
 

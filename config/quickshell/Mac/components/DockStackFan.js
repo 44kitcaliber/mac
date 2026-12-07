@@ -36,6 +36,12 @@ function curve(n, room) {
     return Math.max(0, Math.min(CURVE, (room - ICON / 2 - EDGE) / (n * n)));
 }
 
+// Centre x of a Dock tile in the Dock surface: the Row slot plus the cell's drag/pin translation.
+// Read inside a binding, so the fan follows every x/width change of the tile (magnification included).
+function tileCenterX(dockX, rowX, cell) {
+    return dockX + rowX + cell.x + (cell.dx || 0) + (cell.pinShift || 0) + cell.width / 2;
+}
+
 function center(i, anchorX, anchorY, k) {
     return { x: anchorX + k * i * i, y: anchorY - BOTTOM - (i + 0.5) * ITEM };
 }
@@ -79,7 +85,7 @@ if (typeof module !== "undefined") {
     module.exports = {
         ITEM: ITEM, ICON: ICON, BOTTOM: BOTTOM, MAX_FILES: MAX_FILES, CURVE: CURVE, CLOSE_MS: CLOSE_MS,
         LABEL_GAP: LABEL_GAP, LABEL_MAX_W: LABEL_MAX_W,
-        capacity: capacity, curve: curve, center: center, spring: spring, progress: progress,
+        capacity: capacity, curve: curve, tileCenterX: tileCenterX, center: center, spring: spring, progress: progress,
         settled: settled, labelWidth: labelWidth, hit: hit
     };
 }

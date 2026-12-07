@@ -1,0 +1,2 @@
+module LerpFiles
+singleton FileDrag 1.0 FileDrag.qml

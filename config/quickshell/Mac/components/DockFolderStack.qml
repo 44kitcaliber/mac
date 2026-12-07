@@ -20,6 +20,9 @@ Item {
     // True while a file is dragged out: the surface keeps no input so the drop lands on what is under it.
     property bool dragging: false
     readonly property bool menuOpen: menuEntry !== null
+    // Drives the surface's visibility. Never bind the surface to this item's visible: a hidden
+    // window hides its content, so the item would stay invisible and the stack could not reopen.
+    readonly property bool active: shown || closing || dragging
 
     signal close()
 
@@ -43,7 +46,7 @@ Item {
     property real menuCx: 0
     property real menuTop: 0
 
-    visible: shown || closing || dragging
+    visible: active
 
     onShownChanged: {
         hover = -1;
@@ -53,21 +56,24 @@ Item {
             closing = false;
             ms = Theme.reduceMotion ? 100000 : 0;
             keys.forceActiveFocus();
-        } else if (!Theme.reduceMotion && visible) {
+        } else if (!Theme.reduceMotion) {
             closing = true;
             ms = 0;
         } else {
             closing = false;
         }
     }
-    onSettledChanged: if (settled && closing) closing = false
     onShownFilesChanged: measure()
     onButtonLabelChanged: measure()
     Component.onCompleted: measure()
 
     FrameAnimation {
-        running: stack.visible && !stack.settled
-        onTriggered: stack.ms += frameTime * 1000
+        running: stack.active && !stack.settled
+        onTriggered: {
+            stack.ms += frameTime * 1000;
+            // Ended here, not from a settled handler: settled depends on closing (binding loop).
+            if (stack.closing && Fan.settled(stack.ms, stack.n, true)) stack.closing = false;
+        }
     }
 
     // Re-read the folder while open: finished downloads join and deleted files leave without re-animating.
