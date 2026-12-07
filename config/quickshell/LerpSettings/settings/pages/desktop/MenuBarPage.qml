@@ -68,6 +68,16 @@ PageBase {
             }
         }
         Field {
+            title: I18n.tr("Show the menu bar over full-screen apps")
+            subtitle: I18n.tr("Rest the pointer on the top edge, or hit it twice. Never while a game holds the pointer.")
+            SPopUp {
+                label: I18n.tr("Show the menu bar over full-screen apps")
+                model: [I18n.tr("Off"), I18n.tr("Rest at the edge"), I18n.tr("Hit the edge twice")]
+                current: ctx.bar ? Math.max(0, ["off", "dwell", "doubleBump"].indexOf(ctx.bar.fullscreenReveal || "dwell")) : 1
+                onActivated: i => ctx.setBar("fullscreenReveal", ["off", "dwell", "doubleBump"][i])
+            }
+        }
+        Field {
             title: I18n.tr("Menu bar background")
             subtitle: I18n.tr("Transparent follows the wallpaper; Solid matches appearance")
             SPopUp {

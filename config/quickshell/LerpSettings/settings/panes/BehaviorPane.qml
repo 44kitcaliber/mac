@@ -9,6 +9,7 @@ Column {
     property bool compact: false
     readonly property var dock: ctx ? ctx.dock : null
     readonly property var hideModes: ["smart", "always", "never"]
+    readonly property var fullscreenReveals: ["off", "dwell", "doubleBump"]
 
     width: parent ? parent.width : 0
     spacing: 10
@@ -61,6 +62,20 @@ Column {
                 onPicked: index => {
                     if (root.ctx && index >= 0 && index < root.hideModes.length)
                         root.ctx.setDock("hideMode", root.hideModes[index]);
+                }
+            }
+        }
+
+        Field {
+            title: I18n.tr("Show the Dock over full-screen apps")
+            subtitle: root.compact ? "" : I18n.tr("Rest the pointer on the bottom edge, or hit it twice. Never while a game holds the pointer, and the game keeps the keyboard until you click the Dock.")
+
+            SPopUp {
+                options: [I18n.tr("Off"), I18n.tr("Rest at the edge"), I18n.tr("Hit the edge twice")]
+                current: root.dock ? Math.max(0, root.fullscreenReveals.indexOf(root.dock.fullscreenReveal || "dwell")) : 1
+                onPicked: index => {
+                    if (root.ctx && index >= 0 && index < root.fullscreenReveals.length)
+                        root.ctx.setDock("fullscreenReveal", root.fullscreenReveals[index]);
                 }
             }
         }
