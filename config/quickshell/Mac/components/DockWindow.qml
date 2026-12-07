@@ -720,7 +720,8 @@ PanelWindow {
                             mon: win.mon
                             cellData: cell.cellData
                             isSep: cell.isSep
-                            pressed: ma.pressed
+                            // A file held over the Trash or a folder darkens it like a press, as macOS does.
+                            pressed: ma.pressed || cellDrop.hot
                             windowVisible: win.visible
                             tucked: ui.tucked
                             iconSize: win.dIconSize
@@ -819,6 +820,8 @@ PanelWindow {
                         }
 
                         DropArea {
+                            id: cellDrop
+                            property bool hot: false
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: -host.bottomPad
@@ -828,7 +831,7 @@ PanelWindow {
                             readonly property bool targetCell: cell.cellData.special === "trash" || cell.cellData.kind === "folder"
                             enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win" || cell.cellData.kind === "folder")
                             onEntered: drag => {
-                                if (targetCell) { ui.trashDragEnter(drag); return; }
+                                if (targetCell) { hot = drag.hasUrls; ui.trashDragEnter(drag); return; }
                                 if (drag.hasUrls) { ui.fileDragEnter(drag, cell.mapToItem(ui, drag.x, 0).x); dropSpring.restart(); }
                                 else ui.anyDragEnter(drag);
                             }
@@ -837,8 +840,9 @@ PanelWindow {
                                 if (targetCell) return;
                                 if (drag.hasUrls) win.fileDragX = cell.mapToItem(ui, drag.x, 0).x;
                             }
-                            onExited: { dropSpring.stop(); fileDragEnd.restart(); }
+                            onExited: { hot = false; dropSpring.stop(); fileDragEnd.restart(); }
                             onDropped: drop => {
+                                hot = false;
                                 dropSpring.stop();
                                 if (!drop.hasUrls) { drop.accepted = false; fileDragEnd.restart(); return; }
                                 drop.accept(Qt.CopyAction);   // never Move: the file manager would delete the source
