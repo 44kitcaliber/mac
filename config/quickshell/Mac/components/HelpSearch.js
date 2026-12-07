@@ -4,8 +4,10 @@
 
 // Style sources per category, like the Dock style sources. "lerp" keeps the plain Help menu.
 var SOURCES = ["lerp", "tahoe"];
-var CATEGORIES = ["search", "pointer"];
-var STYLE_KEYS = { search: "helpSearchStyle", pointer: "helpPointerStyle" };
+// "backing": Lerp dims the Help menu with a near-opaque backing while it shows an item; Tahoe
+// keeps the plain glass (no dimming).
+var CATEGORIES = ["search", "pointer", "backing"];
+var STYLE_KEYS = { search: "helpSearchStyle", pointer: "helpPointerStyle", backing: "helpBackingStyle" };
 
 function sourceOf(cfg, category) {
     var v = cfg ? cfg[STYLE_KEYS[category]] : undefined;

@@ -26,6 +26,7 @@ QtObject {
     readonly property var barBackgroundMode: target ? target.barBackgroundMode : "transparent"
     readonly property var helpSearchStyle: target ? target.helpSearchStyle : "lerp"
     readonly property var helpPointerStyle: target ? target.helpPointerStyle : "lerp"
+    readonly property var helpBackingStyle: target ? target.helpBackingStyle : "lerp"
     readonly property var menuLabelInset: target ? target.menuLabelInset : "tahoe"
     readonly property var notifCardStyle: target ? target.notifCardStyle : "lerp"
     readonly property var notifClearStyle: target ? target.notifClearStyle : "lerp"

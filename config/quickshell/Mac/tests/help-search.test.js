@@ -28,7 +28,9 @@ eq(H.sourceOf({}, 'search'), 'lerp', 'unset search source');
 eq(H.sourceOf({ helpPointerStyle: 'bogus' }, 'pointer'), 'lerp', 'unknown pointer source');
 eq(H.overall({ helpSearchStyle: 'tahoe' }), 'mixed', 'mixed sources');
 eq(H.overall(H.presetPatch('tahoe')), 'tahoe', 'tahoe preset');
-eq(H.presetPatch('lerp'), { helpSearchStyle: 'lerp', helpPointerStyle: 'lerp' }, 'lerp preset patch');
+eq(H.presetPatch('lerp'), { helpSearchStyle: 'lerp', helpPointerStyle: 'lerp', helpBackingStyle: 'lerp' }, 'lerp preset patch');
+eq(H.overall({ helpSearchStyle: 'tahoe', helpPointerStyle: 'tahoe' }), 'mixed', 'dim backing still Lerp is mixed');
+eq(H.sourceOf(H.presetPatch('tahoe'), 'backing'), 'tahoe', 'tahoe preset turns the dim backing off');
 
 eq(['Help', 'HELP', 'Hilfe', '帮助', 'Aide'].map(H.isHelpTitle), [true, true, true, true, true], 'help titles');
 eq(H.isHelpTitle('Helper'), false, 'not a help title');

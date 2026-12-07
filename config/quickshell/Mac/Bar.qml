@@ -31,6 +31,9 @@ Scope {
     // "tahoe" adds the menu-item search field / the animated "show me" pointer.
     readonly property string helpSearchStyle: cfg.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string helpPointerStyle: cfg.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
+    // Help search "show me": Lerp backs the Help menu with a near-opaque dim layer; Tahoe does not.
+    readonly property string helpBackingStyle: cfg.helpBackingStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property bool helpShowcaseDim: helpBackingStyle !== "tahoe"
     // Menu label inset: "tahoe" puts a row's first content 9 px inside the highlight (measured on
     // macOS 26), "lerp" keeps Lerp's 16 px. Shared by MenuRow, tray menus and Help results.
     readonly property string menuLabelInset: cfg.menuLabelInset === "lerp" ? "lerp" : "tahoe"
@@ -235,7 +238,7 @@ Scope {
             spotlightEnabled: true, spotlightApps: true, spotlightFiles: true, spotlightCalc: true,
             spotlightActions: true, spotlightWindows: true, spotlightWeb: true,
             ccEnabled: true, clockAppEnabled: true, ccStyle: "tiles",
-            helpSearchStyle: "lerp", helpPointerStyle: "lerp", menuLabelInset: "tahoe",
+            helpSearchStyle: "lerp", helpPointerStyle: "lerp", helpBackingStyle: "lerp", menuLabelInset: "tahoe",
             notifCardStyle: "lerp", notifClearStyle: "lerp", notifWidgets: [],
             trayIconStyle: "lerp", clockHighlightStyle: "lerp", uiSoundStyle: "lerp",
             workspacesPosition: "status",

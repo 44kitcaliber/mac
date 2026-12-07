@@ -108,7 +108,7 @@ var rows = [
     { id: "menubar.trayicons", title: "Tray icons", subtitle: "App colours or monochrome (WacOS)", route: "menubar", keywords: "tray icons status monochrome white colour color wacos" },
     { id: "menubar.workspaces", title: "Workspace switcher position", subtitle: "Before the menu bar icons, next to the clock, or beside the app name", route: "menubar", keywords: "workspace switcher position placement left right tray clock app name" },
     { id: "menubar.menuinset", title: "Menu label inset", subtitle: "macOS Tahoe 9 px or Lerp 16 px", route: "menubar", keywords: "menu label inset indent padding margin tahoe lerp" },
-    { id: "menubar.helpsearch", title: "Help menu search", subtitle: "Search app menu items from the Help menu (macOS Tahoe)", route: "menubar", keywords: "help menu search find menu items pointer show tahoe" },
+    { id: "menubar.helpsearch", title: "Help menu search", subtitle: "Search app menu items from the Help menu (macOS Tahoe)", route: "menubar", keywords: "help menu search find menu items pointer show tahoe dim dark backing background" },
     { id: "menubar.clockhighlight", title: "Open clock highlight", subtitle: "Accent or WacOS glass while open", route: "menubar", keywords: "clock date time highlight open glass accent wacos" },
     { id: "menubar.24h", title: "24-hour clock", subtitle: "Clock format", route: "menubar", keywords: "clock time 24 hour format" },
     { id: "menubar.date", title: "Show date", subtitle: "Date next to the clock", route: "menubar", keywords: "clock date day" },

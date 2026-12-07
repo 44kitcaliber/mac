@@ -142,7 +142,8 @@ PageBase {
             SPopUp {
                 readonly property string search: ctx.bar ? ctx.bar.helpSearchStyle : "lerp"
                 readonly property string pointer: ctx.bar ? ctx.bar.helpPointerStyle : "lerp"
-                readonly property bool mixed: search !== pointer
+                readonly property string backing: ctx.bar ? ctx.bar.helpBackingStyle : "lerp"
+                readonly property bool mixed: search !== pointer || search !== backing
                 label: I18n.tr("Help menu style")
                 model: mixed ? [I18n.tr("Lerp"), I18n.tr("macOS Tahoe"), I18n.tr("Mixed")] : [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
                 current: mixed ? 2 : (search === "tahoe" ? 1 : 0)
@@ -150,6 +151,7 @@ PageBase {
                     if (!ctx.bar || i > 1) return;
                     ctx.setBar("helpSearchStyle", i === 1 ? "tahoe" : "lerp");
                     ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp");
+                    ctx.setBar("helpBackingStyle", i === 1 ? "tahoe" : "lerp");
                 }
             }
         }
@@ -172,6 +174,15 @@ PageBase {
                 model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
                 current: ctx.bar && ctx.bar.helpPointerStyle === "tahoe" ? 1 : 0
                 onActivated: i => ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
+        Field {
+            visible: ctx.bar && ctx.bar.helpSearchStyle === "tahoe"
+            title: I18n.tr("Dim background while showing items")
+            subtitle: I18n.tr("Lerp backs the Help menu with a dark layer while it shows an item's menu behind it. macOS Tahoe does not dim.")
+            Toggle {
+                checked: ctx.bar ? ctx.bar.helpBackingStyle !== "tahoe" : true
+                onToggled: v => { if (ctx.bar) ctx.setBar("helpBackingStyle", v ? "lerp" : "tahoe"); }
             }
         }
     }
