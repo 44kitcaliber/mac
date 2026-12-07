@@ -152,7 +152,7 @@ eq(i18n.tr('About This Linux'), 'About This Linux', 'I18n.tr did not return Engl
   };
   menuBox.s.aboutActive = (w, n) => menuBox.aboutActive(w, n);
   vm.createContext(menuBox);
-  for (const fn of ['mi', 'mc', 'msep', 'ico', 'menuModelFor', 'aboutActive']) {
+  for (const fn of ['mi', 'mc', 'msep', 'ico', 'alt', 'menuModelFor', 'aboutActive']) {
     vm.runInContext(functionSource(menuSrc, fn), menuBox);
   }
 

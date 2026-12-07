@@ -478,8 +478,8 @@ Scope {
            "Lock Screen did not launch the lock helper");
         MenuService.actionItems("")[1].run();
         eq(last(Quickshell.calls),
-           ["sh", "-c", "sh \"$1\"; sleep 0.5; systemctl suspend", "sh", MenuService.lockHelper],
-           "Sleep did not lock then suspend");
+           ["sh", "-c", "sh \"$1\" --wait && systemctl suspend", "sh", MenuService.lockHelper],
+           "Sleep did not wait for the lock before suspending");
         MenuService.actionItems("")[2].run();
         eq(signalNamed("settings"), [["settings", ""]],
            "System Settings did not request the default pane");

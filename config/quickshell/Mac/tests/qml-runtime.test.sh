@@ -102,7 +102,13 @@ fi
 # command. No shell process, no compositor, no real IPC client.
 stubsLive="$root/tests/qml-stubs-live"
 log="$tmp/dock-live.log"
-if QT_ASSUME_STDERR_HAS_CONSOLE=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+# DockFacade imports the compiled LerpSystem module; a checkout without a built
+# settings-core has nothing to bridge, which is not a failure of this smoke.
+printf 'import QtQuick\nimport LerpSystem\nQtObject { Component.onCompleted: Qt.quit() }\n' > "$tmp/lerp-system-probe.qml"
+if ! QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$stubsLive:$core_dir/qml" \
+     timeout 15 "$qml" -I "$stubsLive" -I "$core_dir/qml" "$tmp/lerp-system-probe.qml" >/dev/null 2>&1; then
+    echo "qml-runtime: dock live bridge skipped (LerpSystem is not importable)"
+elif QT_ASSUME_STDERR_HAS_CONSOLE=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
      QML_IMPORT_PATH="$stubsLive:$core_dir/qml" \
      timeout 30 "$qml" -I "$stubsLive" -I "$core_dir/qml" \
      "$root/tests/dock-live-smoke.qml" >"$log" 2>&1; then
