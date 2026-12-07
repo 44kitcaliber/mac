@@ -125,6 +125,8 @@ Scope {
     readonly property string wallpaperPath: WallpaperService.wallpaperPath
 
     property string hideMode: "smart"
+    // Compositor edge reveal over full-screen apps (off | dwell | doubleBump); core HyprConfigService applies it.
+    property string fullscreenReveal: "dwell"
     property bool showTrash: true
     property string fontFamily: "Inter"
     readonly property string boldFontFamily: hub && hub.boldFontFamily ? hub.boldFontFamily : "Open Runde Semibold"
@@ -457,7 +459,7 @@ Scope {
         dockEnabled = true; settingsEnabled = true; desktopIcons = true; desktopIconSize = 64;
         monitor = ""; iconSize = 52; magnification = 1.7; magnificationEnabled = true;
         spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
-        hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;
+        hideMode = "smart"; fullscreenReveal = "dwell"; hideDelay = 450; showTrash = true; showLabels = true;
         showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
         iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = []; stackSort = ({});
 
@@ -487,7 +489,7 @@ Scope {
 
     readonly property string settingsSig: [
         dockEnabled, settingsEnabled, desktopIcons, desktopIconSize, iconSize, magnification, magnificationEnabled,
-        spacing, margin, cornerRadius, String(accent), fontFamily, hideMode, hideDelay, monitor, showTrash,
+        spacing, margin, cornerRadius, String(accent), fontFamily, hideMode, fullscreenReveal, hideDelay, monitor, showTrash,
         showLabels, showIndicators, bounceOnLaunch, showThumbs, thumbsMinimizedOnly, windowCapture, iconTint, iconTintColor,
         iconTintStrength, JSON.stringify(pinnedFolders), JSON.stringify(stackSort)
     ].join("|")
@@ -506,7 +508,7 @@ Scope {
         var o = {
             dockEnabled: dockEnabled, settingsEnabled: settingsEnabled, desktopIcons: desktopIcons, desktopIconSize: desktopIconSize,
             iconSize: iconSize, magnification: magnification, magnificationEnabled: magnificationEnabled, spacing: spacing,
-            margin: margin, cornerRadius: cornerRadius, accent: String(accent), fontFamily: fontFamily, hideMode: hideMode,
+            margin: margin, cornerRadius: cornerRadius, accent: String(accent), fontFamily: fontFamily, hideMode: hideMode, fullscreenReveal: fullscreenReveal,
             hideDelay: hideDelay, monitor: monitor, showTrash: showTrash, showLabels: showLabels, showIndicators: showIndicators,
             bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, thumbsMinimizedOnly: thumbsMinimizedOnly,
             windowCapture: windowCapture, iconTint: iconTint,
@@ -520,7 +522,7 @@ Scope {
         if (!o || typeof o !== "object") return;
         var keys = [
             "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
-            "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode",
+            "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode", "fullscreenReveal",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
             "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders", "stackSort",
             "styleShader", "styleTint", "styleRim", "styleGeometry", "desktopMenuStyle", "customBlur", "customThickness", "customBezel",

@@ -20,6 +20,7 @@ QtObject {
     readonly property var dockDark: target ? target.dockDark : undefined
     readonly property var dockEnabled: target ? target.dockEnabled : undefined
     readonly property var fontFamily: target ? target.fontFamily : undefined
+    readonly property var fullscreenReveal: target ? target.fullscreenReveal : undefined
     readonly property var glassOpacity: target ? target.glassOpacity : undefined
     readonly property var hideDelay: target ? target.hideDelay : undefined
     readonly property var hideMode: target ? target.hideMode : undefined
