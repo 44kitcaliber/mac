@@ -14,7 +14,8 @@ Item {
 
     anchors.fill: parent
 
-    // Tahoe 1:1 menu drop shadow (Gaussian sigma 7.5, dy +4, alpha 0.24 L / 0.30 D).
+    // Menu drop shadow (Tahoe: Gaussian sigma 7.5, dy +4, peak 0.23 L / 0.29 D). RectangularShadow
+    // peaks at about 0.83x its colour alpha; glass.menuShadow scales it (Lerp 1, Tahoe preset 1.2).
     RectangularShadow {
         z: -1
         anchors.fill: parent
@@ -22,7 +23,8 @@ Item {
         blur: 18
         spread: 0.5
         offset: Qt.vector2d(0, 4)
-        color: Qt.rgba(0, 0, 0, chrome.dark ? 0.30 : 0.24)
+        visible: GlassPolicy.menuShadow > 0
+        color: Qt.rgba(0, 0, 0, Math.min(1, (chrome.dark ? 0.30 : 0.24) * GlassPolicy.menuShadow))
     }
 
     LGlass {

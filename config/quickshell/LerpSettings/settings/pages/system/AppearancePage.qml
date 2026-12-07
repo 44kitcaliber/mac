@@ -744,6 +744,19 @@ PageBase {
                 }
             }
             Field {
+                title: I18n.tr("Menu shadow")
+                subtitle: I18n.tr("How dark the shadow under menu bar and desktop menus is. macOS Tahoe's is a little stronger than Lerp's.")
+                Slider {
+                    width: 200
+                    from: 0; to: 2; stepSize: 0.05
+                    leftLabel: I18n.tr("None"); rightLabel: I18n.tr("Strong")
+                    value: page.glassNum("menuShadow", 1.0)
+                    resetValue: page.glassDefault("menuShadow")
+                    resetStyle: "icon"
+                    onMoved: v => page.setGlass("menuShadow", Math.round(v * 100) / 100)
+                }
+            }
+            Field {
                 title: I18n.tr("Window blur")
                 subtitle: I18n.tr("Blur behind app windows such as Settings, file pickers and app menus.")
                 Slider {
