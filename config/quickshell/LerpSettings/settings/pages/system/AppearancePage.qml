@@ -403,6 +403,18 @@ PageBase {
             }
         }
         Field {
+            // macOS 26: Clear and Tinted each come in Light and Dark.
+            visible: page.iconStyle === "clear" || page.iconStyle === "tinted"
+            title: page.iconStyle === "clear" ? I18n.tr("Clear icons") : I18n.tr("Tinted icons")
+            subtitle: I18n.tr("Automatic follows Light and Dark appearance.")
+            SPopUp {
+                readonly property var tones: ["auto", "light", "dark"]
+                model: [I18n.tr("Automatic"), I18n.tr("Light"), I18n.tr("Dark")]
+                current: Math.max(0, tones.indexOf(page.appearanceData.iconStyleTone || "auto"))
+                onPicked: i => { if (page.settings) page.settings.set("appearance", "iconStyleTone", tones[i]); }
+            }
+        }
+        Field {
             title: I18n.tr("Icon rendering")
             subtitle: I18n.tr("Lerp tints icons live in the shell. WacOS bakes the Dark, Clear and Tinted looks into the icon cache, as WacOS does.")
             SPopUp {

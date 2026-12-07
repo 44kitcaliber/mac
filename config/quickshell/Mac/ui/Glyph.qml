@@ -12,7 +12,7 @@ Rectangle {
     readonly property bool clearTile: gl.tileStyle === "clear"
     readonly property bool tintedTile: gl.tileStyle === "tinted"
     readonly property color ink: gl.clearTile
-        ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0.14, 0.14, 0.18, 0.82))
+        ? (Theme.iconStyleDark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0.14, 0.14, 0.18, 0.82))
         : gl.tintedTile
         ? Qt.rgba(Math.min(1, Theme.accent.r * 0.32 + 0.68), Math.min(1, Theme.accent.g * 0.32 + 0.68), Math.min(1, Theme.accent.b * 0.32 + 0.68), 0.96)
         : !gl.darkTile ? Theme.colors.selectedText
@@ -25,14 +25,14 @@ Rectangle {
         GradientStop {
             position: 0.0
             color: gl.darkTile ? Theme.tileDark.top
-                 : gl.clearTile ? (Theme.dark ? Qt.rgba(0.54, 0.55, 0.58, 0.62) : Qt.rgba(0.76, 0.77, 0.80, 0.72))
+                 : gl.clearTile ? (Theme.iconStyleDark ? Qt.rgba(0.54, 0.55, 0.58, 0.62) : Qt.rgba(0.76, 0.77, 0.80, 0.72))
                  : gl.tintedTile ? Qt.rgba(Math.min(1, Theme.accent.r * 0.88 + 0.12), Math.min(1, Theme.accent.g * 0.88 + 0.12), Math.min(1, Theme.accent.b * 0.88 + 0.12), 1)
                  : gl.c1
         }
         GradientStop {
             position: 1.0
             color: gl.darkTile ? Theme.tileDark.bottom
-                 : gl.clearTile ? (Theme.dark ? Qt.rgba(0.36, 0.37, 0.40, 0.70) : Qt.rgba(0.60, 0.61, 0.65, 0.78))
+                 : gl.clearTile ? (Theme.iconStyleDark ? Qt.rgba(0.36, 0.37, 0.40, 0.70) : Qt.rgba(0.60, 0.61, 0.65, 0.78))
                  : gl.tintedTile ? Qt.rgba(Theme.accent.r * 0.76, Theme.accent.g * 0.76, Theme.accent.b * 0.76, 1)
                  : gl.c2
         }

@@ -26,6 +26,7 @@ ShellRoot {
     Binding { target: Theme; property: "trafficLights"; value: Settings.appearance && Settings.appearance.trafficLights === "flat" ? "flat" : "liquid" }
     Binding { target: Theme; property: "iconStyle"; value: Settings.appearance && Settings.appearance.iconStyle ? String(Settings.appearance.iconStyle) : "default"; restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "iconStyleSource"; value: Settings.appearance && Settings.appearance.iconStyleSource === "wacos" ? "wacos" : "lerp"; restoreMode: Binding.RestoreNone }
+    Binding { target: Theme; property: "iconStyleTone"; value: Settings.appearance && Settings.appearance.iconStyleTone ? String(Settings.appearance.iconStyleTone) : "auto"; restoreMode: Binding.RestoreNone }
     // WacOS icons arrive pre-tinted from the core icon cache; an empty URL turns the tint shader off.
     Binding { target: Theme; property: "iconTintShaderUrl"; value: Theme.iconStyleSource === "wacos" ? "" : Qt.resolvedUrl("icontint.frag.qsb"); restoreMode: Binding.RestoreNone }
     Binding { target: Theme; property: "glassBlur"; value: GlassPolicy.blurOn }

@@ -9,6 +9,8 @@ Item {
     property string label: ""
     property string description: ""
     property color tint: Theme.accent
+    // Clear and Tinted draw their Dark version (graphite glass) when set.
+    property bool toneDark: Theme.iconStyleDark
     signal clicked()
 
     width: 54
@@ -30,6 +32,7 @@ Item {
 
     onTileStyleChanged: iconCanvas.requestPaint()
     onTintChanged: iconCanvas.requestPaint()
+    onToneDarkChanged: iconCanvas.requestPaint()
     onPxScaleChanged: iconCanvas.requestPaint()
 
     function cloudPath(c) {
@@ -77,6 +80,7 @@ Item {
                     var s = tile.iconSize;
                     var mode = tile.tileStyle;
                     var tr = tile.tint.r, tg = tile.tint.g, tb = tile.tint.b;
+                    var toneDark = tile.toneDark;
 
                     c.save();
                     CD.roundRect(c, 0.5, 0.5, s - 1, s - 1, 9.8);
@@ -86,9 +90,15 @@ Item {
                     if (mode === "dark") {
                         bg.addColorStop(0.0, "rgba(38,39,44,1)");
                         bg.addColorStop(1.0, "rgba(11,12,15,1)");
+                    } else if (mode === "clear" && toneDark) {
+                        bg.addColorStop(0.0, "rgba(58,60,66,0.92)");
+                        bg.addColorStop(1.0, "rgba(28,29,33,0.95)");
                     } else if (mode === "clear") {
                         bg.addColorStop(0.0, "rgba(132,134,140,0.92)");
                         bg.addColorStop(1.0, "rgba(96,98,104,0.95)");
+                    } else if (mode === "tinted" && toneDark) {
+                        bg.addColorStop(0.0, CD.rgba(tr * 0.42, tg * 0.42, tb * 0.42, 1));
+                        bg.addColorStop(1.0, CD.rgba(tr * 0.22, tg * 0.22, tb * 0.22, 1));
                     } else if (mode === "tinted") {
                         bg.addColorStop(0.0, CD.rgba(CD.mix(tr, 1, 0.14), CD.mix(tg, 1, 0.14), CD.mix(tb, 1, 0.14), 1));
                         bg.addColorStop(1.0, CD.rgba(tr * 0.78, tg * 0.78, tb * 0.78, 1));
