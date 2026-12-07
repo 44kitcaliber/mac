@@ -22,20 +22,24 @@ const text = [
   line('regular file', 0, 700, 'a2.PNG'),
   line('regular file', 400, 400, '.hidden'),
   line('regular file', 200, 200, 'c.pdf'),
+  line('regular file', 600, 600, 'big.iso.crdownload'),
+  line('regular file', 600, 600, 'movie.mkv.part'),
+  line('directory', 600, 600, 'build.tmp'),
   ''
 ].join('\n');
 const entries = S.parse(text);
 
-eq(names(entries), ['b.txt', 'a10.png', 'Zips', 'a2.PNG', 'c.pdf'], 'parse keeps visible entries in input order');
-eq(entries.map(e => [e.isDir, e.isImage]), [[false, false], [false, true], [true, false], [false, true], [false, false]],
-   'parse tags folders and images');
+eq(names(entries), ['b.txt', 'a10.png', 'Zips', 'a2.PNG', 'c.pdf', 'build.tmp'],
+   'parse keeps visible entries in input order and skips unfinished downloads');
+eq(entries.map(e => e.isDir), [false, false, true, false, false, true], 'parse tags folders');
 eq(entries[3].birth, 700, 'no birth time (%W 0) falls back to mtime');
 
-eq(names(S.sorted(entries, 'dateAdded')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Date Added: newest birth first');
-eq(names(S.sorted(entries, 'dateCreated')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Date Created: newest birth first');
-eq(names(S.sorted(entries, 'dateModified')), ['b.txt', 'Zips', 'a2.PNG', 'c.pdf', 'a10.png'], 'Date Modified: newest mtime first');
-eq(names(S.sorted(entries, 'name')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Name: natural, case-insensitive');
-eq(names(S.sorted(entries, 'kind')), ['Zips', 'c.pdf', 'a2.PNG', 'a10.png', 'b.txt'], 'Kind: folders, then by extension');
+const plain = entries.filter(e => e.name !== 'build.tmp');
+eq(names(S.sorted(plain, 'dateAdded')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Date Added: newest birth first');
+eq(names(S.sorted(plain, 'dateCreated')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Date Created: newest birth first');
+eq(names(S.sorted(plain, 'dateModified')), ['b.txt', 'Zips', 'a2.PNG', 'c.pdf', 'a10.png'], 'Date Modified: newest mtime first');
+eq(names(S.sorted(plain, 'name')), ['a2.PNG', 'a10.png', 'b.txt', 'c.pdf', 'Zips'], 'Name: natural, case-insensitive');
+eq(names(S.sorted(plain, 'kind')), ['Zips', 'c.pdf', 'a2.PNG', 'a10.png', 'b.txt'], 'Kind: folders, then by extension');
 
 const many = [];
 for (let i = 0; i < 20; i++) many.push(line('regular file', i, i, 'f' + i));

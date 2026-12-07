@@ -13,12 +13,6 @@
       },
       "reason": "Control Center tile cascade (staggered pause plus spring) is a fixed design contract."
     },
-    "config/quickshell/Mac/components/DockFolderStack.qml": {
-      "durations": {
-        "460": 1
-      },
-      "reason": "Dock folder fan-out is a spring choreography."
-    },
     "config/quickshell/Mac/components/NotifBody.qml": {
       "durations": {
         "460": 1

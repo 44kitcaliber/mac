@@ -378,6 +378,30 @@ PanelWindow {
         property bool revealed: false
         property var stackItem: null
         property real stackCx: 0
+        // The open stack's tile: the fan follows it while the Dock magnifies or settles.
+        property Item stackCell: null
+        property int stackSettle: 0
+        onStackItemChanged: {
+            if (stackItem !== null) return;
+            stackCell = null;
+            if (!hh.hovered) hideTimer.restart();
+        }
+        onStackCellChanged: wakeStackSync()
+        function wakeStackSync() { if (stackCell !== null) stackSettle = 3; }
+        function syncStack() {
+            var c = stackCell;
+            if (!c) { stackSettle = 0; return; }
+            var x = c.mapToItem(ui, c.width / 2, 0).x;
+            if (Math.abs(x - stackCx) > 0.05) { stackCx = x; stackSettle = 2; }
+            else if (!ui.strengthMoving) stackSettle--;
+        }
+        FrameAnimation { running: ui.stackCell !== null && ui.stackSettle > 0; onTriggered: ui.syncStack() }
+        function openStack(cell, it) {
+            stackCx = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            stackCell = cell;
+            stackItem = it;
+            host.loadStack(it.path);
+        }
         property var menuItem: null
         property var menuModel: []
         onMenuItemChanged: {
@@ -552,6 +576,7 @@ PanelWindow {
         onStrengthChanged: {
             if (ui.tipOn) ui.tipSettle = 2;
             ui.wakeMenuSync();
+            ui.wakeStackSync();
         }
 
         HoverHandler {
@@ -572,11 +597,11 @@ PanelWindow {
                 else { ui.ptrDirty = false; ui.pointerInBand = false; ui.clearTip(ui.pendingTipCell); ui.tipCell = null; hideTimer.restart(); }
             }
         }
-        Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging) ui.revealed = false }
+        Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging && ui.stackItem === null) ui.revealed = false }
 
         Item {
             id: maskItem
-            readonly property bool fullInput: ui.menuOpen || ui.stackItem !== null || folderStack.visible
+            readonly property bool fullInput: ui.menuOpen
             readonly property real dockRestY: ui.height - win.dMargin - win.dBgHeight
             readonly property real restDockW: win.localTotalW0 + host.hPad * 2 + win.dDockPluginsRoom + win.pinGap
             // Keep one fixed hover mask width so the input region and SDF buffer stay stable mid-sweep.
@@ -799,6 +824,8 @@ PanelWindow {
                             onWheel: wheel => { wheel.accepted = host.wheelCycle(cell.cellData, wheel, win.mon.name); }
                             onClicked: mouse => {
                                 if (ui.justDragged) return;
+                                // A click on any other Dock item closes an open stack, as on macOS.
+                                if (ui.stackItem && ui.stackItem.key !== cell.cellData.key) ui.stackItem = null;
                                 if (mouse.button === Qt.RightButton) {
                                     ui.menuCx = cell.mapToItem(ui, cell.width / 2, 0).x;
                                     ui.menuModel = host.menuFor(cell.cellData, win.mon.name);
@@ -809,9 +836,7 @@ PanelWindow {
                                     host.openPinnedFile(cell.cellData.path);
                                 } else if (cell.cellData.kind === "folder") {
                                     if (ui.stackItem && ui.stackItem.key === cell.cellData.key) { ui.stackItem = null; return; }
-                                    ui.stackCx = cell.mapToItem(ui, cell.width / 2, 0).x;
-                                    ui.stackItem = cell.cellData;
-                                    host.loadStack(cell.cellData.path);
+                                    ui.openStack(cell, cell.cellData);
                                     if (host.bar) host.bar.playSound("pop", 0.5);
                                 } else {
                                     host.activate(cell.cellData, mouse.button === Qt.MiddleButton, win.mon.name);
@@ -907,21 +932,57 @@ PanelWindow {
                     if (m.kind === "folder" && m.path === path) { it = m; break; }
                 }
                 if (!it) return;
-                ui.stackCx = ui.width / 2;
-                ui.stackItem = it;
-                host.loadStack(path);
+                var c = null;
+                for (var j = 0; j < rep.count && !c; j++) {
+                    var r = rep.itemAt(j);
+                    if (r && r.cellData && r.cellData.key === it.key) c = r;
+                }
+                ui.openStack(c, it);
             }
         }
-        DockFolderStack {
-            id: folderStack
-            host: win.host
-            metrics: win.metrics
-            panel: ui
-            hover: hh
-            files: host.stackFiles
-            cx: ui.stackCx
-            shown: ui.stackItem !== null
-            onClose: ui.stackItem = null
+
+        // The stack gets a full-screen surface of its own, so a tall fan is never clipped by the Dock's.
+        // Its input covers the screen (a click outside closes the stack) except the Dock background,
+        // which keeps working while the stack is open.
+        PanelWindow {
+            id: stackWin
+            screen: win.screenInfo
+            anchors { left: true; right: true; top: true; bottom: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            visible: folderStack.visible
+            WlrLayershell.namespace: "lerp-dock"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: folderStack.shown && !folderStack.dragging ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: Region {
+                item: folderStack.shown && !folderStack.dragging ? folderStack : null
+                Region { item: stackDockHole; intersection: Intersection.Subtract }
+            }
+
+            readonly property real dockOffset: height - win.dWindowHeight
+            // The fan hangs from the Dock's resting top, so a tucked or magnified Dock does not move it.
+            readonly property real dockTop: dockOffset + ui.height - win.dMargin - win.dBgHeight
+
+            Item {
+                id: stackDockHole
+                x: dock.x
+                y: stackWin.dockTop
+                width: dock.width
+                height: stackWin.height - y
+            }
+
+            DockFolderStack {
+                id: folderStack
+                anchors.fill: parent
+                host: win.host
+                files: host.stackFiles
+                folder: host.stackPath
+                anchorX: ui.stackCx
+                anchorY: stackWin.dockTop - 4
+                workTop: host.bar && host.bar.barEnabled ? host.bar.barH : 0
+                shown: ui.stackItem !== null
+                onClose: ui.stackItem = null
+            }
         }
 
         PanelWindow {

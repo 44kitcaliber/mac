@@ -946,24 +946,88 @@ Scope {
 
     Process {
         id: stackProc
+        property bool keep: false
         stdout: StdioCollector {
             onStreamFinished: {
                 var out = [], files = DockStackSort.sorted(DockStackSort.parse(text), DockStackSort.modeOf(root.stackSort, root.stackPath));
-                for (var i = 0; i < files.length; i++)
-                    out.push({ name: files[i].name, path: root.stackPath + "/" + files[i].name, isDir: files[i].isDir, isImage: files[i].isImage });
-                // macOS's "Open in Finder" item: the folder itself, also the only item of an empty folder.
-                out.push({ name: I18n.tr("Open in Files"), path: root.stackPath, isDir: true, isImage: false, icon: "system-file-manager" });
+                for (var i = 0; i < files.length; i++) {
+                    var p = root.stackPath + "/" + files[i].name;
+                    out.push({ name: files[i].name, path: p, isDir: files[i].isDir, mtime: files[i].mtime, icon: root.stackIconFor(p, files[i].isDir) });
+                }
+                // A re-read of an open stack keeps the same array when nothing changed, so the fan does not redraw.
+                if (stackProc.keep && root.sameStack(out, root.stackFiles)) return;
                 root.stackFiles = out;
             }
         }
     }
 
-    function loadStack(path) {
+    function sameStack(a, b) {
+        if (!b || a.length !== b.length) return false;
+        for (var i = 0; i < a.length; i++)
+            if (a[i].path !== b[i].path || a[i].mtime !== b[i].mtime) return false;
+        return true;
+    }
+
+    // A folder gets its place icon; a file its freedesktop thumbnail (requested when missing), else its type icon.
+    function stackIconFor(p, isDir) {
+        if (isDir) return folderIconFor(p);
+        var o = PathInfo.info(p);
+        if (o.thumb) return o.thumb;
+        PathInfo.requestThumbnail(p);
+        return typeIcon(o.icon, o.genericIcon);
+    }
+
+    function stackThumbReady(path, thumb) {
+        var hit = false, next = [];
+        for (var i = 0; i < stackFiles.length; i++) {
+            var e = stackFiles[i];
+            if (e.path === path) {
+                hit = true;
+                next.push({ name: e.name, path: e.path, isDir: e.isDir, mtime: e.mtime, icon: thumb });
+            } else {
+                next.push(e);
+            }
+        }
+        if (hit) stackFiles = next;
+    }
+
+    // keep: re-read the open stack (a download finished or a file went away) without clearing it first.
+    function loadStack(path, keep) {
         path = expandPath(path);
         if (!path) return;
-        stackPath = path; stackFiles = []; stackProc.running = false;
+        if (keep === true && stackProc.running) return;
+        stackProc.keep = keep === true && path === stackPath;
+        if (!stackProc.keep) stackFiles = [];
+        stackPath = path; stackProc.running = false;
         stackProc.command = ["sh", "-c", 'for f in "$1"/*; do [ -e "$f" ] && exec stat -L --printf "%F\\t%W\\t%Y\\t%n\\n" -- "$1"/*; done; exit 0', "sh", path];
         stackProc.running = true;
+    }
+
+    function openStackEntry(e) {
+        if (!e) return;
+        if (e.isDir) Surfaces.openFiles(e.path);
+        else DesktopToolsService.openPath(e.path);
+    }
+
+    // The menu of one file in an open stack (right-click), as Finder's item menu.
+    function stackEntryMenu(e) {
+        var m = [];
+        if (!e) return m;
+        var parent = e.path.replace(/\/[^\/]*$/, "") || "/";
+        m.push({ kind: "item", label: I18n.tr("Open"), run: function () { root.openStackEntry(e); } });
+        m.push({ kind: "item", label: I18n.tr("Show in Enclosing Folder"), run: function () { Surfaces.openFiles(parent); } });
+        m.push({ kind: "sep" });
+        m.push({ kind: "item", label: I18n.tr("Move to Trash"), keepOpen: true, run: function () {
+            Trash.trash([e.path]);
+            root.trashCheck();
+            AppHelpers.playSound("trash", 0.7);
+            root.loadStack(root.stackPath, true);
+        } });
+        m.push({ kind: "sep" });
+        m.push({ kind: "item", label: I18n.tr("Copy") + " \u201C" + e.name + "\u201D", run: function () {
+            Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", e.path]);
+        } });
+        return m;
     }
 
     function setStackSort(path, mode) {
@@ -1061,6 +1125,7 @@ Scope {
     Connections {
         target: PathInfo
         function onThumbnailReady(path, thumb) {
+            root.stackThumbReady(path, thumb);
             if (!root.pinnedPathInfo[path]) return;
             var next = ({});
             for (var k in root.pinnedPathInfo) next[k] = root.pinnedPathInfo[k];

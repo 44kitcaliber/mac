@@ -3,8 +3,10 @@
 var MODES = ["name", "dateAdded", "dateModified", "dateCreated", "kind"];
 var LABELS = { name: "Name", dateAdded: "Date Added", dateModified: "Date Modified", dateCreated: "Date Created", kind: "Kind" };
 var DEFAULT_MODE = "dateAdded";
-var LIMIT = 12;
-var IMAGE_RE = /\.(png|jpe?g|webp|gif|bmp|svg)$/i;
+// DockStackFan.js MAX_FILES; the fan trims further to what fits above the Dock.
+var LIMIT = 10;
+// Downloads still in progress join the stack once they finish (WacOS pilhas.rs PARCIAIS).
+var PARTIAL_RE = /\.(crdownload|part|partial|download|opdownload|tmp|!ut)$/i;
 
 function modeOf(map, path) {
     var m = map && typeof map === "object" ? map[path] : undefined;
@@ -21,7 +23,8 @@ function parse(text) {
         if (name === "" || name.charAt(0) === ".") continue;
         var mtime = Number(f[2]) || 0, birth = Number(f[1]) || 0;
         var isDir = f[0] === "directory";
-        out.push({ name: name, isDir: isDir, isImage: !isDir && IMAGE_RE.test(name), mtime: mtime, birth: birth > 0 ? birth : mtime });
+        if (!isDir && PARTIAL_RE.test(name)) continue;
+        out.push({ name: name, isDir: isDir, mtime: mtime, birth: birth > 0 ? birth : mtime });
     }
     return out;
 }
