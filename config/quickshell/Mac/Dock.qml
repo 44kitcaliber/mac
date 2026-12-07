@@ -10,6 +10,7 @@ import LerpFiles
 import LerpSystem
 import "components/DockCycle.js" as DockCycle
 import "components/DockSmartHide.js" as DockSmartHide
+import "components/DockStackSort.js" as DockStackSort
 
 Scope {
     id: root
@@ -157,6 +158,7 @@ Scope {
     ]
     property var pinned: defaultPinned
     property var pinnedFolders: []
+    property var stackSort: ({})
     property bool writingPins: false
     property bool pinReloadPending: false
 
@@ -457,7 +459,7 @@ Scope {
         spacing = 6; margin = 6; cornerRadius = 18; accent = "#0A84FF"; fontFamily = "Inter";
         hideMode = "smart"; hideDelay = 450; showTrash = true; showLabels = true;
         showIndicators = true; bounceOnLaunch = true; showThumbs = true; thumbsMinimizedOnly = true; windowCapture = true;
-        iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = [];
+        iconTint = false; iconTintColor = "#0a84ff"; iconTintStrength = 1.0; pinnedFolders = []; stackSort = ({});
 
         if (bar) {
             bar.resetSettings();
@@ -487,7 +489,7 @@ Scope {
         dockEnabled, settingsEnabled, desktopIcons, desktopIconSize, iconSize, magnification, magnificationEnabled,
         spacing, margin, cornerRadius, String(accent), fontFamily, hideMode, hideDelay, monitor, showTrash,
         showLabels, showIndicators, bounceOnLaunch, showThumbs, thumbsMinimizedOnly, windowCapture, iconTint, iconTintColor,
-        iconTintStrength, JSON.stringify(pinnedFolders)
+        iconTintStrength, JSON.stringify(pinnedFolders), JSON.stringify(stackSort)
     ].join("|")
 
     onSettingsSigChanged: if (settingsReady && !applyingStore) saveTimer.restart()
@@ -508,7 +510,8 @@ Scope {
             hideDelay: hideDelay, monitor: monitor, showTrash: showTrash, showLabels: showLabels, showIndicators: showIndicators,
             bounceOnLaunch: bounceOnLaunch, showThumbs: showThumbs, thumbsMinimizedOnly: thumbsMinimizedOnly,
             windowCapture: windowCapture, iconTint: iconTint,
-            iconTintColor: iconTintColor, iconTintStrength: iconTintStrength, pinnedFolders: pinnedFolders
+            iconTintColor: iconTintColor, iconTintStrength: iconTintStrength, pinnedFolders: pinnedFolders,
+            stackSort: stackSort
         };
         Settings.patch("dock", o);
     }
@@ -519,7 +522,7 @@ Scope {
             "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
             "magnificationEnabled", "spacing", "margin", "cornerRadius", "accent", "fontFamily", "hideMode",
             "hideDelay", "monitor", "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs",
-            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders",
+            "thumbsMinimizedOnly", "windowCapture", "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders", "stackSort",
             "styleShader", "styleTint", "styleRim", "styleGeometry", "desktopMenuStyle", "customBlur", "customThickness", "customBezel",
             "customDispersion", "customProfile", "customTint", "customTintColor", "customSaturation", "customVeil",
             "customGrain", "customRim", "customOutline", "customHighlight", "customMenuBorder", "customPadH",
@@ -765,6 +768,15 @@ Scope {
         if (!item) return m;
         var prefsEntry = { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { root.openPrefs(); } };
         if (item.kind === "folder") {
+            var sortNow = DockStackSort.modeOf(root.stackSort, item.path);
+            m.push({ kind: "item", label: I18n.tr("Sort by"), disabled: true });
+            for (var si = 0; si < DockStackSort.MODES.length; si++) {
+                (function (mode) {
+                    var label = I18n.tr(DockStackSort.LABELS[mode]);
+                    m.push({ kind: "item", label: (mode === sortNow ? "\u2713  " : "") + label, run: function () { root.setStackSort(item.path, mode); } });
+                })(DockStackSort.MODES[si]);
+            }
+            m.push({ kind: "sep" });
             m.push({ kind: "item", label: I18n.tr("Open"), run: function () { Surfaces.openFiles(item.path); } });
             m.push({ kind: "item", label: I18n.tr("Remove from Dock"), run: function () { root.unpinFolder(item.path); } });
             m.push({ kind: "sep" }); m.push(prefsEntry); return m;
@@ -934,12 +946,9 @@ Scope {
         id: stackProc
         stdout: StdioCollector {
             onStreamFinished: {
-                var out = [], lines = text.split("\n");
-                for (var i = 0; i < lines.length; i++) {
-                    if (lines[i].length < 2) continue;
-                    var tag = lines[i].charAt(0), name = lines[i].substring(1);
-                    out.push({ name: name, path: root.stackPath + "/" + name, isDir: tag === "d", isImage: tag === "i" });
-                }
+                var out = [], files = DockStackSort.sorted(DockStackSort.parse(text), DockStackSort.modeOf(root.stackSort, root.stackPath));
+                for (var i = 0; i < files.length; i++)
+                    out.push({ name: files[i].name, path: root.stackPath + "/" + files[i].name, isDir: files[i].isDir, isImage: files[i].isImage });
                 // macOS's "Open in Finder" item: the folder itself, also the only item of an empty folder.
                 out.push({ name: I18n.tr("Open in Files"), path: root.stackPath, isDir: true, isImage: false, icon: "system-file-manager" });
                 root.stackFiles = out;
@@ -951,15 +960,17 @@ Scope {
         path = expandPath(path);
         if (!path) return;
         stackPath = path; stackFiles = []; stackProc.running = false;
-        stackProc.command = [
-            "sh", "-c",
-            'for f in "$1"/*; do [ -e "$f" ] || continue; n=${f##*/}; case "$n" in .*) continue;; esac; '
-            + 'if [ -d "$f" ]; then printf "d%s\\n" "$n"; else case "$n" in '
-            + '*.png|*.jpg|*.jpeg|*.webp|*.gif|*.bmp|*.svg) printf "i%s\\n" "$n";; '
-            + '*) printf "f%s\\n" "$n";; esac; fi; done | head -12',
-            "sh", path
-        ];
+        stackProc.command = ["sh", "-c", 'for f in "$1"/*; do [ -e "$f" ] && exec stat -L --printf "%F\\t%W\\t%Y\\t%n\\n" -- "$1"/*; done; exit 0', "sh", path];
         stackProc.running = true;
+    }
+
+    function setStackSort(path, mode) {
+        if (DockStackSort.MODES.indexOf(mode) < 0) return;
+        var next = ({});
+        for (var k in stackSort) if (k !== path) next[k] = stackSort[k];
+        if (mode !== DockStackSort.DEFAULT_MODE) next[path] = mode;
+        stackSort = next;
+        if (stackPath === path) loadStack(path);
     }
 
     function pinFolder(p) {
@@ -1058,6 +1069,7 @@ Scope {
 
     function unpinFolder(p) {
         if (!p) return;
+        if (stackSort[p] !== undefined) setStackSort(p, DockStackSort.DEFAULT_MODE);
         var clean = String(p).replace(/\/+$/, "") || "/", arr = Array.isArray(pinnedFolders) ? pinnedFolders : [], out = [];
         for (var i = 0; i < arr.length; i++) {
             var c = String(arr[i]).replace(/\/+$/, "") || "/";
