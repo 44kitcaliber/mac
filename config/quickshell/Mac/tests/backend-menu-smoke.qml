@@ -38,7 +38,6 @@ Scope {
     property bool fileQueryDefect: false
 
     readonly property string home: "/tmp/lerp-menu-home"
-    readonly property string defaultFilesCmd: "xdg-open \"$HOME\""
 
     Connections {
         target: MenuService
@@ -105,6 +104,7 @@ Scope {
         AppHelpers.shCalls = [];
         AppHelpers.iconCalls = [];
         AppHelpers.runCalls = [];
+        AppHelpers.fmCalls = [];
         DesktopEntries.applications = ({ values: [] });
         DesktopEntries.byIdMap = ({});
         DesktopToolsService.fileHits = [];
@@ -218,12 +218,15 @@ Scope {
         eq(MenuService.barCfg, {}, "missing Settings.bar did not fall back to {}");
         eq(MenuService.appUsage, {}, "missing appUsage did not fall back to {}");
         eq(MenuService.terminal, "kitty", "blank/absent terminal did not fall back to kitty");
-        eq(MenuService.filesCmd, defaultFilesCmd,
-           "absent filesCmd did not fall back to xdg-open $HOME");
+        eq(MenuService.filesCmd, "",
+           "absent filesCmd did not mean the default file manager");
 
         Settings.bar = ({ terminal: "   ", filesCmd: "" });
         eq(MenuService.terminal, "kitty", "whitespace-only terminal was accepted");
-        eq(MenuService.filesCmd, defaultFilesCmd, "empty filesCmd was accepted");
+        eq(MenuService.filesCmd, "", "empty filesCmd was replaced");
+
+        Settings.bar = ({ filesCmd: "xdg-open \"$HOME\"" });
+        eq(MenuService.filesCmd, "", "the old xdg-open default did not map to the default file manager");
 
         Settings.bar = ({ filesCmd: "   " });
         eq(MenuService.filesCmd, "   ",
@@ -887,8 +890,8 @@ Scope {
         rows[0].run();
         eq(last(AppHelpers.shCalls), "kitty", "New Terminal did not run the terminal");
         rows[1].run();
-        eq(last(AppHelpers.shCalls), defaultFilesCmd,
-           "Open Home Folder did not run filesCmd");
+        eq(last(AppHelpers.fmCalls), "",
+           "Open Home Folder did not open $HOME in the default file manager");
         rows[3].run();
         eq(signalNamed("spotlightSearch"), [["spotlightSearch"]],
            "Search… did not request Spotlight");

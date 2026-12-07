@@ -689,25 +689,7 @@ Scope {
         if (!item) return;
         if (item.kind === "win") { if (item.tl) focusOrToggleWindow(item.tl); return; }
         if (item.special === "apps") { if (bar && bar.spotOpen) bar.spotOpen("apps"); return; }
-        if (item.special === "trash") {
-            Quickshell.execDetached(["sh", "-c",
-                "trash_dir=\"${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files\"; " +
-                "mkdir -p \"$trash_dir\"; " +
-                "def=$(xdg-mime query default inode/directory 2>/dev/null || true); " +
-                "case \"$def\" in " +
-                "  *arke*) command -v arke >/dev/null 2>&1 && exec arke \"$trash_dir\" ;; " +
-                "  *dolphin*) command -v dolphin >/dev/null 2>&1 && exec dolphin trash:/ ;; " +
-                "  *thunar*) command -v thunar >/dev/null 2>&1 && exec thunar trash:/// ;; " +
-                "  *nautilus*|*Nautilus*) command -v nautilus >/dev/null 2>&1 && exec nautilus trash:/// ;; " +
-                "  *nemo*) command -v nemo >/dev/null 2>&1 && exec nemo trash:/// ;; " +
-                "  *pcmanfm-qt*) command -v pcmanfm-qt >/dev/null 2>&1 && exec pcmanfm-qt trash:/// ;; " +
-                "esac; " +
-                "for fm in arke dolphin nautilus thunar nemo pcmanfm-qt; do command -v \"$fm\" >/dev/null 2>&1 || continue; " +
-                "if [ \"$fm\" = arke ]; then exec arke \"$trash_dir\"; " +
-                "elif [ \"$fm\" = dolphin ]; then exec dolphin trash:/; " +
-                "else exec \"$fm\" trash:///; fi; done; exec xdg-open trash:///"]);
-            return;
-        }
+        if (item.special === "trash") { AppHelpers.openInFileManager("trash:///"); return; }
         if (item.kind === "folder") { Surfaces.openFiles(item.path); return; }
         if (item.kind === "file") { openPinnedFile(item.path); return; }
 

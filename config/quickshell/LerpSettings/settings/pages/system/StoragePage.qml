@@ -185,7 +185,7 @@ PageBase {
                         visible: modelData.path !== "" && modelData.key !== "system"
                         label: I18n.tr("Open ") + I18n.tr(modelData.name)
                         anchors.verticalCenter: parent.verticalCenter
-                        onClicked: Quickshell.execDetached(["xdg-open", modelData.path])
+                        onClicked: AppHelpers.openInFileManager(modelData.path)
                     }
                 }
             }

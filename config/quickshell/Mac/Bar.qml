@@ -140,7 +140,6 @@ Scope {
     readonly property bool weekStartsMonday: cfg.weekStartsMonday === true
     readonly property string terminal: String(cfg.terminal || "kitty")
     readonly property string launcher: cfg.launcher || ""
-    readonly property string filesCmd: cfg.filesCmd !== undefined ? cfg.filesCmd : "xdg-open \"$HOME\""
     readonly property string clipboardCmd: cfg.clipboardCmd !== undefined ? cfg.clipboardCmd : "cliphist list | (fuzzel --dmenu || wofi --dmenu || rofi -dmenu) | cliphist decode | wl-copy"
     readonly property var appUsage: cfg.appUsage || ({})
     readonly property bool clipHistory: ClipboardService.clipHistory

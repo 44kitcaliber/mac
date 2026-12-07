@@ -9,6 +9,7 @@ QtObject {
     property var kinds: ({})
     property var shCalls: []
     property var runCalls: []
+    property var fmCalls: []
     property var iconCalls: []
 
     function lookup(id) {
@@ -41,6 +42,12 @@ QtObject {
         var next = shCalls.slice();
         next.push(String(command));
         shCalls = next;
+    }
+
+    function openInFileManager(path) {
+        var next = fmCalls.slice();
+        next.push(String(path));
+        fmCalls = next;
     }
 
     function run(argv) {

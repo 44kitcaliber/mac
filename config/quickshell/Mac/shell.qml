@@ -68,7 +68,7 @@ ShellRoot {
         function onAboutRequested() { openSettingsApp("about"); }
         function onSettingsRequested(pane) { openSettingsApp(pane); }
         function onSettingsToggleRequested() { toggleSettingsApp(); }
-        function onFilesRequested(path) { DesktopToolsService.openPath(path); }
+        function onFilesRequested(path) { AppHelpers.openInFileManager(path); }
     }
 
     GlobalShortcuts {

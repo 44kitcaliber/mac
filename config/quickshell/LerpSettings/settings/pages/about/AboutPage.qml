@@ -203,7 +203,7 @@ PageBase {
             subtitle: page.ctx ? page.ctx.configDir : ""
             Button {
                 text: I18n.tr("Open")
-                onClicked: if (page.ctx) Quickshell.execDetached(["xdg-open", page.ctx.configDir])
+                onClicked: if (page.ctx) AppHelpers.openInFileManager(page.ctx.configDir)
             }
         }
         Field {

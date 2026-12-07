@@ -316,7 +316,7 @@ PageBase {
 
                 Button {
                     text: I18n.tr("Open Folder\u2026")
-                    onClicked: Quickshell.execDetached(["xdg-open", page.ctx && page.ctx.bar ? page.ctx.bar.wpDirEff : ""])
+                    onClicked: AppHelpers.openInFileManager(page.ctx && page.ctx.bar ? page.ctx.bar.wpDirEff : "")
                 }
                 Button {
                     text: I18n.tr("Clock Appearance\u2026")

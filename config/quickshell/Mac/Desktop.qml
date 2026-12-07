@@ -413,7 +413,8 @@ Scope {
             Quickshell.execDetached(["sh", "-c", launchScript, "sh", it.path, id]);
             return;
         }
-        DesktopToolsService.openPath(it.path);
+        if (it.isDir) AppHelpers.openInFileManager(it.path);
+        else DesktopToolsService.openPath(it.path);
     }
     function newFolder() { desktopFiles.newFolder(); }
     function combine(aPath, bPath) { desktopFiles.combine(aPath, bPath); }
