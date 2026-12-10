@@ -84,6 +84,15 @@ PageBase {
         return 0;
     }
     readonly property var scales: DisplayHelpers.scalesFor(page.monitor, page.shownScale)
+    readonly property var savedOpt: (page.dock && page.dock.displayOptions && page.output !== ""
+        && page.dock.displayOptions[page.output]) ? page.dock.displayOptions[page.output] : ({})
+    readonly property int curBitdepth: page.savedOpt.bitdepth === 10
+        ? 10 : (page.savedOpt.bitdepth === 8 ? 8 : (page.monitor && page.monitor.bitdepth === 10 ? 10 : 8))
+    readonly property string curCm: page.savedOpt.cm
+        || (page.monitor && page.monitor.colorManagement ? page.monitor.colorManagement : "srgb")
+    readonly property int curVrr: page.savedOpt.vrr !== undefined
+        ? Number(page.savedOpt.vrr) : (page.monitor && page.monitor.vrr === true ? 1 : 0)
+    readonly property var cmValues: ["srgb", "wide", "hdr", "hdredid"]
 
     Timer {
         id: draftScaleTimer
@@ -217,6 +226,57 @@ PageBase {
                 onPicked: i => {
                     if (i >= 0 && i < page.scales.length)
                         page.applyScale(page.scales[i]);
+                }
+            }
+        }
+        Field {
+            visible: page.monitor !== null
+            title: I18n.tr("Color Depth")
+            SPopUp {
+                model: [I18n.tr("8-bit"), I18n.tr("10-bit")]
+                current: page.curBitdepth === 10 ? 1 : 0
+                onPicked: i => {
+                    if (page.dock && page.monitor)
+                        page.dock.setDisplayOption(page.monitor.name, "bitdepth", i === 1 ? 10 : 8);
+                }
+            }
+        }
+        Field {
+            visible: !!(page.monitor && page.monitor.hdrCapable === true)
+            title: I18n.tr("High Dynamic Range")
+            subtitle: I18n.tr("Keep HDR active on the desktop. Fullscreen HDR apps still switch automatically when off.")
+            Toggle {
+                checked: page.curCm === "hdr" || page.curCm === "hdredid"
+                onToggled: v => {
+                    if (page.dock && page.monitor)
+                        page.dock.setDisplayOption(page.monitor.name, "cm", v ? "hdr" : "srgb");
+                }
+            }
+        }
+        Field {
+            visible: !!(page.monitor && page.monitor.hdrCapable === true)
+            title: I18n.tr("Color Profile")
+            SPopUp {
+                model: [I18n.tr("SDR (sRGB)"), I18n.tr("Wide Color"), I18n.tr("HDR"), I18n.tr("HDR (EDID)")]
+                current: {
+                    var idx = page.cmValues.indexOf(page.curCm);
+                    return idx < 0 ? 0 : idx;
+                }
+                onPicked: i => {
+                    if (page.dock && page.monitor && i >= 0 && i < page.cmValues.length)
+                        page.dock.setDisplayOption(page.monitor.name, "cm", page.cmValues[i]);
+                }
+            }
+        }
+        Field {
+            visible: !!(page.monitor && page.monitor.vrrCapable === true)
+            title: I18n.tr("Variable Refresh Rate")
+            SPopUp {
+                model: [I18n.tr("Off"), I18n.tr("Always On"), I18n.tr("Fullscreen Only")]
+                current: Math.max(0, Math.min(2, page.curVrr))
+                onPicked: i => {
+                    if (page.dock && page.monitor)
+                        page.dock.setDisplayOption(page.monitor.name, "vrr", i);
                 }
             }
         }

@@ -7,6 +7,7 @@ QtObject {
 
     readonly property var items: target ? target.items : []
     readonly property var monList: target ? target.monList : []
+    readonly property var displayOptions: target && target.displayOptions ? target.displayOptions : ({})
     readonly property var pinnedFolders: target ? target.pinnedFolders : []
     readonly property var tintChoices: target ? target.tintChoices : []
 
@@ -108,6 +109,10 @@ QtObject {
 
     function setScale() {
         return target ? target.setScale.apply(target, arguments) : undefined;
+    }
+
+    function setDisplayOption() {
+        return target && target.setDisplayOption ? target.setDisplayOption.apply(target, arguments) : undefined;
     }
 
     function togglePin() {

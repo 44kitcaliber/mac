@@ -64,6 +64,14 @@ PageBase {
         return 0;
     }
     readonly property var activeScales: DisplayHelpers.scalesFor(page.activeMonitor, page.shownScale)
+    readonly property var activeSavedOpt: (page.dock && page.dock.displayOptions && page.activeMonitor
+        && page.dock.displayOptions[page.activeMonitor.name]) ? page.dock.displayOptions[page.activeMonitor.name] : ({})
+    readonly property int activeBitdepth: page.activeSavedOpt.bitdepth === 10
+        ? 10 : (page.activeSavedOpt.bitdepth === 8 ? 8 : (page.activeMonitor && page.activeMonitor.bitdepth === 10 ? 10 : 8))
+    readonly property string activeCm: page.activeSavedOpt.cm
+        || (page.activeMonitor && page.activeMonitor.colorManagement ? page.activeMonitor.colorManagement : "srgb")
+    readonly property int activeVrr: page.activeSavedOpt.vrr !== undefined
+        ? Number(page.activeSavedOpt.vrr) : (page.activeMonitor && page.activeMonitor.vrr === true ? 1 : 0)
 
     Timer {
         id: draftScaleTimer
@@ -226,6 +234,41 @@ PageBase {
                 onPicked: i => {
                     if (i >= 0 && i < page.activeScales.length)
                         page.applyScale(page.activeScales[i]);
+                }
+            }
+        }
+        Field {
+            title: I18n.tr("Color Depth")
+            SPopUp {
+                model: [I18n.tr("8-bit"), I18n.tr("10-bit")]
+                current: page.activeBitdepth === 10 ? 1 : 0
+                onPicked: i => {
+                    if (page.dock && page.activeMonitor)
+                        page.dock.setDisplayOption(page.activeMonitor.name, "bitdepth", i === 1 ? 10 : 8);
+                }
+            }
+        }
+        Field {
+            visible: !!(page.activeMonitor && page.activeMonitor.hdrCapable === true)
+            title: I18n.tr("High Dynamic Range")
+            subtitle: I18n.tr("Keep HDR active on the desktop. Fullscreen HDR apps still switch automatically when off.")
+            Toggle {
+                checked: page.activeCm === "hdr" || page.activeCm === "hdredid"
+                onToggled: v => {
+                    if (page.dock && page.activeMonitor)
+                        page.dock.setDisplayOption(page.activeMonitor.name, "cm", v ? "hdr" : "srgb");
+                }
+            }
+        }
+        Field {
+            visible: !!(page.activeMonitor && page.activeMonitor.vrrCapable === true)
+            title: I18n.tr("Variable Refresh Rate")
+            SPopUp {
+                model: [I18n.tr("Off"), I18n.tr("Always On"), I18n.tr("Fullscreen Only")]
+                current: Math.max(0, Math.min(2, page.activeVrr))
+                onPicked: i => {
+                    if (page.dock && page.activeMonitor)
+                        page.dock.setDisplayOption(page.activeMonitor.name, "vrr", i);
                 }
             }
         }

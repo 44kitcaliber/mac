@@ -174,6 +174,7 @@ QtObject {
     readonly property string pendingOut: displayState.pendingOut || ""
     readonly property real pendingScale: Number(displayState.pendingScale) || 0
     readonly property int revertLeft: displayState.revertLeft || 0
+    readonly property var displayOptions: (displayState && displayState.savedOptions) ? displayState.savedOptions : ({})
     readonly property bool settingsOpen: facade.settingsWindow
         ? facade.settingsWindow.visible === true : false
 
@@ -244,6 +245,10 @@ QtObject {
     }
     function setScale(out, scale) {
         facade.liveCall(["displaySetScale", String(out), String(scale)]);
+        scheduleDisplayRefresh(true);
+    }
+    function setDisplayOption(out, key, value) {
+        facade.liveCall(["displaySetOption", String(out), String(key), String(value)]);
         scheduleDisplayRefresh(true);
     }
     function keepMode() { facade.liveCall(["displayKeep"]); scheduleDisplayRefresh(false); }
