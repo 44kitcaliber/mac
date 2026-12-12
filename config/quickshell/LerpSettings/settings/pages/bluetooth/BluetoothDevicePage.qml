@@ -76,14 +76,14 @@ PageBase {
     }
     function loadInfo() {
         if (page.mac === "") return;
-        NetworkBridge.refreshBtInfo(page.mac);
+        BluetoothBridge.refreshBtInfo(page.mac);
     }
     function setTrusted(on) {
         if (page.mac === "") return;
         page.trustError = "";
         page.btTrusted = on;
         page.trackOp("btSetTrusted");
-        NetworkBridge.btSetTrusted(page.mac, on);
+        BluetoothBridge.btSetTrusted(page.mac, on);
     }
     function forget() {
         if (!page.bar || page.mac === "") return;
@@ -97,7 +97,7 @@ PageBase {
         if (page.bar) page.bar.refreshBt();
         page.loadInfo();
     }
-    Component.onDestruction: NetworkBridge.cancelPending()
+    Component.onDestruction: BluetoothBridge.cancelPending()
     onMacChanged: {
         page.confirmForget = false;
         page.forgetPending = false;
@@ -107,7 +107,7 @@ PageBase {
     }
 
     Connections {
-        target: NetworkBridge
+        target: BluetoothBridge
         function onBtInfoReady(mac, info) {
             if (page.mac !== "" && mac === page.mac)
                 page.applyInfo(info);

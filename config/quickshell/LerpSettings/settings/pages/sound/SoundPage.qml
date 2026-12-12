@@ -96,7 +96,7 @@ PageBase {
     function commitBalance() {
         if (!page.hasOutput || !page.hasPactl) return;
         var clamped = Math.max(-1, Math.min(1, page.balance));
-        SystemInfo.setSinkBalance(clamped);
+        AudioBridge.setSinkBalance(clamped);
     }
 
     function applyInfo(info) {
@@ -124,14 +124,14 @@ PageBase {
     }
 
     function loadInfo() {
-        SystemInfo.refreshSoundInfo();
+        AudioBridge.refreshSoundInfo();
     }
 
     Component.onCompleted: page.loadInfo()
-    Component.onDestruction: SystemInfo.cancelPending()
+    Component.onDestruction: AudioBridge.cancelPending()
 
     Connections {
-        target: SystemInfo
+        target: AudioBridge
         function onSoundInfoReady(info) {
             page.applyInfo(info);
         }

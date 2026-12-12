@@ -38,14 +38,14 @@ PageBase {
         } else {
             page.visualBell = false;
         }
-        SystemInfo.refreshAudioA11yStatus();
+        AudioBridge.refreshAudioA11yStatus();
     }
 
     function setMono(on) {
         if (!page.audioAvailable || page.audioBusy) return;
         page.audioError = "";
         page.audioBusy = true;
-        var ok = SystemInfo.setMonoAudio(on);
+        var ok = AudioBridge.setMonoAudio(on);
         page.audioBusy = false;
         if (ok) {
             page.monoActive = on;
@@ -68,10 +68,10 @@ PageBase {
             GSettingsBridge.watchSchema("org.gnome.desktop.wm.preferences");
         page.refreshStatus();
     }
-    Component.onDestruction: SystemInfo.cancelPending()
+    Component.onDestruction: AudioBridge.cancelPending()
 
     Connections {
-        target: SystemInfo
+        target: AudioBridge
         function onAudioA11yStatusReady(status) {
             page.applyAudioStatus(status);
         }

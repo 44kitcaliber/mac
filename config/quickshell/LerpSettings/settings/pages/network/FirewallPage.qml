@@ -45,13 +45,13 @@ PageBase {
         page.loaded = true;
     }
     function refresh() {
-        SecurityBridge.refreshFirewall();
+        FirewallBridge.refreshFirewall();
     }
     function setFirewallEnabled(on) {
         if (page.backend === "none" || page.busy || on === page.active) return;
         page.actionError = "";
         page.busy = true;
-        SecurityBridge.setFirewallEnabled(page.backend, on);
+        FirewallBridge.setFirewallEnabled(page.backend, on);
     }
     function openOptions() {
         page.optBlockAll = page.blockAll;
@@ -66,17 +66,17 @@ PageBase {
                 && page.optLogging === page.logging) return;
         page.actionError = "";
         page.busy = true;
-        SecurityBridge.setFirewallOptions(page.backend, page.optBlockAll, page.optStealth, page.optLogging);
+        FirewallBridge.setFirewallOptions(page.backend, page.optBlockAll, page.optStealth, page.optLogging);
     }
 
     Component.onCompleted: {
-        SecurityBridge.subscribe();
+        FirewallBridge.subscribe();
         page.refresh();
     }
-    Component.onDestruction: SecurityBridge.cancelPending()
+    Component.onDestruction: FirewallBridge.cancelPending()
 
     Connections {
-        target: SecurityBridge
+        target: FirewallBridge
         function onFirewallChanged() { page.refresh(); }
         function onFirewallReady(info) { page.applyFirewall(info); }
         function onOperationFinished(op, ok, error) {

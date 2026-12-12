@@ -170,7 +170,7 @@ PageBase {
         page.fwActive = st.active === true;
     }
     function refreshFirewall() {
-        SecurityBridge.refreshFirewall();
+        FirewallBridge.refreshFirewall();
     }
     function refresh() {
         page.actionError = "";
@@ -252,11 +252,11 @@ PageBase {
     Component.onCompleted: refresh()
     Component.onDestruction: {
         NetworkBridge.cancelPending();
-        SecurityBridge.cancelPending();
+        FirewallBridge.cancelPending();
     }
 
     Connections {
-        target: SecurityBridge
+        target: FirewallBridge
         function onFirewallChanged() { page.refreshFirewall(); }
         function onFirewallReady(info) { page.applyFirewall(info); }
     }

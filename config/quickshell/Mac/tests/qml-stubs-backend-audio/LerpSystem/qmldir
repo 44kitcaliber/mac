@@ -1,2 +1,3 @@
 module LerpSystem
 singleton SystemInfo 1.0 SystemInfo.qml
+singleton AudioBridge 1.0 AudioBridge.qml

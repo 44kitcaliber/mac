@@ -143,6 +143,23 @@ QtObject {
     function cancelPending() {}
 }
 EOF2
+cat > "$tmp/pages-stubs/LerpSystem/AudioBridge.qml" <<'EOF2'
+pragma Singleton
+import QtQuick
+QtObject {
+    signal soundInfoReady(var info)
+    signal audioA11yStatusReady(var status)
+    function soundInfo() { return ({ player: "none", pulseAvailable: false, pactl: "0", balance: 0, sounds: [] }); }
+    function refreshSoundInfo() {}
+    function setSinkBalance(b) { return false; }
+    function setChannelVolumes(l, r) { return false; }
+    function audioA11yStatus() { return ({ audio: "0", audioAvailable: false, mono: "0", monoActive: false, default_sink: "" }); }
+    function refreshAudioA11yStatus() {}
+    function setMonoAudio(on) { return false; }
+    function setDefaultAudioNode(nodeName, isSource) { return false; }
+    function cancelPending() {}
+}
+EOF2
 cat > "$tmp/pages-stubs/LerpSystem/HyprlandRequest.qml" <<'EOF2'
 pragma Singleton
 import QtQuick
@@ -270,6 +287,7 @@ cat > "$tmp/pages-stubs/LerpSystem/qmldir" <<'EOF2'
 module LerpSystem
 singleton GSettingsBridge 1.0 GSettingsBridge.qml
 singleton SystemInfo 1.0 SystemInfo.qml
+singleton AudioBridge 1.0 AudioBridge.qml
 singleton HyprlandRequest 1.0 HyprlandRequest.qml
 singleton UDisks2Bridge 1.0 UDisks2Bridge.qml
 singleton ClipboardBridge 1.0 ClipboardBridge.qml
@@ -396,8 +414,6 @@ QtObject {
     signal privacyReady(var info)
     signal fingerprintChanged()
     signal fingerprintReady(var info)
-    signal firewallChanged()
-    signal firewallReady(var info)
     signal operationFinished(string op, bool ok, string error)
     function subscribe() {}
     function privacyInfo() { return ({ portalAvailable: false, permissions: [], luks: false, luksDevs: "", fwBackend: "none", fwActive: false, sbState: "unknown" }); }
@@ -406,6 +422,17 @@ QtObject {
     function fingerprintInfo() { return ({ passwdStatus: "set", pamEnabled: false, installed: false, hasReader: false, reader: "", fingers: [] }); }
     function refreshFingerprint() {}
     function deleteFingerprints(user) {}
+    function cancelPending() {}
+}
+EOF2
+cat > "$tmp/pages-stubs/LerpSettingsBackend/FirewallBridge.qml" <<'EOF2'
+pragma Singleton
+import QtQuick
+QtObject {
+    signal firewallChanged()
+    signal firewallReady(var info)
+    signal operationFinished(string op, bool ok, string error)
+    function subscribe() {}
     function firewallStatus() { return ({ backend: "none", active: false, blockAll: true, stealth: false, logging: false, loggingLevel: "off", zone: "" }); }
     function refreshFirewall() {}
     function setFirewallEnabled(backend, enabled) {}
@@ -521,6 +548,7 @@ singleton SystemdBridge 1.0 SystemdBridge.qml
 singleton AccountsBridge 1.0 AccountsBridge.qml
 singleton NetworkBridge 1.0 NetworkBridge.qml
 singleton SecurityBridge 1.0 SecurityBridge.qml
+singleton FirewallBridge 1.0 FirewallBridge.qml
 singleton PowerBridge 1.0 PowerBridge.qml
 singleton PrintersBridge 1.0 PrintersBridge.qml
 singleton A11yBridge 1.0 A11yBridge.qml
