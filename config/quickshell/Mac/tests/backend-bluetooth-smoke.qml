@@ -198,6 +198,7 @@ Item {
         step("no adapter no-ops", function () {
             check(svc.adapter === null || svc.adapter === undefined,
                   "adapter must be absent");
+            check(svc.present === false, "present must be false without an adapter");
             check(svc.on === false, "on must be false without an adapter");
             check(svc.scanning === false, "scanning must be false without an adapter");
             svc.error = "no adapter";
@@ -219,6 +220,7 @@ Item {
             Bluetooth.defaultAdapter = fakeAdapter;
             fakeAdapter.enabled = false;
             fakeAdapter.discovering = false;
+            check(svc.present === true, "present must follow the adapter");
             check(svc.on === false, "off adapter must read as off");
             check(svc.scanning === false, "off adapter must not scan");
             svc.error = "e0";
@@ -843,6 +845,7 @@ Item {
         step("check adapter removal", function () {
             check(svc.adapter === null || svc.adapter === undefined,
                   "removed adapter must read as absent");
+            check(svc.present === false, "present must clear with the adapter");
             check(svc.on === false, "removed adapter must read as off");
             check(svc.scanning === false, "removed adapter must not scan");
             svc.error = "adapter gone";

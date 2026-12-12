@@ -602,7 +602,7 @@ Rectangle {
 
             BarBtn {
                 id: btBtn
-                shown: screenBar.widgetEnabled("bluetooth")
+                shown: host.btPresent && screenBar.widgetEnabled("bluetooth")
                 btnWidth: 28
                 active: panel.pop === "bt"
                 label: I18n.tr("Bluetooth")
@@ -705,10 +705,10 @@ Rectangle {
             }
             BarBtn {
                 id: wifiBtn
-                shown: screenBar.widgetEnabled("wifi")
+                shown: (host.wifiPresent || host.showEthernet) && screenBar.widgetEnabled("wifi")
                 btnWidth: 30
                 active: panel.pop === "wifi"
-                label: I18n.tr("Wi-Fi and network")
+                label: host.showEthernet && !host.wifiPresent ? I18n.tr("Network") : I18n.tr("Wi-Fi and network")
                 onActivated: panel.openPop("wifi", wifiBtn.mapToItem(barBg, 0, 0).x)
                 BarGlyph { anchors.centerIn: parent; width: 17; height: 17; kind: host.showEthernet ? "ethernet" : "wifi"; level: host.wifiOn ? (host.wifiLevel || 1) : 3; flag: !host.wifiOn && !host.showEthernet; color: (host.wifiOn || host.showEthernet) ? barPal.fg : barPal.fg2 }
             }

@@ -106,7 +106,17 @@ PanelWindow {
         property string pendingWifiJoin: ""
         property bool ccEdit: false
         property string ccPage: ""
-        onCcPageChanged: { wifiPrompt = ""; pendingWifiJoin = ""; if (ccPage !== "bt") host.stopBtScan(); if (ccPage !== "wifi") host.stopWifiScan(); else host.scanWifi(); if (ccPage === "display") host.refreshBrightness(); }
+        onCcPageChanged: {
+            if (!hasHardwareFor(ccPage)) {
+                ccPage = "";
+                return;
+            }
+            wifiPrompt = "";
+            pendingWifiJoin = "";
+            if (ccPage !== "bt") host.stopBtScan();
+            if (ccPage !== "wifi") host.stopWifiScan(); else host.scanWifi();
+            if (ccPage === "display") host.refreshBrightness();
+        }
         onPendingWifiJoinChanged: if (pendingWifiJoin !== "") pendingWifiTimer.restart()
         Timer {
             id: pendingWifiTimer
@@ -275,6 +285,7 @@ PanelWindow {
         function requestWifiJoin(ssid) {
             var s = String(ssid === undefined || ssid === null ? "" : ssid).trim();
             if (s === "") return;
+            if (!host.wifiPresent) return;
             if (!host.barEnabled && !host.ccEnabled) return;
             host.clearWifiError();
             host.scanWifi();
@@ -458,7 +469,12 @@ PanelWindow {
                 }
             }
         }
+        function hasHardwareFor(name) {
+            return (name !== "wifi" || host.wifiPresent) && (name !== "bt" || host.btPresent);
+        }
         function openPop(name, x) {
+            if (!hasHardwareFor(name))
+                return;
             if (pop === name) {
                 if (name === "cc" && ccPage !== "") { ccPage = ""; return; }
                 pop = "";

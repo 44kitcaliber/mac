@@ -133,6 +133,7 @@ Item {
         // ── devices and radio ────────────────────────────────────────
         eq(service.devices.length, 4, "device model length");
         eq(service.wifiDevices.length, 2, "Wi-Fi device filter");
+        eq(service.wifiPresent, true, "wifiPresent with Wi-Fi devices");
         eq(service.wiredDevices.length, 2, "wired device filter");
         eq(service.wifiDevice, wlan0, "first Wi-Fi device in module order");
         eq(service.wiredDevice, eth1, "connected wired device wins");
@@ -296,9 +297,14 @@ Item {
         eq(service.scanning, false, "stopped scan idle fired");
 
         deviceModel.values = [eth0, eth1];
+        eq(service.wifiPresent, false, "wifiPresent must clear without Wi-Fi devices");
+        Networking.wifiEnabled = false;
+        service.toggleWifi();
+        eq(Networking.wifiEnabled, false, "toggleWifi must no-op without Wi-Fi");
         service.scanWifi();
         eq(service.scanning, false, "scan with no Wi-Fi device");
         deviceModel.values = [wlan0, wlan1, eth0, eth1];
+        eq(service.wifiPresent, true, "wifiPresent must return with Wi-Fi devices");
         Networking.wifiEnabled = false;
         service.scanWifi();
         eq(service.scanning, false, "scan with the radio off");

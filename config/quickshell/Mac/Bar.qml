@@ -363,12 +363,25 @@ Scope {
 
     readonly property var ccDefault: CCLayout.ccDefault
     readonly property var ccControls: Array.isArray(cfg.ccControls) ? cfg.ccControls : ccDefault
-    readonly property var ccCatalog: { void language; return CCLayout.catalog(I18n.tr); }
+    function ccHasHardware(id) {
+        return (id !== "wifi" || wifiPresent) && (id !== "bluetooth" || btPresent);
+    }
+    readonly property var ccVisibleControls: ccControls.filter(function(entry) {
+        return ccHasHardware(CCLayout.entryId(entry));
+    })
+    readonly property var ccCatalog: {
+        void language;
+        return CCLayout.catalog(I18n.tr).filter(function(item) { return ccHasHardware(item.id); });
+    }
     readonly property real ccCellH: 64
     readonly property real ccGap: 12
     readonly property real ccSliderGap: 12
-    readonly property var ccPlan: CCLayout.layout(ccControls, ccCellH, ccGap, ccSliderGap)
-    function ccAdd(id) { var next = CCLayout.add(ccControls, id); if (next) Settings.patch("bar", { ccControls: next }); }
+    readonly property var ccPlan: CCLayout.layout(ccVisibleControls, ccCellH, ccGap, ccSliderGap)
+    function ccAdd(id) {
+        if (!ccHasHardware(CCLayout.entryId(id))) return;
+        var next = CCLayout.add(ccControls, id);
+        if (next) Settings.patch("bar", { ccControls: next });
+    }
     function ccRemove(id) { Settings.patch("bar", { ccControls: CCLayout.remove(ccControls, id) }); }
     function ccResize(id) { var next = CCLayout.resize(ccControls, id); if (next) Settings.patch("bar", { ccControls: next }); }
     function ccDrop(id, px, py, cw, ch, gridH) { var next = CCLayout.drop(ccControls, ccPlan, ccGap, ccSliderGap, id, px, py, cw, ch, gridH); if (next) Settings.patch("bar", { ccControls: next }); }
@@ -487,6 +500,7 @@ Scope {
         return Paths.fileUrl(p);
     }
 
+    readonly property bool wifiPresent: NetworkService.wifiPresent
     readonly property bool wifiOn: NetworkService.wifiOn
     readonly property string wifiSsid: NetworkService.wifiSsid
     readonly property int wifiSignal: NetworkService.wifiSignal
@@ -510,6 +524,7 @@ Scope {
     readonly property bool airplane: NetworkService.airplane
     function toggleAirplane() { NetworkService.toggleAirplane(); }
 
+    readonly property bool btPresent: BluetoothService.present
     readonly property bool btOn: BluetoothService.on
     readonly property int btConnected: BluetoothService.connected
     readonly property string btConnectedName: BluetoothService.connectedName
