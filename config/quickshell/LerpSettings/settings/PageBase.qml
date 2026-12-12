@@ -25,6 +25,11 @@ Item {
     property alias footerLeft: footerLeftRow.data
     property alias footerRight: footerRightRow.data
     default property alias content: body.data
+    // Replaces the page body with a centred empty state (a missing adapter, for example).
+    property bool unavailable: false
+    property string unavailableWg: ""
+    property string unavailableTitle: ""
+    property string unavailableSubtitle: ""
 
     signal helpClicked()
 
@@ -89,8 +94,48 @@ Item {
                 }
             }
 
+            Item {
+                visible: page.unavailable
+                width: parent.width
+                height: Math.max(320, scroll.height - contentCol.y - 80)
+
+                Column {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    spacing: 10
+
+                    Glyph {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 96
+                        height: 96
+                        opacity: 0.5
+                        wg: page.unavailableWg
+                        c1: Theme.colors.text2
+                        c2: Theme.colors.text2
+                    }
+                    Label {
+                        width: parent.width
+                        title: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: page.unavailableTitle
+                        leftPadding: 0
+                        font.pixelSize: 24
+                        font.family: Theme.fontForWeight(Font.Bold)
+                        font.weight: Font.Bold
+                    }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: page.unavailableSubtitle
+                        leftPadding: 0
+                        font.pixelSize: Theme.type.body
+                    }
+                }
+            }
+
             Column {
                 id: body
+                visible: !page.unavailable
                 width: parent.width
                 spacing: 10
             }

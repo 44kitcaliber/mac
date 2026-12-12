@@ -202,6 +202,8 @@ Item {
         // ── Wi-Fi state and actions stay on Networking ───────────────
         eq(facade.networkDevices.length, 2, "facade network devices");
         eq(facade.wifiDevice, wlan0, "facade first Wi-Fi device");
+        eq(facade.wifiPresent, true, "facade wifiPresent");
+        eq(facade.btPresent, false, "facade btPresent without an adapter");
         eq(facade.wifiOn, true, "facade wifiOn");
         eq(facade.wifiSsid, "Home", "facade active SSID");
         eq(facade.wifiNets.length, 3, "facade Wi-Fi rows");
@@ -254,6 +256,10 @@ Item {
 
         // ── no direct config writes from either delegation ───────────
         eq(fakeStore.calls.length, 0, "facade wrote config for audio/network actions");
+        deviceModel.values = [eth0];
+        eq(facade.wifiPresent, false, "facade wifiPresent without Wi-Fi devices");
+        deviceModel.values = [wlan0, eth0];
+        eq(facade.wifiPresent, true, "facade wifiPresent restored");
         eq(json(Quickshell.calls), json([["qs", "-c", "Lerp", "ipc", "call", "live",
                                          "wifiJoin", "--", "Cafe"]]),
            "unexpected shell IPC from audio/network actions");

@@ -9,8 +9,13 @@ PageBase {
     title: I18n.tr("Wi-Fi")
     description: I18n.tr("Wireless networks, saved connections and signal quality.")
     helpUrl: "https://wiki.archlinux.org/title/NetworkManager"
+    unavailable: bar ? !bar.wifiPresent : false
+    unavailableWg: "wifi"
+    unavailableTitle: I18n.tr("No Wi-Fi Adapter Found")
+    unavailableSubtitle: I18n.tr("Make sure you have a Wi-Fi adapter plugged in and turned on")
     footerRight: [
         Button {
+            visible: !page.unavailable
             text: I18n.tr("Advanced…")
             onClicked: page.openAdvanced()
         }

@@ -499,6 +499,8 @@ QtObject {
     readonly property var networkDevices: facade._wifiLoaded ? NetworkService.devices : []
     readonly property var wifiDevices: facade._wifiLoaded ? NetworkService.wifiDevices : []
     readonly property var wifiDevice: facade._wifiLoaded ? NetworkService.wifiDevice : null
+    // Presence is a boolean read; the model/list properties stay lazy behind _wifiLoaded/_btLoaded.
+    readonly property bool wifiPresent: NetworkService.wifiPresent
     readonly property bool available: facade._wifiLoaded ? NetworkService.available : false
     readonly property bool wifiOn: facade._wifiLoaded ? NetworkService.wifiOn : false
     readonly property var activeWifi: facade._wifiLoaded ? NetworkService.activeWifi : null
@@ -515,6 +517,7 @@ QtObject {
 
     // Bluetooth (lazy-loaded via LerpCore.BluetoothService unless eagerBackends is enabled).
     readonly property var btAdapter: facade._btLoaded ? BluetoothService.adapter : null
+    readonly property bool btPresent: BluetoothService.present
     readonly property bool btOn: facade._btLoaded ? BluetoothService.on : false
     readonly property bool btScanning: facade._btLoaded ? BluetoothService.scanning : false
     readonly property int btRevision: facade._btLoaded ? BluetoothService.revision : 0

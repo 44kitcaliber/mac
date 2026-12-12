@@ -75,6 +75,7 @@ Item {
         property bool micMuted: true
         property var appAudioKeys: []
 
+        property bool btPresent: true
         property bool btOn: false
         property bool btScanning: false
         property var btDevices: []
@@ -82,6 +83,7 @@ Item {
         property string btBusyAction: ""
         property string btError: ""
 
+        property bool wifiPresent: true
         property bool wifiOn: false
         property bool wifiScanning: false
         property string wifiSsid: ""
@@ -283,6 +285,35 @@ Item {
         function resetAll() {}
     }
 
+    // Wi-Fi and Bluetooth stay in the sidebar; without an adapter the page shows an empty state.
+    function checkMissingHardwarePages() {
+        function expect(ok, message) {
+            if (ok) return;
+            console.error("PAGE FAIL empty-state: " + message);
+            host.exitCode = 1;
+        }
+        var cases = [{ id: "wifi", prop: "wifiPresent" }, { id: "bluetooth", prop: "btPresent" }];
+        for (var i = 0; i < cases.length; i++) {
+            var c = cases[i];
+            var route = Registry.find(c.id);
+            expect(route !== null && route.hidden !== true, c.id + " route stays listed");
+            var comp = Qt.createComponent(pagesBase + Registry.sourceFor(route));
+            if (comp.status !== Component.Ready) { expect(false, c.id + " page did not load: " + comp.errorString()); continue; }
+            var states = [true, false];
+            for (var k = 0; k < states.length; k++) {
+                stubBar[c.prop] = states[k];
+                var obj = comp.createObject(host, { ctx: stubCtx, route: route, routeProps: ({}) });
+                if (!obj) { expect(false, c.id + " page failed to instantiate"); continue; }
+                expect(obj.unavailable === !states[k], c.id + " unavailable=" + obj.unavailable + " with " + c.prop + "=" + states[k]);
+                expect(states[k] || obj.unavailableTitle !== "", c.id + " empty state has a title");
+                obj.destroy();
+            }
+            stubBar[c.prop] = true;
+            comp.destroy();
+        }
+        console.log("settings-pages: empty states ok");
+    }
+
     property var queue: []
     property int cursor: 0
     property int passed: 0
@@ -298,6 +329,7 @@ Item {
     }
 
     Component.onCompleted: {
+        checkMissingHardwarePages();
         var q = [];
         for (var i = 0; i < Registry.routes.length; i++) {
             var route = Registry.routes[i];

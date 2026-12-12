@@ -49,6 +49,8 @@ QtObject {
     readonly property var appAudioKeys: target ? target.appAudioKeys : []
 
     readonly property var btOn: target ? target.btOn : false
+    readonly property bool btPresent: target ? target.btPresent !== false : true
+    readonly property bool wifiPresent: target ? target.wifiPresent !== false : true
     readonly property var btScanning: target ? target.btScanning : false
     readonly property var btDevices: target ? target.btDevices : []
     readonly property var btBusy: target ? target.btBusy : ""

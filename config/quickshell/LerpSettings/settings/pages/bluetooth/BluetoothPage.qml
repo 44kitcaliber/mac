@@ -9,6 +9,10 @@ PageBase {
     title: I18n.tr("Bluetooth")
     description: I18n.tr("Pair headphones, mice, keyboards and other devices.")
     helpUrl: "https://wiki.archlinux.org/title/Bluetooth"
+    unavailable: bar ? !bar.btPresent : false
+    unavailableWg: "bluetooth"
+    unavailableTitle: I18n.tr("No Bluetooth Adapter Found")
+    unavailableSubtitle: I18n.tr("Plug in a Bluetooth adapter to pair and connect devices")
     footerRight: [
         Button {
             visible: page.bar && page.bar.btOn
