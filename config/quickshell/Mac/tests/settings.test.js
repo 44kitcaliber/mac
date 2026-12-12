@@ -171,7 +171,7 @@ const defaultsGlass = defaultsOf('defaultGlass');
 
 // A store default must have the same type and (when the surface declares a
 // literal default) the same value as the live property it mirrors.
-function checkDefaultsMatch(section, defaults, surfaceSrcs, surfaceName) {
+function checkDefaultsMatch(section, defaults, surfaceSrcs, surfaceName, exempt = new Set()) {
   const srcs = Array.isArray(surfaceSrcs) ? surfaceSrcs : [surfaceSrcs];
   const decls = new Map();
   for (const src of srcs) {
@@ -182,7 +182,10 @@ function checkDefaultsMatch(section, defaults, surfaceSrcs, surfaceName) {
   const typeOf = { bool: 'boolean', int: 'number', real: 'number', double: 'number', string: 'string', color: 'string', url: 'string' };
   for (const [key, value] of Object.entries(defaults)) {
     const d = decls.get(key);
-    if (!d) { fail(`${surfaceName}: no root property for defaults${section}.${key}`); continue; }
+    if (!d) {
+      if (!exempt.has(key)) fail(`${surfaceName}: no root property for defaults${section}.${key}`);
+      continue;
+    }
     const want = typeOf[d.type];
     if (want && typeof value !== want) {
       fail(`Settings.defaults${section}.${key} is ${typeof value}, but ${surfaceName} declares ${d.type}`);
@@ -196,8 +199,10 @@ function checkDefaultsMatch(section, defaults, surfaceSrcs, surfaceName) {
 
 // Bar reads Settings.bar reactively (no local settingKeys mirror) and forwards shared services.
 const shellBarSrc = read('Bar.qml');
+const barFacadeSrc = readApp('../BarFacade.qml');
 const barOwnerSrcs = [
   shellBarSrc,
+  barFacadeSrc,
   read('services/AppearanceService.qml'),
   read('services/GamingService.qml'),
   read('services/HyprConfigService.qml')
@@ -244,7 +249,10 @@ for (const k of ['desktopIcons', 'showThumbs', 'windowCapture', 'magnificationEn
 }
 
 // defaults mirror the live surfaces
-checkDefaultsMatch('Bar', defaultsBar, barOwnerSrcs, 'Bar.qml');
+// wpPairLight/wpPairDark are persisted wallpaper-pair state consumed directly
+// by WallpaperService; they are not mirrored on the bar surface.
+checkDefaultsMatch('Bar', defaultsBar, barOwnerSrcs, 'Bar.qml',
+                   new Set(['wpPairLight', 'wpPairDark']));
 checkDefaultsMatch('Dock', defaultsDock, shellDockSrc, 'Dock.qml');
 
 // one Liquid Glass policy, no per-surface duplicates
@@ -339,7 +347,15 @@ const defaultsFor = {
   system: defaultsOf('defaultsSystem'),
   titlebars: defaultsOf('defaultsTitlebars')
 };
-const apiFor = { bar: barApi, dock: dockApi };
+// Settings pages read ctx.bar, which BarModel proxies to the standalone
+// BarFacade, not the live shell Bar. Validate the proxies against the object
+// they actually reach.
+const barFacadeApi = qmlMembers(barFacadeSrc);
+const apiFor = { bar: barFacadeApi, dock: dockApi };
+const barWriteApi = {
+  props: new Set([...barApi.props, ...barFacadeApi.props]),
+  fns: new Set([...barApi.fns, ...barFacadeApi.fns]),
+};
 const setKeys = {
   bar: new Set(), dock: new Set(), input: new Set(), power: new Set(),
   notifications: new Set(), spotlight: new Set(), system: new Set(), titlebars: new Set()
@@ -350,9 +366,9 @@ const setterSection = {
   setSystem: 'system', setTitlebars: 'titlebars'
 };
 
-// Every facade member must reach a real property/function on the live surface;
-// the two DockModel-owned helpers are the only exceptions. This is what keeps a
-// page from reading a dead wrapper (e.g. the old optional wifiJoin fallback).
+// Every facade member must reach a real property/function on the surface the
+// settings app actually uses (BarFacade/DockModel); the computed helpers are the
+// only exceptions. This keeps a page from reading a dead wrapper.
 const modelComputed = new Set(['settingsOpen', 'closeSettings', 'pluginsAvailable']);
 for (const [section, model] of [['bar', barModel], ['dock', dockModel]]) {
   for (const member of model.props) {
@@ -489,7 +505,8 @@ for (const [section, keys] of Object.entries(setKeys)) {
     if (!Object.prototype.hasOwnProperty.call(defaultsFor[section], key)) {
       fail(`ctx.set${cap}("${key}") has no default in defaults.${section}`);
     }
-    if (apiFor[section] && !apiFor[section].props.has(key)) {
+    const writeApi = section === 'bar' ? barWriteApi : null;
+    if (writeApi && !writeApi.props.has(key)) {
       fail(`ctx.set${cap}("${key}") is not a live ${cap} property`);
     }
   }

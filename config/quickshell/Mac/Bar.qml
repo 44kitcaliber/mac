@@ -107,7 +107,6 @@ Scope {
     readonly property real glassGrain: glassCfg.grain !== undefined ? glassCfg.grain : 0.015
     readonly property real glassLiquid: glassCfg.liquid !== undefined ? glassCfg.liquid : 1.0
     readonly property real glassBlur: glassCfg.blur !== undefined ? glassCfg.blur : 5
-    readonly property bool liveWallGlass: GlassPolicy.mode === "liquid" && glassCfg.liveWallpaper === true
     readonly property bool glassDebug: glassCfg.debug === true
     readonly property bool windowPlacementSupported: HyprConfigService.windowPlacementSupported
 
@@ -213,11 +212,6 @@ Scope {
             if (!seen[dk]) out.push(dk);
         }
         return out;
-    }
-    function setBarRightOrder(list) {
-        var next = _toList(list);
-        if (next.length === 0) return;
-        Settings.patch("bar", { barRightOrder: next });
     }
 
     readonly property var barTrayOrder: {
@@ -353,35 +347,8 @@ Scope {
         }
         Settings.patch("bar", { barTrayOrder: out });
     }
-    function setBarTrayHidden(key, hidden) {
-        var norm = String(key || "").trim().toLowerCase();
-        if (norm === "") return;
-        var next = barTrayHidden.filter(function(k) { return k !== norm; });
-        if (hidden) next.push(norm);
-        Settings.patch("bar", { barTrayHidden: next });
-    }
-    function resetBarTray() {
-        Settings.patch("bar", { barTrayOrder: [], barTrayHidden: [] });
-    }
-    function resetBarRightOrder() {
-        Settings.patch("bar", { barRightOrder: defaultBarRightOrder.slice() });
-    }
     function barWidgetEnabled(id) { return barWidgets.indexOf(id) >= 0; }
-    function setBarWidget(id, enabled) {
-        var next = [];
-        for (var i = 0; i < barWidgets.length; i++) if (barWidgets[i] !== id) next.push(barWidgets[i]);
-        if (enabled) next.push(id);
-        Settings.patch("bar", { barWidgets: next });
-    }
-    function pluginEnabled(id) {
-        void Plugins.generation;
-        var p = Plugins.byId(id);
-        return p ? p.enabled : false;
-    }
     function setPluginEnabled(id, on) { Plugins.setEnabled(id, on); }
-    readonly property var barPluginWidgets: { void Plugins.generation; return Plugins.barWidgets; }
-    function barPluginPlacement(id) { return Plugins.placementFor(id); }
-    function setBarPluginPlacement(id, section, index) { return Plugins.setBarPlacement(id, section, index); }
     function resolvedBarLogoUrl(path) {
         var p = String(path === undefined ? barCustomLogoPath : path || "").trim();
         if (p === "") return "";
@@ -401,11 +368,6 @@ Scope {
     readonly property real ccGap: 12
     readonly property real ccSliderGap: 12
     readonly property var ccPlan: CCLayout.layout(ccControls, ccCellH, ccGap, ccSliderGap)
-    function ccEntryId(entry) { return CCLayout.entryId(entry); }
-    function ccDef(id) { return CCLayout.findDef(id, ccCatalog); }
-    function ccParse(entry) { return CCLayout.parseEntry(entry, ccCatalog); }
-    function ccLayout(ids) { return CCLayout.layout(ids, ccCellH, ccGap, ccSliderGap); }
-    function ccIndexOf(id) { return CCLayout.indexOf(ccControls, id); }
     function ccAdd(id) { var next = CCLayout.add(ccControls, id); if (next) Settings.patch("bar", { ccControls: next }); }
     function ccRemove(id) { Settings.patch("bar", { ccControls: CCLayout.remove(ccControls, id) }); }
     function ccResize(id) { var next = CCLayout.resize(ccControls, id); if (next) Settings.patch("bar", { ccControls: next }); }
@@ -468,7 +430,6 @@ Scope {
     readonly property string osdKind: osd.kind
     readonly property real osdValue: osd.value
     readonly property string osdLabel: osd.label
-    readonly property string osdIcon: osd.icon
     function osdQuiet(kind, ms) { osd.quiet(kind, ms); }
     function showOsd(kind, value, label, icon) { osd.show(kind, value, label, icon); }
     function playSound(name, vol) { AppHelpers.playSound(name, vol); }
@@ -552,7 +513,6 @@ Scope {
     readonly property bool btOn: BluetoothService.on
     readonly property int btConnected: BluetoothService.connected
     readonly property string btConnectedName: BluetoothService.connectedName
-    readonly property bool btScanning: BluetoothService.scanning
     readonly property var btDevices: BluetoothService.devices
     readonly property string btBusy: BluetoothService.busy
     readonly property string btBusyAction: BluetoothService.busyAction
@@ -562,7 +522,6 @@ Scope {
     function scanBt() { BluetoothService.scan(); }
     function stopBtScan() { BluetoothService.stopScan(); }
     function connectBt(mac, connected) { BluetoothService.connectDevice(mac, connected); }
-    function forgetBt(mac) { BluetoothService.forget(mac); }
     function toggleBt() { BluetoothService.toggle(); }
 
     readonly property real brightness: BrightnessService.brightness
@@ -816,14 +775,10 @@ Scope {
     function notifClearAnimated() { NotificationService.clearAnimated(); }
     function notifActivate(id) { NotificationService.activate(id); }
 
-    readonly property string wallpaperDir: WallpaperService.dir
     readonly property var wallpaperFavs: WallpaperService.favs
     readonly property string wallpaperVideo: WallpaperService.video
     readonly property string wpRestorePath: WallpaperService.restorePath
     readonly property string wallpaperCmd: WallpaperService.cmd
-    readonly property string wallpaperAppearance: WallpaperService.appearance
-    readonly property string wpPairLight: WallpaperService.pairLight
-    readonly property string wpPairDark: WallpaperService.pairDark
     readonly property bool wpOpen: WallpaperService.wpOpen
     readonly property string wpStatus: WallpaperService.wpStatus
     readonly property string wpQuery: WallpaperService.wpQuery
@@ -839,7 +794,6 @@ Scope {
     function wpToggleFav(path) { WallpaperService.wpToggleFav(path); }
     function wpApply(path) { WallpaperService.wpApply(path); }
     function wpApplyPair(lightPath, darkPath) { WallpaperService.wpApplyPair(lightPath, darkPath); }
-    function wpSetAppearance(mode) { WallpaperService.appearance = mode; }
     function wpRestore() { WallpaperService.wpRestore(); }
     function wpToggle() { WallpaperService.wpToggle(); }
     function wpPickFolder() { WallpaperService.wpPickFolder(); }
