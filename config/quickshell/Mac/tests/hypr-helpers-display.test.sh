@@ -1778,11 +1778,10 @@ cat > "$CASE/fake/monitors.json" <<'JSON'
 [{"name":"DP-1","height":1080,"refreshRate":60,"x":0,"y":0,"scale":1.5}]
 JSON
 run_scale
-assert_rc "scale missing width is not defaulted exit 0" 0
-assert_call "scale missing width interpolates null" \
-    "$(printf 'eval\thl.monitor({ output = "DP-1", mode = "nullx1080@60", position = "0x0", scale = 1.5 })')"
-assert_file_contains "scale missing width logs null mode" "$LOG_FILE" \
-    're-applied DP-1 nullx1080@60 0x0 scale 1.5 (plain)'
+assert_rc "scale missing width is skipped cleanly" 0
+assert_no_eval "scale missing width emits no eval"
+assert_file_contains "scale missing width logs skipped entry" "$LOG_FILE" \
+    'skipped invalid monitor entry'
 
 new_case scale-invalid-json
 cp "$fix/data/scale/invalid.json" "$CASE/fake/monitors.json"
@@ -1970,10 +1969,9 @@ cat > "$CASE/fake/monitors.json" <<'JSON'
 [{"name":"eDP\"1","width":1920,"height":1080,"refreshRate":60,"x":0,"y":0,"scale":1.5}]
 JSON
 run_scale
-assert_rc "scale unsafe name is interpolated (current defect)" 0
-assert_call "scale unsafe name raw in eval" \
-    "$(printf 'eval\thl.monitor({ output = "eDP"1", mode = "1920x1080@60", position = "0x0", scale = 1.5 })')"
-assert_file_contains "scale unsafe name logged raw" "$LOG_FILE" 'eDP"1'
+assert_rc "scale unsafe name is skipped cleanly" 0
+assert_no_eval "scale unsafe name emits no eval"
+assert_file_contains "scale unsafe name logs skipped entry" "$LOG_FILE" 'skipped invalid monitor entry'
 fi
 
 # ------------------------------------------------------------- summary ----

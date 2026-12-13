@@ -320,13 +320,13 @@ b4_notify_count() {
 }
 
 b4_notify_is() {
-  expected=$(printf '%s\t%s\t%s\t%s' '-a' 'Lerp' "$1" "$2")
+  expected=$(printf '%s\t%s\t%s\t%s\t%s' '-a' 'Lerp' '--' "$1" "$2")
   got=$(cat "$B4_DIR/notify.log" 2>/dev/null || :)
   b4_eq "$got" "$expected" "${3:-notify-send argv}"
 }
 
-b4_notify_summary() { cut -f3 "$B4_DIR/notify.log"; }
-b4_notify_body() { cut -f4 "$B4_DIR/notify.log"; }
+b4_notify_summary() { cut -f4 "$B4_DIR/notify.log"; }
+b4_notify_body() { cut -f5 "$B4_DIR/notify.log"; }
 
 b4_grim_nf() { awk -F '\t' 'NR == 1 { print NF }' "$B4_DIR/grim.log"; }
 b4_grim_field() { awk -F '\t' -v n="$1" 'NR == 1 { print $n }' "$B4_DIR/grim.log"; }
