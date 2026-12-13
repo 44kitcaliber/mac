@@ -101,8 +101,13 @@ function pickFileCommand(title, filter) {
 function terminalCommand(preferredTerm, cmd) {
     return ["sh", "-c",
         "pref=\"$1\"; cmd=\"$2\"; "
-        + "for t in \"$pref\" kitty foot alacritty wezterm ghostty konsole; do "
-        + "  [ -n \"$t\" ] && command -v \"$t\" >/dev/null 2>&1 && exec \"$t\" -e sh -c \"$cmd; printf '\\nPress Enter to close '; read _\"; "
+        + "for t in \"$pref\" kitty foot alacritty wezterm ghostty konsole kgx; do "
+        + "  [ -n \"$t\" ] && command -v \"$t\" >/dev/null 2>&1 || continue; "
+        + "  case \"${t##*/}\" in "
+        + "    wezterm) exec \"$t\" start -- sh -c \"$cmd; printf '\\nPress Enter to close '; read _\" ;; "
+        + "    foot|kgx) exec \"$t\" -- sh -c \"$cmd; printf '\\nPress Enter to close '; read _\" ;; "
+        + "    *) exec \"$t\" -e sh -c \"$cmd; printf '\\nPress Enter to close '; read _\" ;; "
+        + "  esac; "
         + "done; exit 1",
         "_", String(preferredTerm || ""), String(cmd || "")];
 }

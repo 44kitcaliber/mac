@@ -4,12 +4,9 @@
 var USER_ID = /^[a-z0-9]+(?:\.[a-z0-9-]+)+$/;
 
 function toolPath(configHome, env) {
-    var vars = env || {}, home = vars.HOME;
+    var vars = env || {};
     if (vars.LERP_CORE_DIR) return vars.LERP_CORE_DIR + "/bin/lerp-plugin";
-    var bin = vars.XDG_BIN_HOME || (home ? home + "/.local/bin" : "");
-    if (bin) return bin + "/lerp-plugin";
-    var cfg = configHome || vars.XDG_CONFIG_HOME || "";
-    return cfg ? cfg + "/quickshell/Mac/bin/lerp-plugin" : "lerp-plugin";
+    return "lerp-plugin";
 }
 
 function listCommand(tool) { return [tool, "list", "--json"]; }

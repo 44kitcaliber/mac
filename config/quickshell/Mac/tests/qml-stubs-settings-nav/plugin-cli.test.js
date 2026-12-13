@@ -53,20 +53,15 @@ const {
 
 // --- path matrix ---------------------------------------------------------
 eq(toolPath('/cfg', { LERP_CORE_DIR: '/core', XDG_BIN_HOME: '/b', HOME: '/h' }), '/core/bin/lerp-plugin', 'LERP_CORE_DIR wins');
-eq(toolPath('/cfg', {}), '/cfg/quickshell/Mac/bin/lerp-plugin', 'explicit configHome fallback');
-eq(toolPath('', { XDG_CONFIG_HOME: '/xdg' }), '/xdg/quickshell/Mac/bin/lerp-plugin', 'XDG_CONFIG_HOME fallback');
-eq(toolPath(null, { HOME: '/tmp/lerp-u' }), '/tmp/lerp-u/.local/bin/lerp-plugin', 'HOME/.local/bin fallback');
+eq(toolPath('/cfg', {}), 'lerp-plugin', 'explicit configHome falls back to PATH');
+eq(toolPath('', { XDG_CONFIG_HOME: '/xdg' }), 'lerp-plugin', 'XDG_CONFIG_HOME falls back to PATH');
+eq(toolPath(null, { HOME: '/tmp/lerp-u' }), 'lerp-plugin', 'HOME falls back to PATH');
 eq(toolPath('', {}), 'lerp-plugin', 'bare PATH fallback');
-eq(toolPath('', { HOME: '', XDG_CONFIG_HOME: '', XDG_BIN_HOME: '/bins' }), '/bins/lerp-plugin', 'XDG_BIN_HOME');
-eq(toolPath('', { HOME: '/h', XDG_BIN_HOME: '/b' }), '/b/lerp-plugin', 'XDG_BIN_HOME wins over HOME');
+eq(toolPath('', { HOME: '', XDG_CONFIG_HOME: '', XDG_BIN_HOME: '/bins' }), 'lerp-plugin', 'XDG_BIN_HOME falls back to PATH');
+eq(toolPath('', { HOME: '/h', XDG_BIN_HOME: '/b' }), 'lerp-plugin', 'HOME and XDG_BIN_HOME fall back to PATH');
 eq(toolPath(null, null), 'lerp-plugin', 'missing env behaves as empty');
-eq(toolPath(undefined, undefined), 'lerp-plugin', 'undefined inputs fall back');
-eq(toolPath('/cfg/', {}), '/cfg//quickshell/Mac/bin/lerp-plugin', 'trailing slash is not normalised');
-eq(toolPath('  ', {}), '  /quickshell/Mac/bin/lerp-plugin', 'whitespace is not trimmed');
-eq(toolPath('', { XDG_CONFIG_HOME: '', HOME: '/h' }), '/h/.local/bin/lerp-plugin', 'empty XDG_CONFIG_HOME falls back to HOME/.local/bin');
-eq(toolPath('/cfg', { XDG_CONFIG_HOME: '/xdg', HOME: '/h' }), '/h/.local/bin/lerp-plugin', 'HOME/.local/bin beats configHome');
+eq(toolPath(undefined, undefined), 'lerp-plugin', 'undefined inputs fall back to PATH');
 eq(toolPath('', { HOME: '', XDG_CONFIG_HOME: '', XDG_BIN_HOME: '' }), 'lerp-plugin', 'all empty roots use the bare name');
-eq(toolPath('', { XDG_BIN_HOME: '/bins/' }), '/bins//lerp-plugin', 'XDG_BIN_HOME trailing slash is not normalised');
 
 // --- command arrays ------------------------------------------------------
 eq(listCommand('/tool'), ['/tool', 'list', '--json'], 'listCommand argv');

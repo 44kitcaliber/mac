@@ -552,6 +552,59 @@ if (!/glassMode\(\)/.test(settingsSrc) || !/glassBlurOn\(\)/.test(settingsSrc)) 
   fail('Settings has no glassMode/glassBlurOn derivation');
 }
 
+// terminalCommand spawns each terminal with its expected exec flags.
+{
+  const cp = require('child_process');
+  const os = require('os');
+  const helpersSrc = readApp('PageHelpers.js').split('\n').filter(l => !/^\s*\.pragma\b/.test(l)).join('\n');
+  const box = {};
+  vm.createContext(box);
+  vm.runInContext(helpersSrc, box);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lerp-term-cmd-'));
+  try {
+    const outFile = path.join(tmp, 'argv.json');
+    const sysBin = path.join(tmp, 'sys');
+    fs.mkdirSync(sysBin);
+    fs.symlinkSync('/bin/sh', path.join(sysBin, 'sh'));
+    const stub = '#!/bin/sh\nprintf "%s\\n" "${0##*/}" "$@" > "$TERM_OUT"\n';
+    for (const term of ['kitty', 'foot', 'wezterm', 'kgx']) {
+      const bin = path.join(tmp, term);
+      fs.writeFileSync(bin, stub, { mode: 0o755 });
+    }
+    const runCase = (pref) => {
+      fs.rmSync(outFile, { force: true });
+      const argv = box.terminalCommand(pref, 'echo ok');
+      const r = cp.spawnSync(argv[0], argv.slice(1), {
+        env: { PATH: tmp + ':' + sysBin, TERM_OUT: outFile },
+        encoding: 'utf8',
+      });
+      if (r.status !== 0) return null;
+      return fs.readFileSync(outFile, 'utf8').trim().split('\n');
+    };
+    const cases = [
+      ['foot', ['foot', '--', 'sh', '-c']],
+      ['wezterm', ['wezterm', 'start', '--', 'sh', '-c']],
+      ['kgx', ['kgx', '--', 'sh', '-c']],
+      ['kitty', ['kitty', '-e', 'sh', '-c']],
+    ];
+    for (const [pref, prefix] of cases) {
+      const got = runCase(pref);
+      if (!got || got.slice(0, prefix.length).join('\0') !== prefix.join('\0')) {
+        fail(`terminalCommand(${pref}) produced wrong argv: ${JSON.stringify(got)}`);
+      }
+    }
+    fs.unlinkSync(path.join(tmp, 'kitty'));
+    fs.unlinkSync(path.join(tmp, 'foot'));
+    fs.unlinkSync(path.join(tmp, 'wezterm'));
+    const fallbackKgx = runCase('');
+    if (!fallbackKgx || fallbackKgx.slice(0, 4).join('\0') !== ['kgx', '--', 'sh', '-c'].join('\0')) {
+      fail(`terminalCommand fallback did not find kgx: ${JSON.stringify(fallbackKgx)}`);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 
 if (bad) process.exit(1);
 console.log('settings: ok');
