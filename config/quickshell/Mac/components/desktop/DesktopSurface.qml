@@ -40,7 +40,11 @@ Scope {
         readonly property int iconSize: metrics.iconSize
         readonly property int cellW: metrics.cellW
         readonly property int cellH: metrics.cellH
-        readonly property bool primaryScreen: Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name
+        readonly property bool primaryScreen: {
+            var ps = DisplayService.primaryScreen();
+            if (ps && ps.name) return modelData.name === ps.name;
+            return Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name;
+        }
         property var layoutMap: {
             var _items = screenScope.app.items.length, _places = screenScope.app.places;
             return screenScope.app.computeLayout(modelData.name, width, height);

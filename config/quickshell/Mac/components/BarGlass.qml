@@ -72,9 +72,16 @@ Scope {
                                     : Math.max(0.30, Math.min(0.52, l * 0.5 + 0.05));
         return Qt.hsla(h, s2, l2, 1);
     }
+    property string screenName: ""
     readonly property string dominantWallpaperPath: {
         var screens = Quickshell.screens;
-        var p = s.wallpaperFor(screens && screens.length ? screens[0].name : "");
+        var primary = host && typeof host.primaryScreen === "function" ? host.primaryScreen() : DisplayService.primaryScreen();
+        var target = s.screenName
+            || (host && host.modelData && host.modelData.name ? host.modelData.name : "")
+            || (host && host.screenName ? host.screenName : "")
+            || (primary && primary.name ? primary.name : "")
+            || (screens && screens.length ? screens[0].name : "");
+        var p = s.wallpaperFor(target);
         return p !== "" ? p : WallpaperService.wallpaperPath;
     }
 
