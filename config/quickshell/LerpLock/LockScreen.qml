@@ -871,7 +871,8 @@ Item {
             Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutQuint } }
 
             text: ls.st.pass
-            placeholder: I18n.tr("Enter Password")
+            placeholder: ls.st.pamPrompt !== "" ? ls.st.pamPrompt : I18n.tr("Enter Password")
+            revealText: ls.st.pamResponseVisible
             busy: ls.st.busy
             capsLock: ls.st.capsLock
             enterHeld: ls.enterHeld
@@ -896,10 +897,11 @@ Item {
         MorphText {
             horizontalAlignment: Text.AlignHCenter
             anchors.horizontalCenter: parent.horizontalCenter
-            text: ls.st.message !== "" ? ls.st.message : I18n.tr("Enter your password to unlock")
+            text: ls.st.message !== "" ? ls.st.message
+                : (ls.st.pamPrompt !== "" ? ls.st.pamPrompt : I18n.tr("Enter your password to unlock"))
             color: ls.st.message !== "" ? Qt.rgba(1, 0.78, 0.76, 0.95) : Qt.rgba(1, 1, 1, 0.55)
             font.family: ls.fam; font.pixelSize: 12 * ls.u
-            opacity: ls.st.engaged || ls.st.message !== "" ? 1 : 0
+            opacity: ls.st.engaged || ls.st.message !== "" || ls.st.pamPrompt !== "" ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
         }
     }
@@ -917,7 +919,8 @@ Item {
             if (event.isAutoRepeat) { event.accepted = true; return; }   // holding Enter keeps the squish, submits once
             ls.st.submit();
         } else if (event.key === Qt.Key_Escape) {
-            ls.st.pass = "";
+            if (ls.st.pass !== "") ls.st.pass = "";
+            else if (ls.st.awaitingResponse) ls.st.cancelPam();
         } else if (event.key === Qt.Key_Backspace) {
             if (event.modifiers & Qt.ControlModifier) ls.st.pass = "";
             else ls.st.pass = ls.st.pass.slice(0, -1);

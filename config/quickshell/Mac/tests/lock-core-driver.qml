@@ -222,11 +222,83 @@ Item {
             });
             driver.at(450, function () {
                 var s = driver.st();
-                driver.check("empty password starts no PAM attempt", driver.pamStarts() === 0);
-                driver.check("empty password is ignored", s.fails === 0 && s.busy === false && s.message === "");
+                driver.check("empty submit starts PAM auth", driver.pamStarts() === 1);
+                driver.check("empty submit does not auto-send blank password to prompt", Reg.pam.responses.length === 0);
+                driver.check("empty submit unlocks input for PAM prompt", s.busy === false && s.awaitingResponse === true);
+                driver.check("PAM prompt message is exposed", s.pamPrompt === "Password:", s.pamPrompt);
+                driver.check("no failure counted while awaiting prompt", s.fails === 0 && s.message === "");
                 driver.check("poke sets engaged", s.engaged === true);
+                s.submit();
+            });
+            driver.at(550, function () {
+                var s = driver.st();
+                driver.check("second Enter sends empty response without restarting PAM", driver.pamStarts() === 1 && Reg.pam.responses.length === 1 && Reg.pam.responses[0] === "");
+                driver.check("nullok empty response unlocks", s.unlocking === true);
+            });
+            driver.endDriverQuits(600);
+        },
+
+        "empty-submit-passwordless": function () {
+            driver.at(300, function () { Reg.session.secure = true; });
+            driver.at(350, function () {
+                driver.st().pass = "";
+                driver.st().submit();
+            });
+            driver.at(450, function () {
+                var s = driver.st();
+                driver.check("passwordless empty submit starts PAM once", driver.pamStarts() === 1);
+                driver.check("passwordless auth sent no prompt response", Reg.pam.responses.length === 0);
+                driver.check("passwordless auth unlocks", s.unlocking === true && s.busy === false);
             });
             driver.endDriverQuits(500);
+        },
+
+        "pam-2fa": function () {
+            driver.at(300, function () { Reg.session.secure = true; });
+            driver.at(350, function () {
+                driver.st().pass = "secret";
+                driver.st().submit();
+            });
+            driver.at(430, function () {
+                var s = driver.st();
+                driver.check("2fa starts PAM once", driver.pamStarts() === 1);
+                driver.check("2fa forwarded initial password only once", Reg.pam.responses.length === 1 && Reg.pam.responses[0] === "secret");
+                driver.check("2fa unlocks input for OTP prompt", s.busy === false && s.awaitingResponse === true);
+                driver.check("2fa exposes OTP prompt", s.pamPrompt === "Verification code:", s.pamPrompt);
+                driver.check("2fa respects responseVisible", s.pamResponseVisible === true);
+                driver.check("2fa cleared pass before second prompt", s.pass === "");
+                s.pass = "654321";
+                s.submit();
+            });
+            driver.at(520, function () {
+                var s = driver.st();
+                driver.check("2fa respond did not restart PAM", driver.pamStarts() === 1);
+                driver.check("2fa sent both responses in order", Reg.pam.responses.length === 2 && Reg.pam.responses[0] === "secret" && Reg.pam.responses[1] === "654321");
+                driver.check("2fa resets prompt state on unlock", s.awaitingResponse === false && s.pamPrompt === "" && s.pamResponseVisible === false);
+                driver.check("2fa unlocks on success", s.unlocking === true && s.busy === false);
+            });
+            driver.endDriverQuits(600);
+        },
+
+        "pam-2fa-failed": function () {
+            driver.at(300, function () { Reg.session.secure = true; });
+            driver.at(350, function () {
+                driver.st().pass = "secret";
+                driver.st().submit();
+            });
+            driver.at(430, function () {
+                var s = driver.st();
+                driver.check("2fa-failed awaits second prompt", s.awaitingResponse === true && s.busy === false);
+                s.pass = "000000";
+                s.submit();
+            });
+            driver.at(520, function () {
+                var s = driver.st();
+                driver.check("2fa-failed counts failure", s.fails === 1 && s.message === "Incorrect password", s.message);
+                driver.check("2fa-failed clears interactive state", s.busy === false && s.awaitingResponse === false && s.pamPrompt === "" && s.pamResponseVisible === false);
+                driver.check("2fa-failed stays locked", Reg.session.locked === true && s.unlocking === false);
+            });
+            driver.endDriverQuits(580);
         },
 
         "denied-grace": function () {

@@ -238,7 +238,23 @@ go pam-start-fails
 expect_sentinel present
 
 begin empty-password
+F_PAM='{ start: true, prompts: [{ message: "Password: ", responseRequired: true, responseVisible: false }], result: "success" }'
 go empty-password
+expect_sentinel present
+
+begin empty-submit-passwordless
+F_PAM='{ start: true, prompts: [{ message: "Place your finger on the reader", responseRequired: false }], result: "success" }'
+go empty-submit-passwordless
+expect_sentinel present
+
+begin pam-2fa
+F_PAM='{ start: true, prompts: [{ message: "Password: ", responseRequired: true, responseVisible: false }, { message: "Verification code: ", responseRequired: true, responseVisible: true }], result: "success" }'
+go pam-2fa
+expect_sentinel present
+
+begin pam-2fa-failed
+F_PAM='{ start: true, prompts: [{ message: "Password: ", responseRequired: true, responseVisible: false }, { message: "Verification code: ", responseRequired: true, responseVisible: true }], result: "failed" }'
+go pam-2fa-failed
 expect_sentinel present
 
 # ── D1: no false busy ──────────────────────────────────────────────────────

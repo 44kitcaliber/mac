@@ -191,6 +191,11 @@ ShellRoot {
         property string message: ""
         property bool engaged: false
         property bool unlocking: false
+        property bool awaitingResponse: false
+        property string pamPrompt: ""
+        property bool pamResponseVisible: false
+        property bool hasQueuedPass: false
+        property string queuedPass: ""
         property string mediaSlot: "top"
         property bool capsLock: false
         property bool use24h: true
@@ -209,11 +214,31 @@ ShellRoot {
             shell.syncClock();
         }
 
+        function resetPamState() {
+            awaitingResponse = false;
+            pamPrompt = "";
+            pamResponseVisible = false;
+            hasQueuedPass = false;
+            queuedPass = "";
+        }
+
         function failure(msg) {
             pass = "";
+            resetPamState();
             message = msg;
             fails += 1;
             messageTimer.restart();
+        }
+
+        function cancelPam() {
+            pamTimeoutTimer.stop();
+            shell.pendingSubmit = false;
+            busy = false;
+            pass = "";
+            resetPamState();
+            if (typeof pam.abort === "function") {
+                try { pam.abort(); } catch (e) {}
+            }
         }
 
         function startPamAuth() {
@@ -227,7 +252,23 @@ ShellRoot {
         }
 
         function submit() {
-            if (busy || unlocking || pass === "") return;
+            if (busy || unlocking) return;
+            if (awaitingResponse) {
+                var response = pass;
+                pass = "";
+                awaitingResponse = false;
+                pamResponseVisible = false;
+                busy = true;
+                message = "";
+                pamTimeoutTimer.restart();
+                pam.respond(response);
+                return;
+            }
+            var initialPass = pass;
+            pass = "";
+            resetPamState();
+            queuedPass = initialPass;
+            hasQueuedPass = initialPass !== "";
             busy = true;
             message = "";
             if (!shell.pamProbeDone) {
@@ -573,7 +614,7 @@ ShellRoot {
     Timer {
         id: engageTimer
         interval: 9000
-        onTriggered: if (lockState.pass === "" && !lockState.busy) lockState.engaged = false
+        onTriggered: if (lockState.pass === "" && !lockState.busy && !lockState.awaitingResponse) lockState.engaged = false
     }
 
     Connections {
@@ -648,16 +689,49 @@ ShellRoot {
         config: shell.pamConfig
         configDirectory: shell.pamDirectory
         onPamMessage: {
-            if (pam.responseRequired) {
-                var secret = lockState.pass;
-                lockState.pass = "";
-                pam.respond(secret);
+            if (lockState.unlocking) return;
+            var msg = (pam.message || "").trim();
+            if (!pam.responseRequired) {
+                if (msg !== "") {
+                    if (pam.messageIsError) {
+                        lockState.message = msg;
+                        messageTimer.restart();
+                    } else {
+                        lockState.pamPrompt = msg;
+                    }
+                }
+                return;
             }
+            // Only forward an initial pre-typed password once on the first secret prompt.
+            if (lockState.hasQueuedPass && !pam.responseVisible) {
+                var secret = lockState.queuedPass;
+                lockState.queuedPass = "";
+                lockState.hasQueuedPass = false;
+                pamTimeoutTimer.restart();
+                pam.respond(secret);
+                return;
+            }
+            lockState.queuedPass = "";
+            lockState.hasQueuedPass = false;
+            pamTimeoutTimer.stop();
+            lockState.busy = false;
+            lockState.awaitingResponse = true;
+            lockState.pamResponseVisible = pam.responseVisible === true;
+            lockState.pamPrompt = msg;
+            if (pam.messageIsError && msg !== "") {
+                lockState.message = msg;
+                messageTimer.restart();
+            } else {
+                lockState.message = "";
+            }
+            lockState.poke();
         }
         onCompleted: result => {
             pamTimeoutTimer.stop();
-            if (!lockState.busy) return;
+            var activeAttempt = lockState.busy || lockState.awaitingResponse;
             lockState.busy = false;
+            lockState.resetPamState();
+            if (!activeAttempt) return;
             if (result === PamResult.Success) {
                 lockState.pass = "";
                 shell.beginUnlock();
@@ -669,8 +743,10 @@ ShellRoot {
         }
         onError: {
             pamTimeoutTimer.stop();
-            if (!lockState.busy) return;
+            var activeAttempt = lockState.busy || lockState.awaitingResponse;
             lockState.busy = false;
+            lockState.resetPamState();
+            if (!activeAttempt) return;
             lockState.failure("Authentication error");
         }
     }
