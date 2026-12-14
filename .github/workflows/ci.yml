@@ -54,7 +54,11 @@ jobs:
         run: |
           for f in lock/*.sh tests/*.sh desktop/tools/*.sh desktop/tests/*.sh; do
             [ -f "$f" ] || continue
-            sh -n "$f"
+            if head -n 1 "$f" | grep -q 'bash'; then
+              bash -n "$f"
+            else
+              sh -n "$f"
+            fi
           done
           shellcheck -S error lock/*.sh tests/*.sh
 
