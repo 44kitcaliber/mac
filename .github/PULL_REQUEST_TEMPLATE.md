@@ -19,7 +19,7 @@
 ## Code and test checklist
 - [ ] Ran `sh tests/run.sh` (or relevant `Mac/tests/*.test.sh`) and `qmllint`
 - [ ] Used `Theme` tokens / `GlassPolicy` / `Paths` (no hardcoded machine paths or raw one-off colors)
-- [ ] Kept `config/quickshell/Mac/ui/` free of service imports and `LerpSettings` read-only via IPC
+- [ ] Kept `desktop/ui/` free of service imports and `LerpSettings` read-only via IPC
 
 ## AI assistance
 - [ ] This PR was written or assisted by an AI tool (all changes were reviewed and tested locally in both Dark and Light modes)

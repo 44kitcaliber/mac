@@ -24,14 +24,14 @@ if [ -z "$dev" ] || [ ! -x "$dev" ]; then
     exit 0
 fi
 
-[ -f "$root/config/quickshell/Mac/liquidglass.frag" ] || { echo "liquid-visual: missing shader"; exit 1; }
+[ -f "$root/desktop/liquidglass.frag" ] || { echo "liquid-visual: missing shader"; exit 1; }
 [ -f "$root/tests/fixtures/liquid-backdrop.png" ] || { echo "liquid-visual: missing backdrop fixture"; exit 1; }
 
 cd "$root"
 if LERP_SHELL_DIR="$root" "$dev" ui-visual \
-    --qml "$root/config/quickshell/Mac/tests/liquid-visual.qml" \
-    --golden "$root/config/quickshell/Mac/tools/goldens/liquid-visual.png" \
-    --shader "$root/config/quickshell/Mac/liquidglass.frag" \
+    --qml "$root/desktop/tests/liquid-visual.qml" \
+    --golden "$root/desktop/tools/goldens/liquid-visual.png" \
+    --shader "$root/desktop/liquidglass.frag" \
     --backdrop "$root/tests/fixtures/liquid-backdrop.png" \
     --backend opengl \
     --check; then

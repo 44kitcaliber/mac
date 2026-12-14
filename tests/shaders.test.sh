@@ -3,7 +3,7 @@
 # fallback exists, and keep the runtime builders locked.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-shell_dir="$root/config/quickshell/Mac"
+shell_dir="$root/desktop"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/lerp-shaders.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
@@ -21,7 +21,7 @@ for f in liquidglass spotlightmeta; do
     [ -s "$tmp/$f.frag.qsb" ] || { echo "shaders: qsb produced no $f output" >&2; exit 1; }
 done
 
-kit_dir="$root/config/quickshell/LerpSurfaceKit"
+kit_dir="$root/surface"
 for f in contourglow glasstext liquidglass; do
     [ -s "$kit_dir/$f.frag" ] || { echo "shaders: missing LerpSurfaceKit/$f.frag" >&2; exit 1; }
     [ -s "$kit_dir/$f.frag.qsb" ] || { echo "shaders: missing committed LerpSurfaceKit/$f.frag.qsb" >&2; exit 1; }
@@ -30,7 +30,7 @@ for f in contourglow glasstext liquidglass; do
     [ -s "$tmp/kit-$f.frag.qsb" ] || { echo "shaders: qsb produced no LerpSurfaceKit/$f output" >&2; exit 1; }
 done
 
-lock_dir="$root/config/quickshell/LerpLock"
+lock_dir="$root/lock"
 [ -s "$lock_dir/burn.frag" ] || { echo "shaders: missing LerpLock/burn.frag" >&2; exit 1; }
 [ -s "$lock_dir/burn.frag.qsb" ] || { echo "shaders: missing committed LerpLock/burn.frag.qsb" >&2; exit 1; }
 "$qsb" --qt6 -o "$tmp/lock-burn.frag.qsb" "$lock_dir/burn.frag" \

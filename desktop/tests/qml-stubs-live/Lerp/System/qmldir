@@ -1,0 +1,2 @@
+module Lerp.System
+singleton PortalDialogs 1.0 PortalDialogs.qml

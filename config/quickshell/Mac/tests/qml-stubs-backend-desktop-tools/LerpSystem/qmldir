@@ -1,4 +1,0 @@
-module LerpSystem
-singleton PortalDialogs 1.0 PortalDialogs.qml
-SystemInhibitor 1.0 SystemInhibitor.qml
-singleton SystemInhibitorLog 1.0 SystemInhibitorLog.qml

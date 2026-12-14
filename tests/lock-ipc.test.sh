@@ -33,7 +33,7 @@ SH
 chmod +x "$tmp/bin/qs"
 export STATE_FILE="$state" CALLS_FILE="$calls"
 
-helper="$root/config/quickshell/LerpLock/lock-via-ipc.sh"
+helper="$root/lock/lock-via-ipc.sh"
 
 printf 'ready\n' >"$state"
 sh "$helper"

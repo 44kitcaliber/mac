@@ -1,0 +1,3 @@
+module Lerp.System
+singleton HyprlandRequest 1.0 HyprlandRequest.qml
+singleton ClipboardBridge 1.0 ClipboardBridge.qml

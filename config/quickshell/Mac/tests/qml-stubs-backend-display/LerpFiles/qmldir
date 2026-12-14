@@ -1,2 +1,0 @@
-module LerpFiles
-singleton AtomicFile 1.0 AtomicFile.qml

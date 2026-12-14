@@ -1,0 +1,131 @@
+{
+  "allow": {
+    "desktop/Bar.qml": {
+      "durations": {
+        "360": 1
+      },
+      "reason": "Bar theme crossfade keeps its 320/360 ms cadence next to generated app-theme writes."
+    },
+    "desktop/RestartCover.qml": {
+      "durations": {
+        "340": 1
+      },
+      "reason": "Standalone reload cover ShellRoot does not import Theme; fades out over 340 ms (skips under LERP_REDUCE_MOTION)."
+    },
+    "desktop/components/BarStripWindow.qml": {
+      "durations": {
+        "320": 1,
+        "360": 1
+      },
+      "reason": "Seamless greeter handover bar slide-in uses a tuned 360/320 ms cadence (skips under reduceMotion)."
+    },
+    "desktop/components/ControlCenter.qml": {
+      "durations": {
+        "420": 1,
+        "460": 2
+      },
+      "reason": "Control Center tile cascade (staggered pause plus spring) is a fixed design contract."
+    },
+    "desktop/components/DockFolderStack.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Dock folder fan-out is a spring choreography."
+    },
+    "desktop/components/NotifBody.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Notification body refocus is a fixed text motion."
+    },
+    "desktop/components/NotificationCenter.qml": {
+      "durations": {
+        "460": 1,
+        "560": 2,
+        "620": 3,
+        "820": 1
+      },
+      "reason": "Notification stack unfold and collapse is a tuned design contract."
+    },
+    "desktop/components/NotificationToasts.qml": {
+      "durations": {
+        "770": 3
+      },
+      "reason": "Toast insertion and removal is a tuned 770 ms choreography."
+    },
+    "desktop/components/SpotlightWindow.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Spotlight split-morph transition uses a tuned 460 ms timing."
+    },
+    "desktop/components/controlcenter/CCMediaButton.qml": {
+      "durations": {
+        "230": 1
+      },
+      "reason": "Control Center media button press-bounce uses a tuned 230 ms spring."
+    },
+    "desktop/components/dock/DockTearWindow.qml": {
+      "durations": {
+        "180": 1,
+        "200": 2,
+        "340": 1,
+        "420": 3,
+        "460": 2,
+        "90": 2
+      },
+      "reason": "Dock window tear-off ghost handoff and return use tuned multi-stage timings."
+    },
+    "desktop/components/dock/DockTileVisual.qml": {
+      "durations": {
+        "120": 2,
+        "170": 2,
+        "280": 2
+      },
+      "reason": "Dock icon launch bounce and settle sequence uses tuned keyframe durations."
+    },
+    "desktop/components/spotlight/AppPinGhost.qml": {
+      "durations": {
+        "120": 1
+      },
+      "reason": "Spotlight app-pin drag ghost drop fade uses a short 120 ms transition."
+    },
+    "desktop/components/spotlight/ClipDragGhost.qml": {
+      "durations": {
+        "180": 1,
+        "200": 2,
+        "380": 3,
+        "460": 2,
+        "90": 2
+      },
+      "reason": "Spotlight clipboard drag ghost wiggle and fly-back use tuned multi-stage timings."
+    },
+    "desktop/components/spotlight/SpotlightSearchRow.qml": {
+      "durations": {
+        "460": 1
+      },
+      "reason": "Spotlight placeholder MorphText uses a tuned 460 ms morph duration."
+    },
+    "desktop/ui/Dissolve.qml": {
+      "durations": {
+        "900": 1
+      },
+      "reason": "Dissolve exposes its own 900 ms duration property; it is a component API default."
+    },
+    "desktop/ui/MorphText.qml": {
+      "durations": {
+        "420": 1
+      },
+      "reason": "MorphText exposes its own 420 ms duration property so callers can tune the morph."
+    },
+    "desktop/ui/PolkitApp.qml": {
+      "durations": {
+        "50": 3,
+        "60": 3
+      },
+      "reason": "Polkit error shake is a deliberate short shake sequence."
+    }
+  },
+  "note": "Intentional literal animation durations. Each file needs a reason. Theme.fast/base/slow are the accessible tokens; everything else must be reviewed here. Update explicitly with --update.",
+  "version": 1
+}

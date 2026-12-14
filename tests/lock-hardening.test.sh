@@ -6,8 +6,8 @@
 set -eu
 umask 077
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-helper="$root/config/quickshell/LerpLock/lock-via-ipc.sh"
-watchdog="$root/config/quickshell/LerpLock/lock-watchdog.sh"
+helper="$root/lock/lock-via-ipc.sh"
+watchdog="$root/lock/lock-watchdog.sh"
 real_id=$(command -v id)
 uid=$(id -u)
 

@@ -6,9 +6,9 @@
 
 | Area | Path | Verify |
 | --- | --- | --- |
-| Shell & UI kit | `config/quickshell/Mac/` (`ui/` is inert) | `cd config/quickshell/Mac && sh tools/test.sh` |
-| Settings app | `config/quickshell/LerpSettings/` | `cd config/quickshell/Mac && sh tools/qmllint.sh && sh tests/qml-runtime.test.sh` |
-| Lock screen | `config/quickshell/LerpLock/` (separate process) | `sh tests/lock-core.test.sh && sh tests/lock-watchdog.test.sh` |
+| Shell & UI kit | `desktop/` (`ui/` is inert) | `cd desktop && sh tools/test.sh` |
+| Settings app | `settings/` | `cd desktop && sh tools/qmllint.sh && sh tests/qml-runtime.test.sh` |
+| Lock screen | `lock/` (separate process) | `sh tests/lock-core.test.sh && sh tests/lock-watchdog.test.sh` |
 | Shaders | `*.frag` / `*.frag.qsb` | `sh tests/shaders.test.sh` (recompile with `sh scripts/build-shaders.sh`) |
 
 Full offline gate: `sh tests/run.sh < /dev/null`.

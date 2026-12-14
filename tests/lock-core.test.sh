@@ -1,17 +1,17 @@
 #!/bin/sh
-# Offscreen behaviour test for config/quickshell/LerpLock/shell.qml.
+# Offscreen behaviour test for lock/shell.qml.
 #
 # The real shell.qml runs beside stub Quickshell, Quickshell.Wayland,
 # Quickshell.Io, Quickshell.Services.Pam, Quickshell.Hyprland and LockScreen
-# modules (config/quickshell/Mac/tests/qml-stubs-lock-core). The driver runs
+# modules (desktop/tests/qml-stubs-lock-core). The driver runs
 # one scenario per qml6 process. Probe and sentinel commands are recorded, not
 # run by QML. The recorded sentinel, media slot and runtime boot commands are
 # replayed with sh in a temporary HOME, so their file effects are real.
 # No compositor, PAM, qs, hyprctl, watchdog or lock screen is started.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-lock=$root/config/quickshell/LerpLock
-tests=$root/config/quickshell/Mac/tests
+lock=$root/lock
+tests=$root/desktop/tests
 stubs=$tests/qml-stubs-lock-core
 driver=$tests/lock-core-driver.qml
 
@@ -35,8 +35,8 @@ unset XDG_RUNTIME_DIR XDG_STATE_HOME XDG_CONFIG_HOME XDG_DATA_HOME
 uid=$(id -u)
 
 app=$tmp/app
-mkdir -p "$app/testlib"
-ln -s "$root/config/quickshell/LerpSurfaceKit" "$app/LerpSurfaceKit"
+mkdir -p "$app/testlib" "$app/Look"
+ln -s "$root/surface" "$app/Look/Surface"
 cp "$lock/shell.qml" "$lock/LockState.js" "$lock/LockSettings.js" "$lock/LockVariant.js" "$lock/LockAppearance.qml" "$app/"
 cp -R "$stubs/." "$app/"
 cp "$driver" "$app/lock-core-driver.qml"

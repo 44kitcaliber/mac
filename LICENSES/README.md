@@ -10,6 +10,6 @@ attributions are summarized in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES
 | `OFL-1.1.txt` | Open Runde fonts bundled under `Mac/assets/fonts/` and `LerpLock/fonts/` |
 | `MIT-Hugeicons.txt` | Hugeicons glyph set referenced by shell icons |
 
-`config/quickshell/Mac/LICENSE` and `config/quickshell/LerpLock/LICENSE` retain the
+`desktop/LICENSE` and `lock/LICENSE` retain the
 upstream MIT copyright notice for MacShell-derived UI files. Keep these notices when
 redistributing; do not remove copyright lines.

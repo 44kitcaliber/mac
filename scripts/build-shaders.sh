@@ -47,10 +47,10 @@ if [ -z "$QSB" ]; then
 fi
 
 roots=(
-    "$ROOT/config/quickshell/Mac"
-    "$ROOT/config/quickshell/LerpSurfaceKit"
-    "$ROOT/config/quickshell/LerpLock"
-    "$ROOT/config/quickshell/LerpGreeter"
+    "$ROOT/desktop"
+    "$ROOT/surface"
+    "$ROOT/lock"
+    "$ROOT/greeter"
 )
 build_one() {
     local src="$1" out="$2"
@@ -67,17 +67,17 @@ count=0
 for dir in "${roots[@]}"; do
     [ -d "$dir" ] || continue
     while IFS= read -r -d '' src; do
-        if [ "$src" = "$ROOT/config/quickshell/Mac/dust.frag" ]; then
-            build_one "$src" "$ROOT/config/quickshell/Mac/ui/dust.frag.qsb"
+        if [ "$src" = "$ROOT/desktop/dust.frag" ]; then
+            build_one "$src" "$ROOT/desktop/ui/dust.frag.qsb"
         else
             build_one "$src" "$src.qsb"
         fi
     done < <(find "$dir" -maxdepth 1 -type f \( -name '*.frag' -o -name '*.vert' \) -print0)
 done
 
-if [ -f "$ROOT/config/quickshell/Mac/liquidglass.frag" ] && [ -d "$ROOT/config/quickshell/LerpSettings" ]; then
-    build_one "$ROOT/config/quickshell/Mac/liquidglass.frag" \
-        "$ROOT/config/quickshell/LerpSettings/liquidglass.frag.qsb"
+if [ -f "$ROOT/desktop/liquidglass.frag" ] && [ -d "$ROOT/settings" ]; then
+    build_one "$ROOT/desktop/liquidglass.frag" \
+        "$ROOT/settings/liquidglass.frag.qsb"
 fi
 
 if ((CHECK)); then

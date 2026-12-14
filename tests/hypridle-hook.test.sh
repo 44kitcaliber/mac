@@ -31,7 +31,7 @@ printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/pkill"
 chmod +x "$tmp/bin/hypridle" "$tmp/bin/pkill"
 export PATH="$tmp/bin:$PATH"
 
-script="$root/config/quickshell/LerpLock/enable-sleep-lock.sh"
+script="$root/lock/enable-sleep-lock.sh"
 conf="$XDG_CONFIG_HOME/hypr/hypridle.conf"
 hook="sh $XDG_CONFIG_HOME/quickshell/LerpLock/lock-via-ipc.sh --wait"
 

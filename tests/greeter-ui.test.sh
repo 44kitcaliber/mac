@@ -1,11 +1,13 @@
 #!/bin/sh
-# Isolation, presentation-only boundary, shader, and qmllint checks for mac's LerpGreeter look.
+# Isolation, presentation-only boundary, shader, and qmllint checks for mac's greeter Look.
 set -eu
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-GREETER_UI="$ROOT/config/quickshell/LerpGreeter"
-SURFACE_KIT="$ROOT/config/quickshell/LerpSurfaceKit"
-GREETER_BACKEND=${LERP_GREETER_DIR:-$ROOT/../greeter}
+GREETER_UI="$ROOT/greeter"
+SURFACE_KIT="$ROOT/surface"
+LERP_DIR=${LERP_DIR:-$ROOT/../lerp}
+GREETER_BACKEND=${LERP_GREETER_DIR:-$LERP_DIR/greeter}
+[ -d "$GREETER_BACKEND/qml" ] || GREETER_BACKEND="$ROOT/../greeter"
 
 fail=0
 err() {
@@ -13,19 +15,19 @@ err() {
     fail=1
 }
 
-offenders=$(grep -rnE '^[[:space:]]*\.?import[[:space:]]+(LerpCore|UI|SettingsCore|LerpSystem|LerpMedia|LerpFiles|LerpPlugins|LerpSurface|Quickshell\.Services\.Greetd)\b|^[[:space:]]*\.?import[[:space:]]+["'\'']\.\./' "$GREETER_UI" --include='*.qml' --include='*.js' || true)
+offenders=$(grep -rnE '^[[:space:]]*\.?import[[:space:]]+(Lerp\.Core|Lerp\.Settings|Lerp\.SettingsBackend|Lerp\.System|Lerp\.Files|Lerp\.Plugins|LerpCore|UI|SettingsCore|LerpSystem|LerpMedia|LerpFiles|LerpPlugins|LerpSurface|Quickshell\.Services\.Greetd)\b|^[[:space:]]*\.?import[[:space:]]+["'\'']\.\./' "$GREETER_UI" --include='*.qml' --include='*.js' || true)
 if [ -n "$offenders" ]; then
-    err "LerpGreeter frontend imports forbidden desktop or backend-internal modules:\n$offenders"
+    err "greeter/ frontend imports forbidden desktop or backend-internal modules:\n$offenders"
 fi
 
-kit_offenders=$(grep -rnE '^[[:space:]]*\.?import[[:space:]]+(LerpCore|UI|SettingsCore|LerpSystem|LerpMedia|LerpFiles|LerpPlugins|LerpSurface|Quickshell)\b|^[[:space:]]*\.?import[[:space:]]+["'\'']\.\./' "$SURFACE_KIT" --include='*.qml' --include='*.js' || true)
+kit_offenders=$(grep -rnE '^[[:space:]]*\.?import[[:space:]]+(Lerp\.Core|Lerp\.Settings|Lerp\.SettingsBackend|Lerp\.System|Lerp\.Files|Lerp\.Plugins|LerpCore|UI|SettingsCore|LerpSystem|LerpMedia|LerpFiles|LerpPlugins|LerpSurface|Quickshell)\b|^[[:space:]]*\.?import[[:space:]]+["'\'']\.\./' "$SURFACE_KIT" --include='*.qml' --include='*.js' || true)
 if [ -n "$kit_offenders" ]; then
-    err "LerpSurfaceKit imports forbidden desktop or runtime modules:\n$kit_offenders"
+    err "surface/ imports forbidden desktop or runtime modules:\n$kit_offenders"
 fi
 
 backend_leaks=$(grep -rnE 'Quickshell\.env\(["'\'']HOME["'\'']\)|/home/|systemctl|udisksctl|Greetd\.' "$GREETER_UI" "$SURFACE_KIT" --include='*.qml' --include='*.js' || true)
 if [ -n "$backend_leaks" ]; then
-    err "LerpGreeter/LerpSurfaceKit contains backend logic or HOME refs:\n$backend_leaks"
+    err "greeter/surface contains backend logic or HOME refs:\n$backend_leaks"
 fi
 
 for frag in "$GREETER_UI"/*.frag "$SURFACE_KIT"/*.frag; do
@@ -44,12 +46,14 @@ if [ -n "$QMLLINT" ]; then
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/lerp-greeter-ui-lint.XXXXXX")
     trap 'rm -rf "$tmp"' EXIT INT TERM
     out="$tmp/out"
-    set -- "$QMLLINT" -I "$ROOT/config/quickshell"
+    mkdir -p "$tmp/qml/Look"
+    ln -s "$SURFACE_KIT" "$tmp/qml/Look/Surface"
+    set -- "$QMLLINT" -I "$tmp/qml"
     [ -d "$GREETER_BACKEND/qml" ] && set -- "$@" -I "$GREETER_BACKEND/qml"
     if ! find "$SURFACE_KIT" "$GREETER_UI" -maxdepth 1 -name '*.qml' -type f -exec "$@" {} + >"$out" 2>&1 \
         || grep -Eq '^Error|error:' "$out"; then
         cat "$out" >&2
-        err "qmllint reported errors in LerpSurfaceKit/LerpGreeter UI"
+        err "qmllint reported errors in surface/ or greeter/ UI"
     fi
 fi
 

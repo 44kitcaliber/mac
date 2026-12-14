@@ -1,0 +1,31 @@
+[look]
+id = "mac"
+name = "Mac"
+description = "macOS-inspired Look with Liquid Glass menu bar, Dock, Spotlight, Control Center, Settings, Lock screen, and Greeter."
+version = "0.1.0"
+
+[paths]
+desktop = "desktop"
+ui = "desktop/ui"
+settings = "settings"
+lock = "lock"
+greeter = "greeter"
+surface = "surface"
+compositor = "compositor/hyprland.lua"
+entry = "shell.qml"
+
+[settings]
+look_pages = [
+  "appearance",
+  "dock",
+  "dock-appearance",
+  "dock-behavior",
+  "menubar",
+  "controlcenter",
+  "spotlight",
+]
+
+[contract]
+core_module = "Lerp.Core"
+surface_module = "Look.Surface"
+min_lerp_version = "0.1.0"

@@ -1,3 +1,0 @@
-module SettingsCore
-singleton SettingsStore 1.0 SettingsStore.qml
-singleton StateStore 1.0 StateStore.qml

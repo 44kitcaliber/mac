@@ -1,23 +1,27 @@
 #!/bin/sh
-# One-command test entry for mac.
-# Uses LERP_CORE_DIR (default ../core) for shared LerpCore modules, schema,
-# services, and CLI helpers; when sibling checkouts (LERP_DIR)
-# or LERP_DEV are present, cross-repo checks run automatically as well.
+# One-command test entry for the mac Look repository.
+# Uses LERP_CORE_DIR (default ../lerp/core, fallback ../core) for shared Lerp.Core
+# modules, schema, services, and CLI helpers.
 set -eu
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 
-core_dir=${LERP_CORE_DIR:-$ROOT/../core}
-if [ -d "$core_dir/qml/LerpCore" ]; then
+lerp_dir=${LERP_DIR:-$ROOT/../lerp}
+if [ -n "${LERP_CORE_DIR:-}" ] && [ -d "$LERP_CORE_DIR/qml/Lerp/Core" ]; then
+    core_dir=$LERP_CORE_DIR
+elif [ -d "$lerp_dir/core/qml/Lerp/Core" ]; then
+    core_dir="$lerp_dir/core"
+elif [ -d "$ROOT/../core/qml/Lerp/Core" ]; then
+    core_dir="$ROOT/../core"
+else
+    core_dir=""
+fi
+if [ -n "$core_dir" ]; then
     LERP_CORE_DIR=$(CDPATH='' cd -- "$core_dir" && pwd)
     export LERP_CORE_DIR
 fi
 
-lerp_dir=$ROOT/../lerp
-if [ -n "${LERP_DIR:-}" ] && [ ! -d "$LERP_DIR/plugins/builtin" ] && [ ! -f "$LERP_DIR/shell.qml" ]; then
-    lerp_dir=$LERP_DIR
-fi
 if [ -z "${LERP_DEV:-}" ]; then
     if command -v lerp-dev >/dev/null 2>&1; then
         LERP_DEV=$(command -v lerp-dev)
@@ -38,11 +42,11 @@ if [ -z "${LERP_DEV:-}" ]; then
     fi
 fi
 
-# Runs Node tests, shellcheck, QML syntax gate, and Mac/tests/*.test.sh
-# (including qml-runtime.test.sh).
-sh config/quickshell/Mac/tools/test.sh < /dev/null
+# Runs Node tests, shellcheck, QML syntax gate, and desktop/tests/*.test.sh.
+sh desktop/tools/test.sh < /dev/null
 
-sh config/quickshell/Mac/tools/qmllint.sh
+sh desktop/tools/qmllint.sh
+sh tests/arch-contract.test.sh
 sh tests/sync-check.test.sh
 sh tests/shaders.test.sh
 sh tests/lock-core.test.sh

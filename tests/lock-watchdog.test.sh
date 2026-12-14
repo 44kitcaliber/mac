@@ -7,7 +7,7 @@
 set -eu
 umask 077
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-watchdog="$root/config/quickshell/LerpLock/lock-watchdog.sh"
+watchdog="$root/lock/lock-watchdog.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/lock-watchdog.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT INT TERM
 mkdir -p "$tmp/bin"
@@ -164,10 +164,10 @@ grep -q 'LERP_LOCK_WATCHDOG_CHECK_INTERVAL' "$watchdog" || fail "watchdog has no
 # alive past the crash-reset threshold, or a hang loop would never end.
 grep -q '\[ "\$terminated" -eq 0 \] && \[ \$((now - started)) -ge 5 \]' "$watchdog" \
     || fail "watchdog lets a wedged locker reset the restart budget"
-if grep -Eq 'LERP_LOCK_DAEMON=[01]' "$root/config/quickshell/LerpLock/lock-via-ipc.sh"; then
+if grep -Eq 'LERP_LOCK_DAEMON=[01]' "$root/lock/lock-via-ipc.sh"; then
     fail "lock-via-ipc still launches the optional daemon"
 fi
-grep -q 'one-shot' "$root/config/quickshell/LerpLock/README.md" \
+grep -q 'one-shot' "$root/lock/README.md" \
     || fail "LerpLock README does not describe the one-shot flow"
 
 echo "lock-watchdog: ok"

@@ -1,2 +1,0 @@
-module LerpSystem
-singleton HyprlandRequest 1.0 HyprlandRequest.qml
