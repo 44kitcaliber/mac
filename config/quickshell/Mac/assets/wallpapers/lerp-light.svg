@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef4ff"/>
+      <stop offset="50%" stop-color="#e2ecff"/>
+      <stop offset="100%" stop-color="#f5effc"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="26%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="76%" cy="68%" r="50%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow3" cx="62%" cy="22%" r="36%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#bg)"/>
+  <rect width="3840" height="2160" fill="url(#glow1)"/>
+  <rect width="3840" height="2160" fill="url(#glow2)"/>
+  <rect width="3840" height="2160" fill="url(#glow3)"/>
+  <path d="M0 1560 C 960 1240, 1920 1820, 3840 1380 L 3840 2160 L 0 2160 Z" fill="#bfdbfe" fill-opacity="0.35"/>
+  <path d="M0 1760 C 1100 1520, 2400 1980, 3840 1640 L 3840 2160 L 0 2160 Z" fill="#dbeafe" fill-opacity="0.5"/>
+</svg>
