@@ -90,6 +90,8 @@ Item {
     }
 
     focus: isPrimary
+    Accessible.role: Accessible.Dialog
+    Accessible.name: SurfaceI18n.tr("Sign In")
 
     Connections {
         target: gs.st
@@ -619,6 +621,10 @@ Item {
                 gs.forceActiveFocus();
             }
             onSubmitted: gs.submitAuth()
+            Accessible.role: Accessible.EditableText
+            Accessible.passwordEdit: !gs.revealPassword
+            Accessible.name: placeholder
+            Accessible.description: gs.st.errorMessage !== "" ? SurfaceI18n.tr(gs.st.errorMessage) : SurfaceI18n.tr("Your password is required to log in")
         }
 
         MorphText {
@@ -639,6 +645,8 @@ Item {
             font.weight: gs.st.capsLock || gs.st.errorMessage !== "" ? Font.Medium : Font.Normal
             layer.enabled: true
             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.4; shadowOpacity: 0.35; shadowVerticalOffset: 1 }
+            Accessible.role: gs.st.errorMessage !== "" ? Accessible.AlertMessage : Accessible.StaticText
+            Accessible.name: text
         }
     }
 
@@ -653,6 +661,8 @@ Item {
         height: Math.round(30 * gs.u * gs.ts)
         opacity: gs.shown && !gs.leaving ? 1 : 0
         z: 12
+        Accessible.role: Accessible.Button
+        Accessible.name: gs.st.activeSession ? ("Session: " + gs.st.activeSession.name) : SurfaceI18n.tr("Session")
         Behavior on opacity { NumberAnimation { duration: gs.leaving ? gs.leaveDur : gs.animBase; easing.type: Easing.OutCubic } }
 
         Glass {
@@ -804,6 +814,12 @@ Item {
 
         if (ctrl && event.key === Qt.Key_H && !gs.st.echoInput) {
             gs.showPassword = !gs.showPassword;
+            event.accepted = true;
+            return;
+        }
+
+        if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_S && gs.st.sessions.length > 1) {
+            gs.toggleMenu("session");
             event.accepted = true;
             return;
         }

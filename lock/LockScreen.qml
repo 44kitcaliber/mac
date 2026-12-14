@@ -49,6 +49,8 @@ Item {
     }
 
     focus: true
+    Accessible.role: Accessible.Dialog
+    Accessible.name: SurfaceI18n.tr("Lock Screen")
 
     // entrance: start once the wallpaper is decoded (or after a short timeout), so it never fades in from black
     Timer { id: showTimer; interval: 450; running: true; onTriggered: ls.shown = true }
@@ -787,6 +789,10 @@ Item {
                     readonly property bool can: ls.st.allowControls && media.pl !== null && (modelData === "prev" ? media.pl.canGoPrevious
                                                 : modelData === "next" ? media.pl.canGoNext : media.pl.canTogglePlaying)
                     opacity: can ? 1 : 0.35
+                    Accessible.role: Accessible.Button
+                    Accessible.name: tb.modelData === "prev" ? SurfaceI18n.tr("Previous track")
+                        : (tb.modelData === "next" ? SurfaceI18n.tr("Next track")
+                        : (media.pl && media.pl.isPlaying ? SurfaceI18n.tr("Pause") : SurfaceI18n.tr("Play")))
                     // glass halo on hover
                     Rectangle {
                         anchors.centerIn: parent
@@ -885,6 +891,10 @@ Item {
             glowBoost: 1.6
             onFieldPressed: { ls.forceActiveFocus(); ls.st.poke(); }
             onSubmitted: ls.st.submit()
+            Accessible.role: Accessible.EditableText
+            Accessible.passwordEdit: !ls.st.pamResponseVisible
+            Accessible.name: placeholder
+            Accessible.description: ls.st.message !== "" ? ls.st.message : SurfaceI18n.tr("Enter your password to unlock")
 
             Connections {
                 target: ls.st
@@ -902,6 +912,8 @@ Item {
             font.family: ls.fam; font.pixelSize: 12 * ls.u
             opacity: ls.st.engaged || ls.st.message !== "" || ls.st.pamPrompt !== "" ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
+            Accessible.role: ls.st.message !== "" ? Accessible.AlertMessage : Accessible.StaticText
+            Accessible.name: text
         }
     }
 
