@@ -6,8 +6,8 @@
 # No Wayland session, no Quickshell shell and no real displays.json are used.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-repo_root=$(CDPATH='' cd -- "$root/../../.." && pwd)
-core_dir=${LERP_CORE_DIR:-$repo_root/../core}
+repo_root=$(CDPATH='' cd -- "$root/.." && pwd)
+core_dir=${LERP_CORE_DIR:-$repo_root/../lerp/core}
 core_qml="$core_dir/qml/Lerp/Core"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/lerp-backend-display.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT INT TERM

@@ -26,17 +26,16 @@ lock screen reproducible, XDG-aware, and testable offline.
 
 ## Running tests
 
-Before opening a pull request, run the full standalone suite (with `../core` present or `LERP_CORE_DIR` set):
+Before opening a pull request, run the full standalone suite (with `../lerp` present or `LERP_CORE_DIR` set):
 
 ```sh
 sh tests/run.sh
 ```
 
 To also exercise cross-repo parity checks (Hyprland config, session helpers, and `lerp-dev`
-tools), point at sibling checkouts:
+tools), point at a sibling `lerp` checkout:
 
 ```sh
-LERP_CORE_DIR=../core \
 LERP_DIR=../lerp \
 sh tests/run.sh
 ```

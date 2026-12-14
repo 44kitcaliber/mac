@@ -1,14 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Installer / Hyprland Config / Session Launch (thelerp/lerp)
+  - name: Desktop Engine / Core Services / Greeter Backend / Installer (thelerp/lerp)
     url: https://github.com/thelerp/lerp/issues/new/choose
-    about: Report install.sh, lerp-up, Hyprland Lua config, portals, or CLI helper issues.
-  - name: Core Services / Icons / Settings Store (thelerp/core)
-    url: https://github.com/thelerp/core/issues/new/choose
-    about: Report LerpCore backend services, SettingsCore, ThemeIconCache, or translations.
-  - name: Login Greeter Backend / greetd (thelerp/greeter)
-    url: https://github.com/thelerp/greeter/issues/new/choose
-    about: Report greetd PAM auth, session discovery, or greeter install script issues.
+    about: Report install.sh, lerp-up, LerpCore services, SettingsCore, greeter backend, Hyprland Lua config, portals, or CLI helper issues.
+  - name: Compositor / Titlebars / Liquid Glass (thelerp/hyprlerp)
+    url: https://github.com/thelerp/hyprlerp/issues/new/choose
+    about: Report Hyprland compositor, native titlebar, Liquid Glass, or Lua config issues.
   - name: Security Vulnerability (Private Advisory)
     url: https://github.com/thelerp/mac/security/advisories/new
     about: Report lock screen or shell security issues privately.

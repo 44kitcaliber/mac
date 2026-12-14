@@ -3,8 +3,8 @@
 # Temporary PATH shims only: no live compositor, IPC, qs, or user files.
 set -eu
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-repo=$(CDPATH='' cd -- "$ROOT/../../.." && pwd)
-core_dir=${LERP_CORE_DIR:-$repo/../core}
+repo=$(CDPATH='' cd -- "$ROOT/.." && pwd)
+core_dir=${LERP_CORE_DIR:-$repo/../lerp/core}
 K=$core_dir/bin/lerp-keybinds
 T=$(mktemp -d "${TMPDIR:-/tmp}/lerp-keybinds.XXXXXX")
 trap 'rm -rf "$T"' 0 1 2 15

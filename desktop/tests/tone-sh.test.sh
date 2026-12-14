@@ -5,8 +5,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-repo=$(CDPATH='' cd -- "../../.." 2>/dev/null && pwd || true)
-core_dir=${LERP_CORE_DIR:-${repo:+$repo/../core}}
+repo=$(CDPATH='' cd -- ".." 2>/dev/null && pwd || true)
+core_dir=${LERP_CORE_DIR:-${repo:+$repo/../lerp/core}}
 script="$core_dir/qml/Lerp/Core/assets/tone.sh"
 [ -f "$script" ] || { echo "tone-sh: missing $script (set LERP_CORE_DIR)" >&2; exit 1; }
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/lerp-tone-test.XXXXXX")

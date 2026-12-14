@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-command test entry for the mac Look repository.
-# Uses LERP_CORE_DIR (default ../lerp/core, fallback ../core) for shared Lerp.Core
+# Uses LERP_CORE_DIR (default ../lerp/core) for shared Lerp.Core
 # modules, schema, services, and CLI helpers.
 set -eu
 
@@ -12,8 +12,6 @@ if [ -n "${LERP_CORE_DIR:-}" ] && [ -d "$LERP_CORE_DIR/qml/Lerp/Core" ]; then
     core_dir=$LERP_CORE_DIR
 elif [ -d "$lerp_dir/core/qml/Lerp/Core" ]; then
     core_dir="$lerp_dir/core"
-elif [ -d "$ROOT/../core/qml/Lerp/Core" ]; then
-    core_dir="$ROOT/../core"
 else
     core_dir=""
 fi

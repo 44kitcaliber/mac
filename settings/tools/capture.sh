@@ -11,7 +11,7 @@
 # in instead of defaults), CAPTURE_SETTLE (ms per page, default 900).
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
-repo=$(cd "$here/../../.." && pwd)
+repo=$(cd "$here/.." && pwd)
 out=${1:?usage: tools/capture.sh OUTDIR [route,route...]}
 routes=${2:-all}
 mkdir -p "$out"
@@ -21,7 +21,7 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/lerp-capture.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/qml" "$work/cfg/lerp" "$work/run"
 chmod 700 "$work/run"
-core=${LERP_CORE_DIR:-$repo/../core}
+core=${LERP_CORE_DIR:-$repo/../lerp/core}
 for m in SettingsCore LerpFiles LerpPlugins LerpMedia LerpSystem LerpSurface; do
     [ -d "$core/settings-core/build/qml/$m" ] && ln -s "$core/settings-core/build/qml/$m" "$work/qml/$m"
 done

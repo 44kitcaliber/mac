@@ -7,7 +7,6 @@ GREETER_UI="$ROOT/greeter"
 SURFACE_KIT="$ROOT/surface"
 LERP_DIR=${LERP_DIR:-$ROOT/../lerp}
 GREETER_BACKEND=${LERP_GREETER_DIR:-$LERP_DIR/greeter}
-[ -d "$GREETER_BACKEND/qml" ] || GREETER_BACKEND="$ROOT/../greeter"
 
 fail=0
 err() {

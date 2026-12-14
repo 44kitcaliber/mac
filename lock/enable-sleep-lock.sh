@@ -10,7 +10,7 @@ mkdir -p "$cfg/hypr"
 find_lerp_dev() {
     [ -n "${LERP_DEV:-}" ] && { printf '%s\n' "$LERP_DEV"; return 0; }
     command -v lerp-dev 2>/dev/null && return 0
-    repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && cd ../../.. 2>/dev/null && pwd) || return 1
+    repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && cd .. 2>/dev/null && pwd) || return 1
     lerp_dir="$repo_root/../lerp"
     if [ -n "${LERP_DIR:-}" ] && [ ! -d "$LERP_DIR/plugins/builtin" ] && [ ! -f "$LERP_DIR/shell.qml" ]; then
         lerp_dir="$LERP_DIR"

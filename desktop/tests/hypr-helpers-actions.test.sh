@@ -17,8 +17,8 @@ if [ -n "${1:-}" ]; then
   R=$1
 else
   _shell_root=$(cd "$(dirname "$0")/.." && pwd)
-  _repo_root=$(cd "$_shell_root/../../.." && pwd)
-  _core_dir=${LERP_CORE_DIR:-$_repo_root/../core}
+  _repo_root=$(cd "$_shell_root/.." && pwd)
+  _core_dir=${LERP_CORE_DIR:-$_repo_root/../lerp/core}
   if [ -d "$_core_dir/bin" ]; then R=$_core_dir; else R=$_shell_root; fi
 fi
 FIX=$(cd "$(dirname "$0")/hypr-helpers-actions-fixtures" && pwd)

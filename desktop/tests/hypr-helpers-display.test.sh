@@ -12,9 +12,9 @@ set -o pipefail
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH='' cd -- "$here/.." && pwd)
-repo=$(CDPATH='' cd -- "$root/../../.." && pwd)
+repo=$(CDPATH='' cd -- "$root/.." && pwd)
 fix="$here/hypr-helpers-display-fixtures"
-core_dir=${LERP_CORE_DIR:-$repo/../core}
+core_dir=${LERP_CORE_DIR:-$repo/../lerp/core}
 app="$core_dir/bin/lerp-appearance"
 mon="$core_dir/bin/lerp-monitor"
 lerp_dir="$repo/../lerp"

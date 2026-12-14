@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-repo=$(CDPATH='' cd -- "../../.." 2>/dev/null && pwd || true)
+repo=$(CDPATH='' cd -- ".." 2>/dev/null && pwd || true)
 lerp_dir=${repo:+$repo/../lerp}
 if [ -n "${LERP_DIR:-}" ] && [ ! -d "$LERP_DIR/plugins/builtin" ] && [ ! -f "$LERP_DIR/shell.qml" ]; then
   lerp_dir=$LERP_DIR
@@ -70,7 +70,7 @@ SH
 chmod +x "$tmp/bin/qs"
 export PATH="$tmp/bin:$PATH"
 
-core_dir=${LERP_CORE_DIR:-${repo:+$repo/../core}}
+core_dir=${LERP_CORE_DIR:-${repo:+$repo/../lerp/core}}
 cli="$core_dir/bin/lerp-plugin"
 config="$XDG_CONFIG_HOME/lerp/config.json"
 plugins="$XDG_CONFIG_HOME/lerp/plugins"

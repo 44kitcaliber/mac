@@ -1,8 +1,8 @@
 #!/bin/sh
 # usage: shell-helpers.test.sh ROOT   (ROOT = Lerp dir or copy with bin/ assets/ tools/). Offline.
 R=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-repo=$(CDPATH='' cd -- "$R/../../.." 2>/dev/null && pwd || true)
-core_dir=${LERP_CORE_DIR:-${repo:+$repo/../core}}
+repo=$(CDPATH='' cd -- "$R/.." 2>/dev/null && pwd || true)
+core_dir=${LERP_CORE_DIR:-${repo:+$repo/../lerp/core}}
 BIN_DIR=$R/bin
 [ -d "$BIN_DIR" ] || BIN_DIR=$core_dir/bin
 lerp_dir=${repo:+$repo/../lerp}

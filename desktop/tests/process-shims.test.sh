@@ -11,12 +11,12 @@ set -u
 
 here=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
 lerp=$(CDPATH='' cd -- "$here/.." && pwd)
-repo=$(CDPATH='' cd -- "$lerp/../../.." && pwd)
+repo=$(CDPATH='' cd -- "$lerp/.." && pwd)
 lerp_dir=$repo/../lerp
 if [ -n "${LERP_DIR:-}" ] && [ ! -d "$LERP_DIR/plugins/builtin" ] && [ ! -f "$LERP_DIR/shell.qml" ]; then
   lerp_dir=$LERP_DIR
 fi
-core_dir=${LERP_CORE_DIR:-$repo/../core}
+core_dir=${LERP_CORE_DIR:-$repo/../lerp/core}
 profile=$lerp_dir/bin/lerp-profile
 plugin=$core_dir/bin/lerp-plugin
 

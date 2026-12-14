@@ -4,8 +4,8 @@
 # icon theme, desktop file or Wayland session is used.
 set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-repo_root=$(CDPATH='' cd -- "$root/../../.." && pwd)
-core_dir=${LERP_CORE_DIR:-$repo_root/../core}
+repo_root=$(CDPATH='' cd -- "$root/.." && pwd)
+core_dir=${LERP_CORE_DIR:-$repo_root/../lerp/core}
 core_qml="$core_dir/qml/Lerp/Core"
 tmp=$(mktemp -d "/tmp/lerp-backend-app-helpers.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT INT TERM

@@ -50,7 +50,7 @@ if [ -n "$QMLLINT" ]; then
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/lerp-dialogs-lint.XXXXXX")
     trap 'rm -rf "$tmp"' EXIT INT TERM
     ln -s "$ROOT/desktop/ui" "$tmp/UI"
-    core_dir=${LERP_CORE_DIR:-$ROOT/../core}
+    core_dir=${LERP_CORE_DIR:-$ROOT/../lerp/core}
     mkdir -p "$tmp/Lerp"
     [ -d "$core_dir/qml/Lerp/Core" ] && ln -s "$core_dir/qml/Lerp/Core" "$tmp/Lerp/Core"
     out="$tmp/out"

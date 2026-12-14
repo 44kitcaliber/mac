@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const REPO_ROOT = path.resolve(__dirname, '../../../..');
+const REPO_ROOT = path.resolve(__dirname, '../..');
 const SHELL_ROOT = path.resolve(__dirname, '..');
 
 function isShellDir(dir) {
@@ -19,7 +19,7 @@ function resolveSibling(envVar, siblingName, marker, legacyEnvVar) {
 }
 
 function coreDir() {
-  return resolveSibling('LERP_CORE_DIR', 'core', 'qml/Lerp/Core');
+  return resolveSibling('LERP_CORE_DIR', 'lerp/core', 'qml/Lerp/Core');
 }
 
 function coreQmlDir() {

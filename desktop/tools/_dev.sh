@@ -8,9 +8,9 @@ lerp_resolve_dev() {
         _self=$_resolved
     fi
     LERP_TOOLS_DIR=$(CDPATH='' cd -- "$(dirname -- "$_self")" && pwd)
-    LERP_REPO_ROOT=$(CDPATH='' cd -- "$LERP_TOOLS_DIR/../../../.." 2>/dev/null && pwd || true)
+    LERP_REPO_ROOT=$(CDPATH='' cd -- "$LERP_TOOLS_DIR/../.." 2>/dev/null && pwd || true)
 
-    _core_dir=${LERP_CORE_DIR:-${LERP_REPO_ROOT:+$LERP_REPO_ROOT/../core}}
+    _core_dir=${LERP_CORE_DIR:-${LERP_REPO_ROOT:+$LERP_REPO_ROOT/../lerp/core}}
     if [ -n "$_core_dir" ] && [ -d "$_core_dir/qml/Lerp/Core" ]; then
         LERP_CORE_DIR=$(CDPATH='' cd -- "$_core_dir" && pwd)
         export LERP_CORE_DIR

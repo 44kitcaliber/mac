@@ -7,7 +7,7 @@ if command -v readlink >/dev/null 2>&1; then
     [ -n "$resolved" ] && self=$resolved
 fi
 dir=$(CDPATH='' cd -- "$(dirname -- "$self")" && pwd)
-root=$(CDPATH='' cd -- "$dir/../../../.." 2>/dev/null && pwd || true)
+root=$(CDPATH='' cd -- "$dir/../.." 2>/dev/null && pwd || true)
 dev=${LERP_DEV:-}
 if [ -z "$dev" ] && command -v lerp-dev >/dev/null 2>&1; then
     dev=$(command -v lerp-dev)
