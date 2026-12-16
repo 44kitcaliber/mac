@@ -9,6 +9,7 @@ Scope {
 
     // ScriptModel preserves delegate identity by key across rebuilds while visible data reads localMap.
     property var dockValues: []
+    property var _keyObjs: ({})
     readonly property alias model: dockModel
     ScriptModel { id: dockModel; values: lm.dockValues; objectProp: "key" }
 
@@ -94,7 +95,16 @@ Scope {
             for (var mi = 0; mi < list.length; mi++) map[list[mi].key] = list[mi];
             localMap = map;
             localItems = list;
-            dockValues = list.map(function (it) { return { key: it.key }; });
+            var nextObjs = {};
+            var vals = [];
+            for (var vi = 0; vi < list.length; vi++) {
+                var k = list[vi].key;
+                var obj = _keyObjs[k] || { key: k };
+                nextObjs[k] = obj;
+                vals.push(obj);
+            }
+            _keyObjs = nextObjs;
+            dockValues = vals;
         }
     }
 

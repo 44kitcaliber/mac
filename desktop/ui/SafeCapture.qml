@@ -97,6 +97,10 @@ ScreencopyView {
             missTicks = 0;
             tries = 0;
             dead = false;
+            if (priming) {
+                primeT.stop();
+                priming = false;
+            }
             wakeT.stop();
             return;
         }
@@ -167,8 +171,8 @@ ScreencopyView {
 
     onHasContentChanged: _syncContent()
     onImplicitWidthChanged: _syncContent()
-    onWidthChanged: heal()
-    onHeightChanged: heal()
+    onWidthChanged: if (dead && !hasContent && width > 0 && height > 0) heal()
+    onHeightChanged: if (dead && !hasContent && width > 0 && height > 0) heal()
 
     Timer {
         id: primeT

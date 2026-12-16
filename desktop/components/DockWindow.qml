@@ -192,7 +192,6 @@ PanelWindow {
     Connections { target: ToplevelManager.toplevels; function onValuesChanged() { rectTimer.restart(); } }
     Connections { target: win.host; function onRebuildTickChanged() { rectTimer.restart(); } }
     Connections { target: ui; function onTuckedChanged() { rectTimer.restart(); } }
-    Connections { target: hh; function onHoveredChanged() { rectTimer.restart(); } }
     Connections {
         target: rep
         function onItemAdded() { rectTimer.restart(); }

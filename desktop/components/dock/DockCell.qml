@@ -102,7 +102,7 @@ Item {
         iconTintColor: cell.dockWindow.dIconTintColor
         iconTintStrength: cell.dockWindow.dIconTintStrength
         surfaceX: cell.dockUi.strength <= 0.01 ? (cell.dockBar.x + cell.dockRow.x + cell.x) : 0
-        surfaceY: cell.dockUi.strength <= 0.01 ? (cell.dockBar.y + cell.dockRow.y) : 0
+        surfaceY: cell.dockUi.strength <= 0.01 ? (cell.dockBar.targetY + cell.dockRow.y) : 0
     }
 
     Connections {

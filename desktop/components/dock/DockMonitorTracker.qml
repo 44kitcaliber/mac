@@ -62,13 +62,44 @@ Scope {
         }
     }
 
+    function _monDataEqual(a, b) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        for (var i = 0; i < a.length; i++) {
+            var ma = a[i], mb = b[i];
+            if (!ma || !mb) return false;
+            if (ma.id !== mb.id || ma.name !== mb.name
+                || ma.x !== mb.x || ma.y !== mb.y
+                || ma.width !== mb.width || ma.height !== mb.height
+                || ma.scale !== mb.scale || ma.transform !== mb.transform)
+                return false;
+            var awA = ma.activeWorkspace ? ma.activeWorkspace.id : undefined;
+            var awB = mb.activeWorkspace ? mb.activeWorkspace.id : undefined;
+            var swA = ma.specialWorkspace ? ma.specialWorkspace.id : undefined;
+            var swB = mb.specialWorkspace ? mb.specialWorkspace.id : undefined;
+            if (awA !== awB || swA !== swB) return false;
+        }
+        return true;
+    }
+
+    function _busyEqual(a, b) {
+        if (!a || !b) return a === b;
+        var ka = Object.keys(a), kb = Object.keys(b);
+        if (ka.length !== kb.length) return false;
+        for (var i = 0; i < ka.length; i++) {
+            if (!!a[ka[i]] !== !!b[ka[i]]) return false;
+        }
+        return true;
+    }
+
     Connections {
         target: HyprlandRequest
         function onFinished(requestId, reply, ok) {
             if (requestId === tracker._monReqId) {
                 tracker._monReqId = 0;
                 tracker._haveMon = true;
-                tracker.monData = tracker._parseArray(ok, reply);
+                var parsedMon = tracker._parseArray(ok, reply);
+                if (!tracker._monDataEqual(tracker.monData, parsedMon))
+                    tracker.monData = parsedMon;
                 if (tracker._haveCli) tracker.computeBusy(tracker._pendingClients);
             } else if (requestId === tracker._cliReqId) {
                 tracker._cliReqId = 0;
@@ -123,7 +154,8 @@ Scope {
                 }
             }
         }
-        busyMonitors = busy;
+        if (!_busyEqual(busyMonitors, busy))
+            busyMonitors = busy;
     }
 
     function monitorSnapshot(name) {
@@ -218,6 +250,7 @@ Scope {
         target: Hyprland
         function onRawEvent(event) {
             if (!event || tracker._layoutEvents[event.name] !== true) return;
+            busyDebounce.interval = (event.name === "minimize" || event.name === "minimized") ? 180 : 80;
             busyDebounce.restart();
             if (event.name !== "windowgeom" && tracker.host) tracker.host.scheduleWindowTick();
         }

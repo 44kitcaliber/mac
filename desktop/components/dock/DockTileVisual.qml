@@ -93,6 +93,7 @@ Item {
                                               : 1
         readonly property int texPx: Math.max(1, Math.round(magPhysPx / providerScale))
         sourceSize: Qt.size(texPx, texPx)
+        fixedTextureSize: Qt.size(texPx, texPx)
         mipmap: magPhysPx > restPhysPx * 1.85
         tintEnabled: vis.isAppTile && !vis.iconTint
         tintPressed: vis.pressed ? 1.0 : 0.0
@@ -132,6 +133,7 @@ Item {
                   ? null : ((!vis.tucked && vis.windowVisible) ? vis.heldTl : null)
             graceMs: 400
             wantLive: false
+            targetFps: 10
             readonly property real ar: (implicitWidth > 0 && implicitHeight > 0)
                                        ? implicitWidth / implicitHeight : 4 / 3
             width: vis.useThumb ? Math.min(th.width, th.height * ar) : 0

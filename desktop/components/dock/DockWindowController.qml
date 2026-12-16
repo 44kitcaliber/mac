@@ -99,6 +99,12 @@ Scope {
             if (tl.activate) tl.activate();
             return;
         }
+        // Use compositor-pushed toplevel state to avoid two IPC round-trips on click.
+        if (typeof tl.minimized === "boolean" && typeof tl.activated === "boolean") {
+            if (!tl.minimized && tl.activated) _dispatchMinimize(addr);
+            else _dispatchFocus(addr);
+            return;
+        }
         var sock = Hyprland.requestSocketPath;
         if (!sock) {
             _fallbackFocusOrToggle(tl, addr);
@@ -357,7 +363,7 @@ Scope {
             });
         }
         var keep = [];
-        for (var ki = 0; ki < winIdList.length; ki++) if (liveWins.indexOf(winIdList[ki].tl) >= 0) keep.push(winIdList[ki]);
+        for (var ki = 0; ki < winIdList.length; ki++) if (tls.indexOf(winIdList[ki].tl) >= 0) keep.push(winIdList[ki]);
         winIdList = keep;
 
         return {
