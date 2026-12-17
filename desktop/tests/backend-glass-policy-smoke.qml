@@ -170,8 +170,8 @@ Item {
             [Hyprland.requestSocketPath, "getoption decoration:lerp_liquid:enabled"],
             "the getoption probe changed");
         check(blurLog().length >= 1, "completion must push the window blur");
-        jeq(parseBlur(lastOf(blurLog())), [2, 2],
-            "the default unsupported window blur must be size 2 / passes 2");
+        jeq(parseBlur(lastOf(blurLog())), [1, 2],
+            "the default unsupported window blur must be size 1 / passes 2");
         eq(materialLog().length, 0, "an unsupported completion must not push the material");
 
         eq(gp.mode, "liquid", "default mode");
@@ -192,7 +192,7 @@ Item {
         close(gp.windowBlur, 40, "windowBlur default");
         close(gp.hyprBlurAmount, 5, "unsupported hyprBlurAmount must follow blur");
         eq(gp.hyprBlurPasses, 2, "default hyprBlurPasses");
-        eq(gp.hyprBlurSize, 2, "default hyprBlurSize");
+        eq(gp.hyprBlurSize, 1, "default hyprBlurSize");
         close(gp.nativeThickness, 38.4, "default nativeThickness");
         close(gp.nativeSaturation, 1.0, "unsupported liquid uses frost nativeSaturation");
         close(gp.nativeTint, 0.42, "nativeTint");
@@ -654,11 +654,11 @@ Item {
         setSupported(true);
         var cases = [
             [0, 1, 1],
-            [5, 2, 2],
-            [19.9, 2, 8],
-            [20, 2, 4],
-            [40, 2, 8],
-            [80, 3, 16]
+            [5, 2, 1],
+            [19.9, 2, 5],
+            [20, 3, 3],
+            [40, 3, 5],
+            [80, 4, 6]
         ];
         for (var i = 0; i < cases.length; i++) {
             Settings.apply(glassWith({ windowBlur: cases[i][0], blur: 70 }), barWith({}));
@@ -683,21 +683,21 @@ Item {
         setSupported(false);
         Settings.apply(glassWith({ blur: 40, windowBlur: 5 }), barWith({}));
         close(gp.hyprBlurAmount, 40, "unsupported amount must follow blur");
-        eq(gp.hyprBlurPasses, 2, "unsupported blur 40 passes");
-        eq(gp.hyprBlurSize, 8, "unsupported blur 40 size");
+        eq(gp.hyprBlurPasses, 3, "unsupported blur 40 passes");
+        eq(gp.hyprBlurSize, 5, "unsupported blur 40 size");
         resetLogs();
         gp.applyHyprBlur();
-        jeq(parseBlur(lastOf(blurLog())), [8, 2], "unsupported blur 40 dispatch");
+        jeq(parseBlur(lastOf(blurLog())), [5, 3], "unsupported blur 40 dispatch");
         Settings.apply(glassWith({ blur: 5, windowBlur: 80 }), barWith({}));
         close(gp.hyprBlurAmount, 5, "unsupported amount must ignore windowBlur");
         eq(gp.hyprBlurPasses, 2, "unsupported blur 5 passes");
-        eq(gp.hyprBlurSize, 2, "unsupported blur 5 size");
+        eq(gp.hyprBlurSize, 1, "unsupported blur 5 size");
 
         setSupported(true);
         Settings.apply({ enabled: false, style: "frost", windowBlur: 20 }, barWith({}));
         close(gp.hyprBlurAmount, 20, "supported windowBlur applies even with glass off");
-        eq(gp.hyprBlurPasses, 2, "supported off blur passes");
-        eq(gp.hyprBlurSize, 4, "supported off blur size");
+        eq(gp.hyprBlurPasses, 3, "supported off blur passes");
+        eq(gp.hyprBlurSize, 3, "supported off blur size");
 
         Settings.apply(glassWith({ windowBlur: 5 }), barWith({}));
         gp.flushCompositor();
@@ -705,7 +705,7 @@ Item {
         Settings.setGlass("windowBlur", 20);
         gp.flushCompositor();
         check(blurLog().length >= 1, "a windowBlur change did not push window blur");
-        jeq(parseBlur(lastOf(blurLog())), [4, 2],
+        jeq(parseBlur(lastOf(blurLog())), [3, 3],
             "the automatic windowBlur push must use the new size/passes");
     }
 
@@ -803,7 +803,7 @@ Item {
         eq(reloadDetect.length, 1, "configreloaded must re-detect");
         check(blurLog().length >= 1, "configreloaded must re-push window blur");
         check(materialLog().length >= 1, "configreloaded must re-push the material");
-        jeq(parseBlur(lastOf(blurLog())), [8, 2], "configreloaded window blur");
+        jeq(parseBlur(lastOf(blurLog())), [5, 3], "configreloaded window blur");
 
         resetLogs();
         Hyprland.rawEvent({ name: "workspace" });
