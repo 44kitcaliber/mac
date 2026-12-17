@@ -981,13 +981,13 @@ Scope {
             }
 
             LazyLoader {
-                active: root.spotlightEnabled && barWin.panelRef.pop === "spot"
+                active: root.spotlightEnabled
                 DismissWindow {
                     screenInfo: perScreen.modelData
                     panel: barWin.panelRef
                     layerNamespace: "lerp-spotlight-dismiss"
                     ignoreExclusion: true
-                    active: true
+                    active: barWin.panelRef.pop === "spot"
                 }
             }
 
