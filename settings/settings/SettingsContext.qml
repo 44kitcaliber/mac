@@ -26,7 +26,7 @@ QtObject {
     readonly property var defaultCcControls: Helpers.defaultCcControls
 
     readonly property string configDir: ctx.store ? ctx.store.configHome + "/lerp" : ""
-    property string version: "0.5.1"
+    property string version: "0.1.0"
     readonly property string versionPath: Paths.fromFileUrl(Qt.resolvedUrl("../VERSION"))
     property FileView versionFile: FileView {
         path: ctx.versionPath
