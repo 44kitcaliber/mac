@@ -656,8 +656,8 @@ Item {
             [0, 1, 1],
             [5, 2, 2],
             [19.9, 2, 8],
-            [20, 3, 4],
-            [40, 3, 8],
+            [20, 2, 4],
+            [40, 2, 8],
             [80, 3, 16]
         ];
         for (var i = 0; i < cases.length; i++) {
@@ -683,11 +683,11 @@ Item {
         setSupported(false);
         Settings.apply(glassWith({ blur: 40, windowBlur: 5 }), barWith({}));
         close(gp.hyprBlurAmount, 40, "unsupported amount must follow blur");
-        eq(gp.hyprBlurPasses, 3, "unsupported blur 40 passes");
+        eq(gp.hyprBlurPasses, 2, "unsupported blur 40 passes");
         eq(gp.hyprBlurSize, 8, "unsupported blur 40 size");
         resetLogs();
         gp.applyHyprBlur();
-        jeq(parseBlur(lastOf(blurLog())), [8, 3], "unsupported blur 40 dispatch");
+        jeq(parseBlur(lastOf(blurLog())), [8, 2], "unsupported blur 40 dispatch");
         Settings.apply(glassWith({ blur: 5, windowBlur: 80 }), barWith({}));
         close(gp.hyprBlurAmount, 5, "unsupported amount must ignore windowBlur");
         eq(gp.hyprBlurPasses, 2, "unsupported blur 5 passes");
@@ -696,7 +696,7 @@ Item {
         setSupported(true);
         Settings.apply({ enabled: false, style: "frost", windowBlur: 20 }, barWith({}));
         close(gp.hyprBlurAmount, 20, "supported windowBlur applies even with glass off");
-        eq(gp.hyprBlurPasses, 3, "supported off blur passes");
+        eq(gp.hyprBlurPasses, 2, "supported off blur passes");
         eq(gp.hyprBlurSize, 4, "supported off blur size");
 
         Settings.apply(glassWith({ windowBlur: 5 }), barWith({}));
@@ -705,7 +705,7 @@ Item {
         Settings.setGlass("windowBlur", 20);
         gp.flushCompositor();
         check(blurLog().length >= 1, "a windowBlur change did not push window blur");
-        jeq(parseBlur(lastOf(blurLog())), [4, 3],
+        jeq(parseBlur(lastOf(blurLog())), [4, 2],
             "the automatic windowBlur push must use the new size/passes");
     }
 
@@ -803,7 +803,7 @@ Item {
         eq(reloadDetect.length, 1, "configreloaded must re-detect");
         check(blurLog().length >= 1, "configreloaded must re-push window blur");
         check(materialLog().length >= 1, "configreloaded must re-push the material");
-        jeq(parseBlur(lastOf(blurLog())), [8, 3], "configreloaded window blur");
+        jeq(parseBlur(lastOf(blurLog())), [8, 2], "configreloaded window blur");
 
         resetLogs();
         Hyprland.rawEvent({ name: "workspace" });
