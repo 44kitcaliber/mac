@@ -29,7 +29,7 @@ ModeBody {
     readonly property bool searching: query.trim() !== ""
     readonly property int clampedSel: items.length > 0 ? Math.max(0, Math.min(selectedIndex, items.length - 1)) : -1
     readonly property var currentEntry: clampedSel >= 0 ? items[clampedSel] : null
-    readonly property real preferredHeight: 54 + 46 + gridRows * cell + 44
+    readonly property real preferredHeight: 48 + 46 + gridRows * cell + 44
 
     function scrollToSelected() {
         if (clampedSel >= 0)

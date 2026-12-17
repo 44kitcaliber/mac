@@ -87,8 +87,8 @@ ModeBody {
         return allAppsAlpha;
     }
     readonly property real preferredHeight: listView
-        ? Math.max(320, Math.min(520, 54 + (showHomeLayout ? 44 : 0) + filteredApps.length * 44 + 20))
-        : 548
+        ? Math.max(320, Math.min(520, 48 + (showHomeLayout ? 44 : 0) + filteredApps.length * 44 + 20))
+        : 542
     readonly property int cellW: Math.floor((width - 32) / 7)
     readonly property int cellH: 98
 
@@ -245,7 +245,7 @@ ModeBody {
             Rectangle {
                 anchors.fill: parent
                 anchors.topMargin: 2; anchors.bottomMargin: 2
-                radius: 11
+                radius: 12
                 color: host.accent
                 opacity: alr.sel ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.fast } }
@@ -262,7 +262,7 @@ ModeBody {
                 elide: Text.ElideRight
                 text: alr.e.name
                 color: alr.sel ? "white" : barPal.fg
-                font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 14
+                font.family: host.fontForWeight(Font.Medium, barPal.fam); font.pixelSize: 14; font.weight: Font.Medium
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 14

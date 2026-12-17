@@ -150,6 +150,8 @@ PanelWindow {
             z: 10
             readonly property int homeW: Math.min(640, Math.max(360, Math.floor((spotRoot.width - 48) / Math.max(0.5, spot.uiS))))
             readonly property int appsGridW: Math.min(792, Math.max(homeW, Math.floor((spotRoot.width - 48) / Math.max(0.5, spot.uiS))))
+            readonly property int headerH: 48
+            readonly property real cardCornerR: 24
             property bool appsListView: false
             property string appsCat: ""
             property string appsHoverName: ""
@@ -177,7 +179,8 @@ PanelWindow {
             }
 
             readonly property int barH: panel.barH !== undefined ? panel.barH : host.barH
-            readonly property real maxPanelH: Math.max(240, (spotRoot.height - spot.barH - 48) / Math.max(0.5, spot.uiS))
+            readonly property real anchorY: Math.max(spot.barH + 16, Math.min(Math.round(spotRoot.height * 0.24), Math.round((spotRoot.height - 542 * uiS) / 2)))
+            readonly property real maxPanelH: Math.max(240, (spotRoot.height - spot.anchorY - 24) / Math.max(0.5, spot.uiS))
             readonly property var appsBody: appsBodyLoader.item
             readonly property var actionsBody: actionsBodyLoader.item
             readonly property var clipBody: clipBodyLoader.item
@@ -198,7 +201,7 @@ PanelWindow {
             }
             height: panel.spFull ? fullCard.height : (resPanel.visible ? resPanel.y + resPanel.height : spRow.height)
             readonly property real openH: panel.spFull ? targetPanelH : (resPanel.visible ? resPanel.y + resPanel.targetH : spRow.height)
-            readonly property real targetY: Math.max(spot.barH + 16, Math.min(Math.round(spotRoot.height * 0.24), Math.round((spotRoot.height - openH * uiS) / 2)))
+            readonly property real targetY: spot.anchorY
             x: Math.round((spotRoot.width - width) / 2)
             y: targetY
             Behavior on y {
@@ -299,13 +302,14 @@ PanelWindow {
 
             SpotlightResultsPanel {
                 id: resPanel
-                x: Math.round((spot.width - spot.homeW) / 2) - pad
-                y: -pad
+                x: Math.round((spot.width - spot.homeW) / 2)
+                y: 0
                 host: spotWin.host
                 panel: spotWin.panel
                 barPal: spotWin.barPal
                 glassCtx: spg
                 homeW: spot.homeW
+                cornerR: spot.cardCornerR
                 maxPanelH: spot.maxPanelH
                 searchRowHeight: spRow.height
                 entering: spotWin.entering
@@ -318,16 +322,12 @@ PanelWindow {
                 z: 3
                 x: 0; y: 0
                 width: spot.width
-                height: panel.spFull ? spot.targetPanelH : 48
+                height: panel.spFull ? spot.targetPanelH : spot.headerH
                 Behavior on height {
                     enabled: spot.vis > 0.99
                     NumberAnimation { duration: host.reduceMotion ? 0 : Theme.slow; easing.type: Easing.OutCubic }
                 }
-                property real cornerR: panel.spFull ? 28 : 24
-                Behavior on cornerR {
-                    enabled: spot.vis > 0.99
-                    NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic }
-                }
+                readonly property real cornerR: spot.cardCornerR
                 opacity: panel.spFull ? 1 : 0
                 visible: opacity > 0.001
                 Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
@@ -339,6 +339,7 @@ PanelWindow {
                     id: modeHeader
                     x: 0; y: 0
                     width: parent.width
+                    height: spot.headerH
                     host: spotWin.host
                     panel: spotWin.panel
                     barPal: spotWin.barPal
@@ -363,9 +364,9 @@ PanelWindow {
 
                 Item {
                     id: modeContentHost
-                    x: 0; y: 54
+                    x: 0; y: spot.headerH
                     width: parent.width
-                    height: Math.max(0, parent.height - 54)
+                    height: Math.max(0, parent.height - spot.headerH)
                     clip: true
 
                     Connections {
@@ -414,7 +415,7 @@ PanelWindow {
                                     spot.appsMenu = false;
                                     spot.appsCtxEntry = entry;
                                     spot.appsCtxX = Math.min(fullCard.width - 172, Math.max(12, cx));
-                                    spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(58, cy));
+                                    spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(spot.headerH + 4, cy));
                                 }
                                 onPinDragStarted: function (cell, x, y, src) { appPinGhost.start(cell.e, x, y, src); }
                                 onPinDragMoved: function (x, y) { appPinGhost.move(x, y); }

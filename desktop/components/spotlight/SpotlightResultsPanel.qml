@@ -11,6 +11,7 @@ Item {
     required property var barPal
     required property var glassCtx
     required property int homeW
+    property real cornerR: 24
     required property real maxPanelH
     required property real searchRowHeight
     required property bool entering
@@ -18,7 +19,7 @@ Item {
     required property int stepCap
 
     readonly property int pad: 8
-    readonly property int listTop: pad + searchRowHeight + 4
+    readonly property int listTop: searchRowHeight + 6
     readonly property var items: panel.spFull ? [] : panel.spResults
     readonly property int liveRows: items.length > 0
         ? Math.min(items.length, /^(file|find)\s+/i.test(panel.spQuery) ? 5 : 99)
@@ -33,7 +34,7 @@ Item {
         else if (top + 46 > resFlick.contentY + vh) resFlick.contentY = top + 46 - vh;
     }
 
-    width: homeW + 2 * pad
+    width: homeW
     opacity: (!panel.spFull && items.length > 0) ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: host.reduceMotion ? 0 : 160; easing.type: Easing.OutCubic } }
@@ -42,12 +43,18 @@ Item {
     height: targetH
     Behavior on height { enabled: resPanel.visible; NumberAnimation { duration: host.reduceMotion ? 0 : Theme.base; easing.type: Easing.OutCubic } }
 
-    GGlass { anchors.fill: parent; gx: resPanel.glassCtx; cornerR: 28; analytical: false }
-    MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: 28; dark: host.panelDarkMode; tint: host.menuBorderColor }
+    GGlass { anchors.fill: parent; gx: resPanel.glassCtx; cornerR: resPanel.cornerR; analytical: false }
+    MenuBorder { visible: !Theme.glassCompositorRim; amount: 0.3; anchors.fill: parent; cornerR: resPanel.cornerR; dark: host.panelDarkMode; tint: host.menuBorderColor }
+
+    Rectangle {
+        x: 0; y: resPanel.searchRowHeight - 1
+        width: parent.width; height: 1
+        color: barPal.sep
+    }
 
     Item {
-        x: 8; y: resPanel.listTop
-        width: parent.width - 16
+        x: 10; y: resPanel.listTop
+        width: parent.width - 20
         height: parent.height - resPanel.listTop - resPanel.pad
         clip: true
 
@@ -62,8 +69,8 @@ Item {
             Behavior on contentY { enabled: !resFlick.moving && !resFlick.dragging; NumberAnimation { duration: host.reduceMotion ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
 
             Rectangle {
-                y: resPanel.selIdx * 46
-                width: parent.width; height: 46; radius: 14
+                y: resPanel.selIdx * 46 + 2
+                width: parent.width; height: 42; radius: 12
                 color: (resPanel.items[resPanel.selIdx] && resPanel.items[resPanel.selIdx].confirm === true
                         && panel.armed === resPanel.items[resPanel.selIdx].title) ? "#FF453A" : host.accent
                 Behavior on y { NumberAnimation { duration: host.reduceMotion ? 0 : Theme.fast; easing.type: Easing.OutCubic } }
@@ -126,7 +133,7 @@ Item {
                             elide: Text.ElideRight
                             text: rr.armedNow ? I18n.tr("Press Return again to confirm") : ((rr.modelData && rr.modelData.title) ? rr.modelData.title : "")
                             color: rr.sel ? "white" : barPal.fg
-                            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 14
+                            font.family: host.fontForWeight(Font.Medium, barPal.fam); font.pixelSize: 14; font.weight: Font.Medium
                         }
                         Text {
                             id: rowSub
@@ -136,8 +143,8 @@ Item {
                             width: rr.twoLine ? parent.width - 54 - 16 : Math.min(implicitWidth, parent.width * 0.4)
                             elide: rr.twoLine ? Text.ElideMiddle : Text.ElideRight
                             text: (rr.modelData && rr.modelData.sub) ? rr.modelData.sub : ""
-                            color: rr.sel ? Qt.rgba(1, 1, 1, 0.8) : barPal.fg2
-                            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: rr.twoLine ? 11 : 12
+                            color: rr.sel ? Qt.rgba(1, 1, 1, 0.80) : barPal.fg3
+                            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 12
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -157,7 +164,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 2
             anchors.top: parent.top
-            anchors.topMargin: resPanel.listTop + 4
+            anchors.topMargin: 4
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 6
             dark: host.panelDarkMode

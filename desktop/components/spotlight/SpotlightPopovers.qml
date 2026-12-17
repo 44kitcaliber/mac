@@ -32,7 +32,7 @@ Item {
     OverlayPopover {
         visible: panel.spMode === "apps" && popovers.appsMenu
         darkMode: host.panelDarkMode
-        x: parent.width - width - 14; y: 48
+        x: parent.width - width - 12; y: 44
         width: 152; height: 92
         Text {
             x: 10; height: 20
@@ -93,7 +93,7 @@ Item {
     OverlayPopover {
         visible: panel.spMode === "clip" && panel.clipMenu
         darkMode: host.panelDarkMode
-        x: parent.width - width - 14; y: 48
+        x: parent.width - width - 12; y: 44
         width: 230; height: 3 * 34 + 12
         spacing: 0
         Repeater {

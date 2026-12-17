@@ -97,7 +97,7 @@ Item {
             kind: "search"; color: barPal.fg2
         }
         MorphText {
-            x: spInput.x + 3
+            x: spInput.x + 2
             width: spInput.width
             anchors.verticalCenter: parent.verticalCenter
             visible: spInput.text === ""

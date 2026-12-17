@@ -31,12 +31,12 @@ Item {
     function clearInput() { modeInput.text = ""; }
     function focusInput() { modeInput.forceActiveFocus(); }
 
-    height: 54
+    height: 48
 
     BarGlyph {
-        x: 20
+        x: 18
         anchors.verticalCenter: parent.verticalCenter
-        width: 20; height: 20
+        width: 18; height: 18
         kind: modeHeader.modeGlyph
         color: barPal.fg2
     }
@@ -44,10 +44,10 @@ Item {
     Rectangle {
         id: modeChip
         visible: modeHeader.activeChipLabel !== ""
-        x: 50
+        x: 46
         anchors.verticalCenter: parent.verticalCenter
-        width: visible ? (modeChipText.implicitWidth + 20) : 0
-        height: 28
+        width: visible ? (modeChipText.implicitWidth + 18) : 0
+        height: 26
         radius: 8
         color: host.panelDarkMode ? Qt.rgba(1, 1, 1, chipMa.containsMouse ? 0.22 : 0.14) : Qt.rgba(0, 0, 0, chipMa.containsMouse ? 0.14 : 0.08)
         Behavior on color { ColorAnimation { duration: host.reduceMotion ? 0 : Theme.fast } }
@@ -56,7 +56,7 @@ Item {
             anchors.centerIn: parent
             text: modeHeader.activeChipLabel
             color: barPal.fg
-            font.family: host.fontForWeight(Font.Medium, barPal.fam); font.pixelSize: 15; font.weight: Font.Medium
+            font.family: host.fontForWeight(Font.Medium, barPal.fam); font.pixelSize: 13; font.weight: Font.Medium
         }
         MouseArea {
             id: chipMa
@@ -75,7 +75,7 @@ Item {
         x: modeChip.x + modeChip.width + 8
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? Math.min(modeGhostText.implicitWidth + 18, 220) : 0
-        height: 28
+        height: 26
         radius: 8
         color: host.panelDarkMode ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
         Text {
@@ -85,7 +85,7 @@ Item {
             elide: Text.ElideRight
             text: "\u2014 " + modeHeader.appsHoverName
             color: barPal.fg2
-            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 15
+            font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 13
         }
     }
 
@@ -94,20 +94,20 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: modeInput.text === "" && modeHeader.activeChipLabel === ""
         text: modeHeader.modePlaceholder
-        color: barPal.fg3
-        font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 21
+        color: barPal.fg2
+        font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 17
     }
 
     TextInput {
         id: modeInput
-        x: modeChip.visible ? (modeChip.x + modeChip.width + 10) : 50
-        width: Math.max(40, parent.width - x - (modeHeader.hasMenuBtn ? 54 : 24) - (modeClear.visible ? 28 : 0))
+        x: modeChip.visible ? (modeChip.x + modeChip.width + 8) : 46
+        width: Math.max(40, parent.width - x - (modeHeader.hasMenuBtn ? 50 : 20) - (modeClear.visible ? 28 : 0))
         anchors.verticalCenter: parent.verticalCenter
         clip: true
         color: barPal.fg
         selectionColor: host.accent
         selectedTextColor: "white"
-        font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 21
+        font.family: host.fontForWeight(Font.Normal, barPal.fam); font.pixelSize: 17
         onTextChanged: if (panel.spFull) panel.spSetQuery(text)
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Backspace && text === "" && modeHeader.activeChipLabel !== "") {
@@ -145,7 +145,7 @@ Item {
     ClearButton {
         id: modeClear
         anchors.right: parent.right
-        anchors.rightMargin: modeHeader.hasMenuBtn ? 50 : 18
+        anchors.rightMargin: modeHeader.hasMenuBtn ? 46 : 14
         anchors.verticalCenter: parent.verticalCenter
         shown: modeInput.text !== ""
         darkMode: host.panelDarkMode
@@ -157,7 +157,7 @@ Item {
     Item {
         visible: modeHeader.hasMenuBtn
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         width: 28; height: 28
         Rectangle {

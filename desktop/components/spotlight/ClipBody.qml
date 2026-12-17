@@ -48,7 +48,7 @@ ModeBody {
     readonly property string emptySub: host.clipState === "missing" ? "Install cliphist and wl-clipboard, then open this tab again"
         : (!host.clipHistory ? "Turn it on in System Settings \u2192 Menu Bar"
         : (panel.spQuery.trim() === "" && clipFilter === "all" && !host.clipLoading ? "Copy some text or an image and it will show up here" : ""))
-    readonly property real preferredHeight: 54 + 44 + (filteredItems.length > 0 ? shown * rowH + 14 : 130)
+    readonly property real preferredHeight: 48 + 44 + (filteredItems.length > 0 ? shown * rowH + 14 : 130)
 
     Row {
         x: 16; y: 10

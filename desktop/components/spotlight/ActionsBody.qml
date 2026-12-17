@@ -22,7 +22,7 @@ ModeBody {
         ? allItems
         : allItems.filter(r => r && (r.confirm === true || r.glyph === "lock" || r.glyph === "moon"))
     readonly property int rowH: 52
-    readonly property real preferredHeight: Math.max(240, Math.min(500, 54 + 44 + 30 + filteredItems.length * rowH + 14))
+    readonly property real preferredHeight: Math.max(240, Math.min(500, 48 + 44 + 30 + filteredItems.length * rowH + 14))
 
     function scrollToSelected() {
         if (filteredItems.length > 0)
@@ -106,7 +106,7 @@ ModeBody {
             }
             Rectangle {
                 x: 12; anchors.verticalCenter: parent.verticalCenter
-                width: 32; height: 32; radius: 8
+                width: 32; height: 32; radius: 9
                 color: ar.sel ? Qt.rgba(1, 1, 1, 0.22) : actionsBody.badgeColor(ar.modelData ? ar.modelData.glyph : "")
                 BarGlyph {
                     anchors.centerIn: parent
