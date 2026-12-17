@@ -38,9 +38,12 @@ function plan(entries, owns, prev) {
     return { set: set, clear: clear, want: want };
 }
 
-// Single pinned dock also claims windows on monitors without a dock.
-function owns(mine, winMon, singleDockMonitor) {
-    return winMon === mine || (!!singleDockMonitor && mine === singleDockMonitor);
+// Single pinned dock (or the only active screen while a new window's monitor syncs) claims windows.
+function owns(mine, winMon, singleDockMonitor, onlyScreen) {
+    if (winMon === mine) return true;
+    if (!!singleDockMonitor && mine === singleDockMonitor) return true;
+    if (onlyScreen && !winMon) return true;
+    return false;
 }
 
 // Window-space icon rect with the tuck slide cancelled out.
@@ -53,4 +56,72 @@ function revealed(local, dockWin, dockY, revealedY) {
     };
 }
 
-if (typeof module !== "undefined") module.exports = { valid: valid, same: same, plan: plan, owns: owns, revealed: revealed };
+// Analytical surface-local rects for every non-leaving item in `items`.
+// Immune to appear/leave animations, pinGap, drag dx, and tuck slide; optionally
+// applies settled hover magnification when `layout.hover` ({ mx, effMag, magRadius }) is set.
+function restRects(items, layout) {
+    if (!Array.isArray(items) || !layout) return [];
+    var surfW = layout.surfaceWidth || 0;
+    var surfH = layout.surfaceHeight || 0;
+    var iconSize = layout.iconSize || 0;
+    if (surfW <= 0 || surfH <= 0 || iconSize <= 0) return [];
+
+    var spacing = layout.spacing || 0;
+    var sepWidth = layout.sepWidth || 0;
+    var hPad = layout.hPad || 0;
+    var topPad = layout.topPad || 0;
+    var bottomPad = layout.bottomPad || 0;
+    var margin = layout.margin || 0;
+    var pluginsRoom = layout.pluginsRoom || 0;
+    var bgHeight = iconSize + topPad + bottomPad;
+
+    var live = [], appCount = 0, sepCount = 0;
+    for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it || it.leaving) continue;
+        live.push({ item: it, isSep: it.kind === "sep", nA: appCount, nS: sepCount });
+        if (it.kind === "sep") sepCount++;
+        else appCount++;
+    }
+    var totalCount = live.length;
+    if (totalCount === 0) return [];
+
+    var restRowW = Math.max(0, appCount * iconSize + sepCount * sepWidth + (totalCount - 1) * spacing);
+    var hover = layout.hover;
+    var useHover = !!hover && isFinite(hover.mx) && hover.effMag > 1 && hover.magRadius > 0;
+    var refLeft = (surfW - restRowW - pluginsRoom) / 2;
+
+    var widths = [], rowW = 0;
+    for (var k = 0; k < live.length; k++) {
+        var entry = live[k];
+        var w = entry.isSep ? sepWidth : iconSize;
+        if (useHover && !entry.isSep) {
+            var c0 = entry.nA * (iconSize + spacing) + entry.nS * (sepWidth + spacing) + iconSize / 2;
+            var dist = Math.abs(hover.mx - refLeft - c0);
+            var f = dist < hover.magRadius ? 0.5 * (1 + Math.cos(Math.PI * dist / hover.magRadius)) : 0;
+            w = iconSize * (1 + (hover.effMag - 1) * f);
+        }
+        widths.push(w);
+        rowW += w;
+    }
+    rowW = Math.max(0, rowW + (totalCount - 1) * spacing);
+
+    var dockW = rowW + hPad * 2 + pluginsRoom;
+    var dockX = (surfW - dockW) / 2;
+    var revealedY = surfH - margin - bgHeight;
+    var dockWin = { x: dockX, y: revealedY };
+
+    var out = [], curX = 0;
+    for (var j = 0; j < live.length; j++) {
+        var cell = live[j];
+        var cw = widths[j];
+        if (!cell.isSep) {
+            var local = { x: hPad + curX, y: topPad + iconSize - cw, width: cw, height: cw };
+            out.push({ item: cell.item, rect: revealed(local, dockWin, revealedY, revealedY) });
+        }
+        curX += cw + spacing;
+    }
+    return out;
+}
+
+if (typeof module !== "undefined") module.exports = { valid: valid, same: same, plan: plan, owns: owns, revealed: revealed, restRects: restRects };

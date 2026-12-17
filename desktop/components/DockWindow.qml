@@ -159,46 +159,69 @@ PanelWindow {
         function onPinDragXChanged() { win.recomputePinGap(); }
         function onPinDragActiveChanged() { win.recomputePinGap(); }
     }
-    Component.onCompleted: { win.syncList(); win.host.setDockDropRect(win.screenInfo.name, win.dockDropRect); }
+    Component.onCompleted: { win.syncList(); win.host.setDockDropRect(win.screenInfo.name, win.dockDropRect); rectTimer.restart(); }
 
     property var rectsSent: []
     function reportRects() {
         var entries = [];
-        if (win.visible && win.mon && win.mon.name) {
-            for (var i = 0; i < rep.count; i++) {
-                var c = rep.itemAt(i);
-                if (!c || c.isSep || c.leavingCell || c.width <= 0) continue;
-                var md = c.cellData, tls = [];
+        if (win.visible && win.mon && win.mon.name && win.width > 0 && win.height > 0) {
+            var hover = (ui.active && !ui.dragging && win.dEffMag > 1)
+                ? { mx: ui.mx, effMag: win.dEffMag, magRadius: win.dMagRadius }
+                : null;
+            var placed = DockRects.restRects(win.localItems, {
+                surfaceWidth: win.width,
+                surfaceHeight: win.height,
+                iconSize: win.dIconSize,
+                spacing: win.dSpacing,
+                sepWidth: host.sepWidth,
+                hPad: host.hPad,
+                topPad: host.topPad,
+                bottomPad: host.bottomPad,
+                margin: win.dMargin,
+                pluginsRoom: win.dDockPluginsRoom,
+                hover: hover
+            });
+            for (var i = 0; i < placed.length; i++) {
+                var md = placed[i].item, tls = [];
                 if (md.kind === "win") { if (md.tl) tls = [md.tl]; }
                 else if (md.kind === "app" && md.running && md.key) tls = host.windowsFor(md.key);
                 if (tls.length === 0) continue;
-                // Report revealed icon rect so minimize animations target the icon even while tucked.
-                var r = DockRects.revealed(c.mapToItem(dock, 0, 0, c.width, c.height), dock.mapToItem(null, 0, 0),
-                                           dock.y, ui.height - win.dMargin - dock.height);
-                entries.push({ tls: tls, rect: r });
+                entries.push({ tls: tls, rect: placed[i].rect });
             }
         }
         var mine = win.mon.name || "";
+        var onlyScreen = (Quickshell.screens && Quickshell.screens.length === 1);
         var p = DockRects.plan(entries, function (tl) {
-            return DockRects.owns(mine, host.monitorNameOf(tl), host.monitor);
+            return DockRects.owns(mine, host.monitorNameOf(tl), host.monitor, onlyScreen);
         }, win.rectsSent);
         for (var a = 0; a < p.set.length; a++) {
-            try { p.set[a].tl.setRectangle(win, Qt.rect(p.set[a].rect.x, p.set[a].rect.y, p.set[a].rect.width, p.set[a].rect.height)); } catch (e) {}
+            var rr = p.set[a].rect;
+            try { p.set[a].tl.setRectangle(win, Qt.rect(Math.round(rr.x), Math.round(rr.y), Math.round(rr.width), Math.round(rr.height))); } catch (e) {}
         }
         for (var b = 0; b < p.clear.length; b++) { try { p.clear[b].unsetRectangle(); } catch (e2) {} }
         win.rectsSent = p.want;
     }
-    Timer { id: rectTimer; interval: 250; onTriggered: win.reportRects() }
+    Timer { id: rectTimer; interval: 16; onTriggered: win.reportRects() }
     Connections { target: ToplevelManager.toplevels; function onValuesChanged() { rectTimer.restart(); } }
-    Connections { target: win.host; function onRebuildTickChanged() { rectTimer.restart(); } }
-    Connections { target: ui; function onTuckedChanged() { rectTimer.restart(); } }
+    Connections { target: Hyprland.toplevels; function onValuesChanged() { rectTimer.restart(); } }
     Connections {
-        target: rep
-        function onItemAdded() { rectTimer.restart(); }
-        function onItemRemoved() { rectTimer.restart(); }
+        target: win.host
+        function onRebuildTickChanged() { rectTimer.restart(); }
+        function onMonDataChanged() { rectTimer.restart(); }
     }
+    Connections {
+        target: ui
+        function onTuckedChanged() { rectTimer.restart(); }
+        function onActiveChanged() { rectTimer.restart(); }
+        function onPendingTipCellChanged() { if (ui.active) rectTimer.restart(); }
+    }
+    onLocalSigChanged: rectTimer.restart()
     onWidthChanged: rectTimer.restart()
+    onHeightChanged: rectTimer.restart()
     onDIconSizeChanged: rectTimer.restart()
+    onDSpacingChanged: rectTimer.restart()
+    onDMarginChanged: rectTimer.restart()
+    onDDockPluginsRoomChanged: rectTimer.restart()
     Component.onDestruction: {
         for (var i = 0; i < win.rectsSent.length; i++) { try { win.rectsSent[i].tl.unsetRectangle(); } catch (e) {} }
     }
