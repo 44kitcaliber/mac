@@ -911,18 +911,19 @@ Scope {
             }
 
             LazyLoader {
-                active: Boolean(root.swOpen && barWin.panelRef.toastScreen)
+                active: true
                 DismissWindow {
                     screenInfo: perScreen.modelData
                     layerNamespace: "lerp-switcher-dismiss"
                     ignoreExclusion: true
-                    active: true
+                    active: Boolean(root.swOpen && barWin.panelRef.toastScreen)
                     onDismissed: root.swCancel()
                 }
             }
 
             DeferredLoader {
                 wantOpen: Boolean(root.swOpen && barWin.panelRef.toastScreen)
+                unloadMs: 20000
                 SwitcherWindow {
                     host: root
                     panel: barWin.panelRef
@@ -942,18 +943,19 @@ Scope {
             }
 
             LazyLoader {
-                active: Boolean(root.wpOpen && barWin.panelRef.toastScreen)
+                active: true
                 DismissWindow {
                     screenInfo: perScreen.modelData
                     layerNamespace: "lerp-wallpaper-dismiss"
                     ignoreExclusion: true
-                    active: true
+                    active: Boolean(root.wpOpen && barWin.panelRef.toastScreen)
                     onDismissed: WallpaperService.wpOpen = false
                 }
             }
 
             DeferredLoader {
                 wantOpen: Boolean(root.wpOpen && barWin.panelRef.toastScreen)
+                unloadMs: 20000
                 WallpaperPicker {
                     host: root
                     panel: barWin.panelRef
@@ -995,6 +997,7 @@ Scope {
             DeferredLoader {
                 id: spotWinLoader
                 wantOpen: root.spotlightEnabled && barWin.panelRef.pop === "spot"
+                unloadMs: 30000
                 SpotlightWindow {
                     host: root
                     panel: barWin.panelRef

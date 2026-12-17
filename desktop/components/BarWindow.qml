@@ -520,7 +520,7 @@ PanelWindow {
         PopoverLoader {
             id: kbPopLoader
             wantOpen: ui.pop === "kb"
-            unloadMs: 300
+            unloadMs: 30000
             sourceComponent: Component { KeyboardPopover { host: win.host; panel: ui; barPal: pal } }
         }
 
@@ -558,7 +558,7 @@ PanelWindow {
         PopoverLoader {
             id: notifPopLoader
             wantOpen: ui.pop === "notif"
-            unloadMs: 650
+            unloadMs: 30000
             sourceComponent: Component { NotificationCenter { host: win.host; panel: ui; barPal: pal } }
         }
         MenuPopover { id: menuPop; host: win.host; panel: ui; barPal: panelPal }
@@ -568,13 +568,13 @@ PanelWindow {
         PopoverLoader {
             id: calLoader
             wantOpen: ui.pop === "cal"
-            unloadMs: 300
+            unloadMs: 30000
             sourceComponent: Component { CalendarPopover { host: win.host; panel: ui; barPal: pal } }
         }
         PopoverLoader {
             id: ccLoader
             wantOpen: ui.pop === "cc"
-            unloadMs: 450
+            unloadMs: 30000
             sourceComponent: Component { ControlCenter { host: win.host; panel: ui; barPal: ccPal } }
         }
     }

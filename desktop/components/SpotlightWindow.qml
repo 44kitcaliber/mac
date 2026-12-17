@@ -178,12 +178,16 @@ PanelWindow {
 
             readonly property int barH: panel.barH !== undefined ? panel.barH : host.barH
             readonly property real maxPanelH: Math.max(240, (spotRoot.height - spot.barH - 48) / Math.max(0.5, spot.uiS))
+            readonly property var appsBody: appsBodyLoader.item
+            readonly property var actionsBody: actionsBodyLoader.item
+            readonly property var clipBody: clipBodyLoader.item
+            readonly property var emojiBody: emojiBodyLoader.item
             readonly property real targetPanelH: {
                 var raw = spRow.height;
-                if (panel.spMode === "apps") raw = appsBody.preferredHeight;
-                else if (panel.spMode === "actions") raw = actionsBody.preferredHeight;
-                else if (panel.spMode === "clip") raw = clipBody.preferredHeight;
-                else if (panel.spMode === "emoji") raw = emojiBody.preferredHeight;
+                if (panel.spMode === "apps") raw = spot.appsBody ? spot.appsBody.preferredHeight : spRow.height;
+                else if (panel.spMode === "actions") raw = spot.actionsBody ? spot.actionsBody.preferredHeight : spRow.height;
+                else if (panel.spMode === "clip") raw = spot.clipBody ? spot.clipBody.preferredHeight : spRow.height;
+                else if (panel.spMode === "emoji") raw = spot.emojiBody ? spot.emojiBody.preferredHeight : spRow.height;
                 return Math.min(maxPanelH, raw);
             }
             readonly property real targetW: (panel.spMode === "apps" && !appsListView) ? appsGridW : homeW
@@ -339,14 +343,14 @@ PanelWindow {
                     panel: spotWin.panel
                     barPal: spotWin.barPal
                     activeChipLabel: panel.spMode === "apps" ? spot.appsCat
-                        : (panel.spMode === "clip" && spot.clipFilter !== "all" ? clipBody.filterLabel(spot.clipFilter) : "")
+                        : (panel.spMode === "clip" && spot.clipFilter !== "all" && spot.clipBody ? spot.clipBody.filterLabel(spot.clipFilter) : "")
                     appsCat: spot.appsCat
                     appsHoverName: spot.appsHoverName
                     actionsTab: spot.actionsTab
                     clipFilter: spot.clipFilter
                     appsMenuOpen: spot.appsMenu
-                    clipFilteredItems: clipBody.filteredItems
-                    actionsFilteredItems: actionsBody.filteredItems
+                    clipFilteredItems: spot.clipBody ? spot.clipBody.filteredItems : []
+                    actionsFilteredItems: spot.actionsBody ? spot.actionsBody.filteredItems : []
                     onChipCleared: {
                         if (panel.spMode === "apps") { spot.appsCat = ""; spot.appsHoverName = ""; }
                         else if (panel.spMode === "clip") { spot.clipFilter = "all"; panel.spSel = 0; }
@@ -369,109 +373,138 @@ PanelWindow {
                         function onSpSelChanged() {
                             if (!panel.spFull) return;
                             if (panel.spHover) { panel.spHover = false; return; }
-                            if (panel.spMode === "actions") actionsBody.scrollToSelected();
-                            else if (panel.spMode === "clip") clipBody.scrollToSelected();
-                            else if (panel.spMode === "emoji") emojiBody.scrollToSelected();
+                            if (panel.spMode === "actions" && spot.actionsBody) spot.actionsBody.scrollToSelected();
+                            else if (panel.spMode === "clip" && spot.clipBody) spot.clipBody.scrollToSelected();
+                            else if (panel.spMode === "emoji" && spot.emojiBody) spot.emojiBody.scrollToSelected();
                         }
                     }
 
-                    AppsBody {
-                        id: appsBody
-                        host: spotWin.host
-                        panel: spotWin.panel
-                        barPal: spotWin.barPal
-                        openish: spotWin.openish
-                        listView: spot.appsListView
-                        category: spot.appsCat
-                        dragRoot: spotRoot
-                        cardRoot: fullCard
-                        onCategorySelected: function (cat) {
-                            spot.appsCat = cat;
-                            spot.appsHoverName = "";
-                            modeHeader.focusInput();
-                        }
-                        onAppHoverChanged: function (name, hovered) {
-                            if (hovered) spot.appsHoverName = name;
-                            else if (spot.appsHoverName === name) spot.appsHoverName = "";
-                        }
-                        onContextRequested: function (entry, cx, cy) {
-                            spot.appsMenu = false;
-                            spot.appsCtxEntry = entry;
-                            spot.appsCtxX = Math.min(fullCard.width - 172, Math.max(12, cx));
-                            spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(58, cy));
-                        }
-                        onPinDragStarted: function (cell, x, y, src) { appPinGhost.start(cell.e, x, y, src); }
-                        onPinDragMoved: function (x, y) { appPinGhost.move(x, y); }
-                        onPinDragEnded: function (commit) { appPinGhost.drop(commit && appPinGhost.overDock); }
-                        onAppActivated: function (entry) { panel.pop = ""; host.launchApp(entry); }
+                    component ModeBodyLoader: Loader {
+                        property string modeName: ""
+                        property bool visited: false
+                        anchors.fill: parent
+                        active: panel.spMode === modeName || visited
+                        onLoaded: visited = true
                     }
 
-                    ActionsBody {
-                        id: actionsBody
-                        host: spotWin.host
-                        panel: spotWin.panel
-                        barPal: spotWin.barPal
-                        actionsTab: spot.actionsTab
-                        onTabSelected: function (tabId) {
-                            spot.actionsTab = tabId;
-                            panel.spSel = 0;
-                            modeHeader.focusInput();
-                        }
-                    }
-
-                    ClipBody {
-                        id: clipBody
-                        host: spotWin.host
-                        panel: spotWin.panel
-                        barPal: spotWin.barPal
-                        clipFilter: spot.clipFilter
-                        dragRoot: spotRoot
-                        cardBounds: spot
-                        onFilterSelected: function (filterId) {
-                            spot.clipFilter = filterId;
-                            panel.spSel = 0;
-                            modeHeader.focusInput();
-                        }
-                        onDragStarted: function (entry) { clipGhost.start(entry); }
-                        onDragMoved: function (px, py) { clipGhost.px = px; clipGhost.py = py; }
-                        onDragDropped: function (outside) { clipGhost.drop(outside); }
-                    }
-
-                    EmojiBody {
-                        id: emojiBody
-                        modeId: "emoji"
-                        currentMode: panel.spMode
-                        reduceMotion: host.reduceMotion
-                        items: active ? panel.spResults : []
-                        selectedIndex: panel.spSel
-                        category: panel.emCat
-                        columns: panel.emCols
-                        query: panel.spQuery
-                        emojiFont: host.emojiFont
-                        textFont: host.fontForWeight(Font.Normal, barPal.fam)
-                        accentColor: host.accent
-                        fgColor: barPal.fg
-                        fg2Color: barPal.fg2
-                        fg3Color: barPal.fg3
-                        sepColor: barPal.sep
-                        darkMode: host.panelDarkMode
-                        emptyText: panel.spQuery.trim() !== "" ? I18n.tr("No Results") : I18n.tr("No recently used emoji")
-                        hintLabel: host.clipAutoPaste ? I18n.tr("\u21B5 Insert") : I18n.tr("\u21B5 Copy")
-                        onCategorySelected: function (cat) {
-                            modeHeader.clearInput();
-                            panel.emCat = cat;
-                            panel.spSel = 0;
-                            modeHeader.focusInput();
-                        }
-                        onItemHovered: function (idx) {
-                            if (panel.spSel !== idx) {
-                                panel.spHover = true;
-                                panel.spSel = idx;
+                    // Mount each full-mode view only on first visit so Super+Space search stays instant.
+                    ModeBodyLoader {
+                        id: appsBodyLoader
+                        modeName: "apps"
+                        sourceComponent: Component {
+                            AppsBody {
+                                host: spotWin.host
+                                panel: spotWin.panel
+                                barPal: spotWin.barPal
+                                openish: spotWin.openish
+                                listView: spot.appsListView
+                                category: spot.appsCat
+                                dragRoot: spotRoot
+                                cardRoot: fullCard
+                                onCategorySelected: function (cat) {
+                                    spot.appsCat = cat;
+                                    spot.appsHoverName = "";
+                                    modeHeader.focusInput();
+                                }
+                                onAppHoverChanged: function (name, hovered) {
+                                    if (hovered) spot.appsHoverName = name;
+                                    else if (spot.appsHoverName === name) spot.appsHoverName = "";
+                                }
+                                onContextRequested: function (entry, cx, cy) {
+                                    spot.appsMenu = false;
+                                    spot.appsCtxEntry = entry;
+                                    spot.appsCtxX = Math.min(fullCard.width - 172, Math.max(12, cx));
+                                    spot.appsCtxY = Math.min(fullCard.height - 96, Math.max(58, cy));
+                                }
+                                onPinDragStarted: function (cell, x, y, src) { appPinGhost.start(cell.e, x, y, src); }
+                                onPinDragMoved: function (x, y) { appPinGhost.move(x, y); }
+                                onPinDragEnded: function (commit) { appPinGhost.drop(commit && appPinGhost.overDock); }
+                                onAppActivated: function (entry) { panel.pop = ""; host.launchApp(entry); }
                             }
                         }
-                        onItemPicked: function (entry) {
-                            panel.pop = "";
-                            host.emojiPick(entry);
+                    }
+
+                    ModeBodyLoader {
+                        id: actionsBodyLoader
+                        modeName: "actions"
+                        sourceComponent: Component {
+                            ActionsBody {
+                                host: spotWin.host
+                                panel: spotWin.panel
+                                barPal: spotWin.barPal
+                                actionsTab: spot.actionsTab
+                                onTabSelected: function (tabId) {
+                                    spot.actionsTab = tabId;
+                                    panel.spSel = 0;
+                                    modeHeader.focusInput();
+                                }
+                            }
+                        }
+                    }
+
+                    ModeBodyLoader {
+                        id: clipBodyLoader
+                        modeName: "clip"
+                        sourceComponent: Component {
+                            ClipBody {
+                                host: spotWin.host
+                                panel: spotWin.panel
+                                barPal: spotWin.barPal
+                                clipFilter: spot.clipFilter
+                                dragRoot: spotRoot
+                                cardBounds: spot
+                                onFilterSelected: function (filterId) {
+                                    spot.clipFilter = filterId;
+                                    panel.spSel = 0;
+                                    modeHeader.focusInput();
+                                }
+                                onDragStarted: function (entry) { clipGhost.start(entry); }
+                                onDragMoved: function (px, py) { clipGhost.px = px; clipGhost.py = py; }
+                                onDragDropped: function (outside) { clipGhost.drop(outside); }
+                            }
+                        }
+                    }
+
+                    ModeBodyLoader {
+                        id: emojiBodyLoader
+                        modeName: "emoji"
+                        sourceComponent: Component {
+                            EmojiBody {
+                                modeId: "emoji"
+                                currentMode: panel.spMode
+                                reduceMotion: host.reduceMotion
+                                items: active ? panel.spResults : []
+                                selectedIndex: panel.spSel
+                                category: panel.emCat
+                                columns: panel.emCols
+                                query: panel.spQuery
+                                emojiFont: host.emojiFont
+                                textFont: host.fontForWeight(Font.Normal, barPal.fam)
+                                accentColor: host.accent
+                                fgColor: barPal.fg
+                                fg2Color: barPal.fg2
+                                fg3Color: barPal.fg3
+                                sepColor: barPal.sep
+                                darkMode: host.panelDarkMode
+                                emptyText: panel.spQuery.trim() !== "" ? I18n.tr("No Results") : I18n.tr("No recently used emoji")
+                                hintLabel: host.clipAutoPaste ? I18n.tr("\u21B5 Insert") : I18n.tr("\u21B5 Copy")
+                                onCategorySelected: function (cat) {
+                                    modeHeader.clearInput();
+                                    panel.emCat = cat;
+                                    panel.spSel = 0;
+                                    modeHeader.focusInput();
+                                }
+                                onItemHovered: function (idx) {
+                                    if (panel.spSel !== idx) {
+                                        panel.spHover = true;
+                                        panel.spSel = idx;
+                                    }
+                                }
+                                onItemPicked: function (entry) {
+                                    panel.pop = "";
+                                    host.emojiPick(entry);
+                                }
+                            }
                         }
                     }
                 }
@@ -486,7 +519,7 @@ PanelWindow {
                     appsCtxEntry: spot.appsCtxEntry
                     appsCtxX: spot.appsCtxX
                     appsCtxY: spot.appsCtxY
-                    clipFilteredItems: clipBody.filteredItems
+                    clipFilteredItems: spot.clipBody ? spot.clipBody.filteredItems : []
                     onDismissAll: { spot.appsMenu = false; spot.appsCtxEntry = null; panel.clipMenu = false; }
                     onAppsListViewPicked: function (listView) { spot.appsListView = listView; spot.appsMenu = false; }
                     onAppsCtxCleared: spot.appsCtxEntry = null
