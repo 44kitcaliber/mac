@@ -35,10 +35,10 @@ Window {
             return dock.darkMode ? Qt.rgba(0, 0, 0, 0.92) : Qt.rgba(1, 1, 1, 0.94);
         }
         if (!blurOn) return dock.darkMode ? "#232325" : "#F3F3F5";
-        return dock.darkMode ? Qt.rgba(0.17, 0.17, 0.18, 0.55) : "#FBFBFB";
+        return dock.darkMode ? Qt.rgba(0.17, 0.17, 0.18, 0.55) : Qt.rgba(0.97, 0.97, 0.98, 0.62);
     }
     readonly property color sep: hc ? (dock.darkMode ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(0, 0, 0, 0.55))
-                                    : dock.darkMode ? "#2a2a2a" : "#F2F2F2"
+                                    : dock.darkMode ? "#2a2a2a" : Qt.rgba(0, 0, 0, 0.08)
 
     readonly property string routeId: paneCtx ? paneCtx.routeId : ""
 
