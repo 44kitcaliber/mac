@@ -1204,26 +1204,26 @@ scrolling
 EOF
 b4_no_eval "current ran eval"
 
-b4_case "workspace current defaults to dwindle"
+b4_case "workspace current defaults to floating"
 b4_workspace '{"id":3,"tiledLayout":""}'
 b4_run lerp-workspace current
 b4_rc_zero "current empty layout"
 b4_expect_stdout "current empty output" <<'EOF'
-dwindle
+floating
 EOF
 b4_clear_logs
 b4_workspace '{"id":3}'
 b4_run lerp-workspace current
 b4_rc_zero "current missing layout"
 b4_expect_stdout "current missing output" <<'EOF'
-dwindle
+floating
 EOF
 b4_clear_logs
 b4_workspace ''
 b4_run lerp-workspace current
 b4_rc_zero "current empty payload"
 b4_expect_stdout "current empty payload output" <<'EOF'
-dwindle
+floating
 EOF
 
 b4_case "workspace current prints named-workspace layouts too"
@@ -1323,7 +1323,17 @@ b4_expect_stdout "set extra args output" <<'EOF'
 dwindle
 EOF
 
-b4_case "workspace cycle swaps dwindle and scrolling"
+b4_case "workspace cycle rotates floating, dwindle and scrolling"
+b4_workspace '{"id":3,"tiledLayout":"floating"}'
+b4_run lerp-workspace cycle
+b4_rc_zero "cycle default floating"
+b4_expect_stdout "cycle default floating output" <<'EOF'
+dwindle
+EOF
+b4_expect_evals "cycle default floating eval" <<'EOF'
+hl.workspace_rule({ workspace = "3", layout = "dwindle" })
+EOF
+b4_clear_logs
 b4_workspace '{"id":3,"tiledLayout":"dwindle"}'
 b4_run lerp-workspace cycle
 b4_rc_zero "cycle default dwindle"
@@ -1332,6 +1342,16 @@ scrolling
 EOF
 b4_expect_evals "cycle default eval" <<'EOF'
 hl.workspace_rule({ workspace = "3", layout = "scrolling" })
+EOF
+b4_clear_logs
+b4_workspace '{"id":3,"tiledLayout":"scrolling"}'
+b4_run lerp-workspace cycle
+b4_rc_zero "cycle next scrolling"
+b4_expect_stdout "cycle next scrolling output" <<'EOF'
+floating
+EOF
+b4_expect_evals "cycle next scrolling eval" <<'EOF'
+hl.workspace_rule({ workspace = "3", layout = "floating" })
 EOF
 b4_clear_logs
 b4_workspace '{"id":3,"tiledLayout":"scrolling"}'
@@ -1344,24 +1364,31 @@ b4_expect_evals "cycle back eval" <<'EOF'
 hl.workspace_rule({ workspace = "3", layout = "dwindle" })
 EOF
 b4_clear_logs
-# HEAD reads an empty tiledLayout as the dwindle default, so it swaps to
-# scrolling; the spec's prose says "everything else -> dwindle", but the code
-# (and this harness) treats empty as dwindle before choosing the next layout.
+b4_workspace '{"id":3,"tiledLayout":"floating"}'
+b4_run lerp-workspace cycle back
+b4_rc_zero "cycle back floating"
+b4_expect_stdout "cycle back floating output" <<'EOF'
+scrolling
+EOF
+b4_expect_evals "cycle back floating eval" <<'EOF'
+hl.workspace_rule({ workspace = "3", layout = "scrolling" })
+EOF
+b4_clear_logs
 b4_workspace '{"id":3,"tiledLayout":""}'
 b4_run lerp-workspace cycle next
 b4_rc_zero "cycle empty"
 b4_expect_stdout "cycle empty output" <<'EOF'
-scrolling
+dwindle
 EOF
 b4_expect_evals "cycle empty eval" <<'EOF'
-hl.workspace_rule({ workspace = "3", layout = "scrolling" })
+hl.workspace_rule({ workspace = "3", layout = "dwindle" })
 EOF
 b4_clear_logs
 b4_workspace '{"id":3,"tiledLayout":"master"}'
 b4_run lerp-workspace cycle
 b4_rc_zero "cycle third layout"
 b4_expect_stdout "cycle third output" <<'EOF'
-dwindle
+floating
 EOF
 
 b4_case "workspace cycle rejects a bad direction before querying"
