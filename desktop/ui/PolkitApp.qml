@@ -17,6 +17,14 @@ Scope {
     readonly property string userName: Quickshell.env("USER") || ""
     readonly property var flow: agent.flow
     readonly property bool asking: agent.isActive && flow !== null
+    readonly property string identityName: {
+        const id = flow && flow.selectedIdentity ? flow.selectedIdentity : null;
+        if (id) {
+            const label = String(id.displayName || id.string || "").trim();
+            if (label.length > 0) return label;
+        }
+        return userName;
+    }
 
     readonly property string passwordPrompt: {
         const p = flow && flow.inputPrompt ? String(flow.inputPrompt).trim() : "";
@@ -218,7 +226,7 @@ Scope {
                     TextField {
                         width: parent.width
                         height: 34
-                        text: root.userName
+                        text: root.identityName
                         readOnly: true
                         description: I18n.tr("User name")
                     }
