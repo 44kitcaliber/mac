@@ -355,16 +355,19 @@ PanelWindow {
         property alias dragKey: dragCtrl.dragKey
         property alias dragTail: dragCtrl.dragTail
         property alias dragPressX: dragCtrl.dragPressX
+        property alias dragPointerX: dragCtrl.dragPointerX
+        property alias dragGrabOffset: dragCtrl.dragGrabOffset
         property alias dragDelta: dragCtrl.dragDelta
         property alias dragShiftW: dragCtrl.dragShiftW
+        property alias dragCommitting: dragCtrl.dragCommitting
         property alias justDragged: dragCtrl.justDragged
         readonly property bool tearing: tearWin.tearing
         function startTear(item, src, homeX, homeY, startX, startY) { dragCtrl.startTear(item, src, homeX, homeY, startX, startY); }
         function pinnedCount() { return dragCtrl.pinnedCount(); }
         function naturalCenter(i) { return dragCtrl.naturalCenter(i); }
-        function beginDrag(index, key, pressX, shiftW) { dragCtrl.beginDrag(index, key, pressX, shiftW); }
+        function beginDrag(index, key, pressX) { dragCtrl.beginDrag(index, key, pressX); }
         function dragUpdate(absX) { dragCtrl.dragUpdate(absX); }
-        function shiftFor(i) { return dragCtrl.shiftFor(i); }
+        function shiftSignFor(i) { return dragCtrl.shiftSignFor(i); }
         function endDrag() { dragCtrl.endDrag(); }
 
         property bool fileDrag: false

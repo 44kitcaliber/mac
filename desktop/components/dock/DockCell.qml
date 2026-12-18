@@ -41,18 +41,54 @@ Item {
         NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
     }
     readonly property real pinShift: pinSide * dockWindow.pinGap
-    property real dx: {
+    readonly property real draggedOffset: {
+        if (!isDragged) return 0;
+        return (dockUi.dragPointerX - dockUi.dragGrabOffset) - (dockBar.x + dockRow.x + cell.x + cell.width / 2);
+    }
+    // -1, 0, or +1 slot shift. Eases only when dragTarget crosses this cell; multiplying by live
+    // dragShiftW keeps neighbors locked to the dragged icon's magnified width with zero lag.
+    property real dragSlotShift: {
         if (!dockUi.dragging) return 0;
         if (isSep && !dockUi.dragTail) return 0;
-        if (isDragged) return dockUi.dragDelta;
-        return dockUi.shiftFor(index);
+        if (isDragged) return 0;
+        return dockUi.shiftSignFor(index);
     }
-    Behavior on dx {
-        enabled: !cell.isDragged
+    Behavior on dragSlotShift {
+        enabled: !cell.dockUi.dragCommitting
         NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic }
     }
+    property real dropOffset: 0
+    property bool dropFront: false
+    NumberAnimation {
+        id: dropSettleAnim
+        target: cell
+        property: "dropOffset"
+        to: 0
+        duration: Theme.fast
+        easing.type: Easing.OutCubic
+        onFinished: cell.dropFront = false
+    }
+    readonly property real dx: (isDragged ? draggedOffset : dragSlotShift * dockUi.dragShiftW) + dropOffset
     transform: Translate { x: cell.dx + cell.pinShift }
-    z: isDragged ? 100 : 0
+    z: (isDragged || (dropSettleAnim.running && dropFront)) ? 100 : 0
+
+    function clearDropSettle() {
+        dropSettleAnim.stop();
+        dropOffset = 0;
+        dropFront = false;
+    }
+
+    function settleFrom(offset, front) {
+        dropSettleAnim.stop();
+        if (Math.abs(offset) < 0.5 || Theme.fast <= 0) {
+            dropOffset = 0;
+            dropFront = false;
+            return;
+        }
+        dropFront = !!front;
+        dropOffset = offset;
+        dropSettleAnim.start();
+    }
 
     readonly property Item iconImg: tileVisual.iconImg
     readonly property bool leavingCell: cellData.leaving === true
@@ -66,9 +102,23 @@ Item {
     onLeavingCellChanged: appear = leavingCell ? 0 : 1
     enabled: !leavingCell
 
-    readonly property real c0: cellData.nA * (dockWindow.dIconSize + dockWindow.dSpacing)
-                               + cellData.nS * (host.sepWidth + dockWindow.dSpacing)
-                               + (isSep ? host.sepWidth : dockWindow.dIconSize) / 2
+    // Continuous visual slot index during drag so sliding neighbors smoothly ride
+    // the magnification curve, while the dragged icon holds steady peak magnification
+    // under the pointer instead of pulsing at every slot boundary.
+    readonly property real visualNA: {
+        if (!dockUi.dragging || dockUi.dragTarget < 0 || dockUi.dragIndex < 0) return cellData.nA;
+        return cellData.nA + dragSlotShift;
+    }
+    readonly property real c0: {
+        if (isDragged) {
+            var minC0 = dockWindow.dIconSize / 2;
+            var maxC0 = Math.max(minC0, dockWindow.localTotalW0 - minC0);
+            return Math.max(minC0, Math.min(maxC0, dockUi.mx - dockUi.refLeft));
+        }
+        return visualNA * (dockWindow.dIconSize + dockWindow.dSpacing)
+               + cellData.nS * (host.sepWidth + dockWindow.dSpacing)
+               + (isSep ? host.sepWidth : dockWindow.dIconSize) / 2;
+    }
     readonly property real s: {
         if (isSep || dockUi.strength <= 0.001) return 1;
         var dist = Math.abs(dockUi.mx - dockUi.refLeft - cell.c0);
@@ -165,7 +215,7 @@ Item {
             var ax = ap.x;
             if (!cell.dockUi.dragging) {
                 if (Math.abs(ax - pressX) < 8) return;
-                cell.dockUi.beginDrag(cell.index, cell.cellData.key, pressX, cell.width + cell.dockWindow.dSpacing);
+                cell.dockUi.beginDrag(cell.index, cell.cellData.key, pressX);
             }
             if (cell.isDragged) cell.dockUi.dragUpdate(ax);
         }
