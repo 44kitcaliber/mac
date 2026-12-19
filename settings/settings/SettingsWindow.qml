@@ -21,12 +21,11 @@ Window {
     flags: Qt.Window | Qt.FramelessWindowHint
 
     property bool compositorBlurOn: true
-    property bool missionControlActive: false
 
     readonly property bool hc: Theme.highContrast
     readonly property bool storeBlurOn: (store && typeof store.glassBlurOn === "function") ? store.glassBlurOn() : true
     readonly property bool windowBlurEnabled: !(store && store.glass && store.glass.windowBlur === 0)
-    readonly property bool blurOn: storeBlurOn && windowBlurEnabled && compositorBlurOn && !missionControlActive
+    readonly property bool blurOn: storeBlurOn && windowBlurEnabled && compositorBlurOn
     readonly property color contentSolid: hc ? (dock.darkMode ? "#000000" : "#ffffff")
                                              : dock.darkMode ? "#1b1b1b" : "#FFFFFF"
     readonly property color sidebarGlass: {
@@ -374,13 +373,8 @@ Window {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            var n = event.name;
-            if (n === "missioncontrol") {
-                var d = String(event.data || "").trim();
-                prefsWindow.missionControlActive = (d !== "" && d !== "0");
-                return;
-            }
             if (!prefsWindow.visible) return;
+            var n = event.name;
             if (n === "changefloatingmode" || n === "openwindow" || n === "movewindow" || n === "movewindowv2") {
                 if (Hyprland.refreshToplevels) Hyprland.refreshToplevels();
                 prefsWindow.syncFloatingState();
