@@ -108,7 +108,12 @@ Rectangle {
     readonly property string screenName: screenInfo ? screenInfo.name : ""
     readonly property bool mixed: host.barMixedFor(screenName)
 
+    readonly property bool leftShowSystem: screenBar.widgetEnabled("systemMenu")
+    readonly property bool leftShowApp: screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus")
+    readonly property var leftMenuEntries: BarLayout.visibleMenuEntries(leftShowSystem, leftShowApp)
+
     function menuName(item) {
+        if (item && item.activeApp) return I18n.tr(host.appName);
         return item && item.modelData && item.modelData.label ? I18n.tr(item.modelData.label) : I18n.tr("Menu");
     }
     function trayName(item) {
@@ -140,11 +145,7 @@ Rectangle {
             transformOrigin: Item.Left
             scale: barBg.barWidgetScale
             Repeater {
-                model: host.menuTitles.filter(function (item) {
-                    return item.id === "system" ? screenBar.widgetEnabled("systemMenu")
-                        : item.id === "app" ? (screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus"))
-                        : screenBar.widgetEnabled("appMenus");
-                })
+                model: barBg.leftMenuEntries
                 delegate: Item {
                     id: mt
                     required property var modelData
@@ -161,11 +162,12 @@ Rectangle {
                         panel.openPop(modelData.id, mt.mapToItem(barBg, 0, 0).x);
                     }
                     Rectangle {
+                        visible: mt.open && !wsBox.visible
                         anchors.centerIn: parent
                         width: parent.width - 2
                         height: parent.height - 6
                         radius: 6
-                        color: mt.open && !wsBox.visible ? barPal.hover : "transparent"
+                        color: barPal.hover
                     }
                     BarGlyph {
                         visible: mt.modelData.id === "system" && screenBar.barLogoMode === "arch"
@@ -207,7 +209,7 @@ Rectangle {
                         id: tl
                         visible: mt.modelData.id !== "system" && !wsBox.visible
                         anchors.centerIn: parent
-                        text: I18n.tr(mt.modelData.label)
+                        text: I18n.tr(mt.activeApp ? host.appName : mt.modelData.label)
                         color: barPal.fg
                         font.family: host.fontForWeight(mt.activeApp ? Font.DemiBold : Font.Normal, host.fontFamily)
                         font.pixelSize: 14
@@ -218,35 +220,40 @@ Rectangle {
                         visible: mt.activeApp && screenBar.widgetEnabled("workspaces")
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property int margin: 5
+                        readonly property int dotW: 11
+                        readonly property int activeW: 23
+                        readonly property int gap: 5
+                        readonly property int wsCount: host.wsIds.length
                         height: 28
-                        width: visible ? wsRow.width + margin * 2 : 0
-                        Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                        width: visible && wsCount > 0 ? (wsCount * dotW + Math.max(0, wsCount - 1) * gap + (activeW - dotW) + margin * 2) : 0
 
                         Row {
                             id: wsRow
                             anchors.left: parent.left
                             anchors.leftMargin: wsBox.margin
                             anchors.verticalCenter: parent.verticalCenter
-                            height: 11
-                            spacing: 5
+                            height: wsBox.dotW
+                            spacing: wsBox.gap
                             readonly property var mon: Hyprland.monitorFor(screenInfo)
                             readonly property int activeId: mon && mon.activeWorkspace ? mon.activeWorkspace.id : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1)
                             Repeater {
-                                model: host.wsIds
+                                model: host.wsIds.length
                                 delegate: Item {
                                     id: wsi
-                                    required property var modelData
-                                    readonly property bool cur: wsRow.activeId === modelData
-                                    width: cur ? 23 : 11
-                                    height: 11
+                                    required property int index
+                                    readonly property int wsId: index + 1
+                                    readonly property bool cur: wsRow.activeId === wsId
+                                    width: cur ? wsBox.activeW : wsBox.dotW
+                                    height: wsBox.dotW
                                     Accessible.role: Accessible.Button
-                                    Accessible.name: I18n.tr("Workspace ") + modelData
+                                    Accessible.name: I18n.tr("Workspace ") + wsId
                                     Accessible.checkable: true
                                     Accessible.checked: wsi.cur
                                     Accessible.focusable: true
-                                    Accessible.onPressAction: { panel.pop = ""; host.hlWorkspace("" + wsi.modelData); }
-                                    Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                                    Accessible.onPressAction: { panel.pop = ""; host.hlWorkspace("" + wsi.wsId); }
+                                    Behavior on width { NumberAnimation { duration: Theme.base; easing.type: Easing.OutCubic } }
                                     Rectangle {
+                                        visible: opacity > 0.001
                                         anchors.fill: parent
                                         anchors.margins: -3
                                         radius: height / 2
@@ -258,20 +265,19 @@ Rectangle {
                                         anchors.fill: parent
                                         radius: height / 2
                                         color: wsi.cur ? barPal.workspaceActive : barPal.workspaceInactive
-                                        Behavior on color { ColorAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+                                        Behavior on color { ColorAnimation { duration: Theme.base; easing.type: Easing.OutCubic } }
                                     }
                                     MouseArea {
                                         id: wsMa
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onEntered: wsTip.hoverAt(wsi.modelData, wsi.mapToItem(barBg, 0, 0).x + wsi.width / 2)
+                                        onEntered: wsTip.hoverAt(wsi.wsId, wsi.mapToItem(barBg, 0, 0).x + wsi.width / 2)
                                         onExited: wsTip.clear()
-                                        onClicked: { wsTip.clear(); panel.pop = ""; host.hlWorkspace("" + wsi.modelData); }
+                                        onClicked: { wsTip.clear(); panel.pop = ""; host.hlWorkspace("" + wsi.wsId); }
                                     }
                                 }
                             }
-                            move: Transition { NumberAnimation { properties: "x"; duration: Theme.slow; easing.type: Easing.OutCubic } }
                         }
 
                         WheelHandler {

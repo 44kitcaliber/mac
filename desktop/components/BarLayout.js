@@ -48,6 +48,13 @@ function fit(width, left, center, right, opts) {
     return out;
 }
 
+function visibleMenuEntries(showSystem, showApp) {
+    var out = [];
+    if (showSystem) out.push({ id: "system", label: "" });
+    if (showApp) out.push({ id: "app", label: "" });
+    return out;
+}
+
 if (typeof module !== "undefined") {
-    module.exports = { EDGE: EDGE, GAP: GAP, fit: fit };
+    module.exports = { EDGE: EDGE, GAP: GAP, fit: fit, visibleMenuEntries: visibleMenuEntries };
 }

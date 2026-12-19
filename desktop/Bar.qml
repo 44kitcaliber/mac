@@ -432,10 +432,6 @@ Scope {
     }
     readonly property var activeWin: MenuService.activeWin
     onActiveTlChanged: swTrack()
-    readonly property var menuTitles: [
-        { id: "system", label: "" },
-        { id: "app", label: appName, bold: true }
-    ]
 
     OsdController { id: osd }
     readonly property bool osdReady: osd.ready

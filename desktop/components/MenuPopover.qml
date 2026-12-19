@@ -1,6 +1,7 @@
 import QtQuick
 import UI
 import Lerp.Core
+import "BarLayout.js" as BarLayout
 
 MenuPopoverBase {
     id: menuPop
@@ -10,14 +11,10 @@ MenuPopoverBase {
     readonly property string normalFont: host.fontForWeight(Font.Normal, barPal.fam)
     readonly property var rows: panel.menuModel
     readonly property var screenBar: panel.screenBar
-    readonly property var visibleMenuTitles: {
-        var titles = host.menuTitles || [];
-        return titles.filter(function (item) {
-            return item.id === "system" ? screenBar.widgetEnabled("systemMenu")
-                 : item.id === "app" ? (screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus"))
-                 : screenBar.widgetEnabled("appMenus");
-        });
-    }
+    readonly property var visibleMenuTitles: BarLayout.visibleMenuEntries(
+        screenBar.widgetEnabled("systemMenu"),
+        screenBar.widgetEnabled("workspaces") || screenBar.widgetEnabled("appMenus")
+    )
 
     shown: panel.isMenu
     anchorX: panel.menuDropX
