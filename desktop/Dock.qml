@@ -139,6 +139,7 @@ Scope {
     property int rebuildTick: 0
     property var items: []
     property string itemsSig: ""
+    property string _winsSig: ""
     property var dockAppPrefix: []
     property var dockAppTail: []
     property var dockWins: ({})
@@ -430,6 +431,7 @@ Scope {
     property alias winIdList: winCtrl.winIdList
     property alias winIdNext: winCtrl.winIdNext
     property alias windowTick: winCtrl.windowTick
+    onWindowTickChanged: root.rebuild()
     function scheduleWindowTick() { winCtrl.scheduleWindowTick(); }
     function isShellApp(appId) { return winCtrl.isShellApp(appId); }
     function lookup(appId) { return winCtrl.lookup(appId); }
@@ -558,16 +560,36 @@ Scope {
         if (!built.appsPlaced) { built.appsItem.tail = true; tail.push(built.appsItem); }
         if (showTrash) tail.push({ kind: "app", key: "__trash", name: "Trash", icon: "user-trash", entry: null, running: false, pinned: true, special: "trash", tail: true });
 
-        dockAppPrefix = built.prefix; dockAppTail = tail; dockWins = built.winsByMon;
-
         var appParts = built.prefix.concat(tail), appSig = [];
         for (var ai = 0; ai < appParts.length; ai++) {
             var it = appParts[ai];
-            appSig.push(it.kind + ":" + (it.key || "") + ":" + it.running + ":" + (it.pinned ? "P" : "") + ":" + (it.icon || ""));
+            appSig.push(it.kind + ":" + (it.key || "") + ":" + (it.name || "") + ":" + (it.entry ? "E" : "") + ":" + it.running + ":" + (it.pinned ? "P" : "") + ":" + (it.icon || ""));
         }
         var nextSig = appSig.join("|");
-        if (nextSig !== itemsSig) { itemsSig = nextSig; items = appParts; }
-        rebuildTick++;
+        var winParts = [];
+        for (var wm in built.winsByMon) {
+            var wl = built.winsByMon[wm];
+            if (!wl || wl.length === 0) continue;
+            var wKeys = [];
+            for (var wi = 0; wi < wl.length; wi++) wKeys.push(wl[wi].key + ":" + (wl[wi].name || "") + ":" + (wl[wi].icon || ""));
+            winParts.push(wm + "=" + wKeys.join(","));
+        }
+        winParts.sort();
+        var nextWinsSig = winParts.join(";");
+        var changed = false;
+        if (nextSig !== itemsSig) {
+            itemsSig = nextSig;
+            items = appParts;
+            dockAppPrefix = built.prefix;
+            dockAppTail = tail;
+            changed = true;
+        }
+        if (nextWinsSig !== _winsSig) {
+            _winsSig = nextWinsSig;
+            dockWins = built.winsByMon;
+            changed = true;
+        }
+        if (changed) rebuildTick++;
     }
 
     readonly property string glassState: bar ? bar.glassState : "idle"

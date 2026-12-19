@@ -17,9 +17,52 @@ Scope {
     property int _cliReqId: 0
     property bool _haveMon: false
     property bool _haveCli: false
+    property bool _haveCliOnce: false
+    property bool _needMonRefresh: true
+    property bool _needCliRefresh: true
+    property bool _needBusyRecompute: false
+    property bool _compositorBusy: false
+    property var _dockReqMon: ({})
+    property var _dockReqByMon: ({})
+    property var _busySeq: ({})
     property var _pendingClients: []
 
-    onMonDataChanged: if (host) host.rebuild()
+    function _setMonitorBusy(monName, busy) {
+        if (!monName) return;
+        var nextBusy = !!busy;
+        if (!!busyMonitors[monName] === nextBusy) return;
+        var next = Object.assign({}, busyMonitors);
+        if (nextBusy) next[monName] = true;
+        else delete next[monName];
+        busyMonitors = next;
+    }
+
+    function _syncDockRect(monName, rect) {
+        var sock = Hyprland.requestSocketPath;
+        if (!sock || !monName) return;
+        var prevId = _dockReqByMon[monName];
+        if (prevId > 0) {
+            HyprlandRequest.cancel(prevId);
+            delete _dockReqMon[prevId];
+            delete _dockReqByMon[monName];
+        }
+        var seq = (_busySeq[monName] || 0) + 1;
+        _busySeq[monName] = seq;
+        var cmd = rect
+            ? ("lerpdockrect " + monName + " " + Math.round(rect.x) + " " + Math.round(rect.w) + " " + Math.round(rect.h))
+            : ("lerpdockrect " + monName + " clear");
+        var id = HyprlandRequest.requestAsync(sock, cmd);
+        if (id > 0) {
+            _dockReqMon[id] = { mon: monName, clear: !rect, seq: seq };
+            _dockReqByMon[monName] = id;
+        }
+    }
+
+    function _syncAllDockRects() {
+        var keys = Object.keys(dockRects);
+        for (var i = 0; i < keys.length; i++)
+            _syncDockRect(keys[i], dockRects[keys[i]]);
+    }
 
     function setDockRect(monName, x, w, h) {
         if (!monName) return;
@@ -29,27 +72,61 @@ Scope {
         var next = Object.assign({}, dockRects);
         next[monName] = { x: x, w: w, h: h };
         dockRects = next;
-        if (monData.length > 0) computeBusy(lastClients);
+        _syncDockRect(monName, next[monName]);
+        if (!_compositorBusy && monData.length > 0) computeBusy(lastClients);
     }
 
     function clearDockRect(monName) {
         if (!monName || !dockRects[monName]) return;
+        var hadPendingReq = (_dockReqByMon[monName] || 0) > 0;
         var next = Object.assign({}, dockRects);
         delete next[monName];
         dockRects = next;
-        if (monData.length > 0) computeBusy(lastClients);
+        _setMonitorBusy(monName, false);
+        if (_compositorBusy || hadPendingReq) {
+            _syncDockRect(monName, null);
+        } else if (monData.length > 0) {
+            computeBusy(lastClients);
+        }
     }
 
-    function refreshBusy() {
+    function refreshBusy(forceMon) {
         var sock = Hyprland.requestSocketPath;
         if (!sock) return;
-        if (_monReqId > 0) HyprlandRequest.cancel(_monReqId);
-        if (_cliReqId > 0) HyprlandRequest.cancel(_cliReqId);
-        _haveMon = false;
-        _haveCli = false;
-        _pendingClients = [];
-        _monReqId = HyprlandRequest.requestAsync(sock, "j/monitors");
-        _cliReqId = HyprlandRequest.requestAsync(sock, "j/clients");
+        var wantMon = !!forceMon || _needMonRefresh || monData.length === 0;
+        var wantCli = !_compositorBusy && (!!forceMon || _needCliRefresh || !_haveCliOnce);
+        if (!wantMon && !wantCli) {
+            if (!_compositorBusy && _needBusyRecompute) {
+                _needBusyRecompute = false;
+                if (monData.length > 0) computeBusy(lastClients);
+            }
+            return;
+        }
+        _needBusyRecompute = false;
+        if (wantMon && _monReqId > 0) {
+            HyprlandRequest.cancel(_monReqId);
+            _monReqId = 0;
+        }
+        if (wantCli && _cliReqId > 0) {
+            HyprlandRequest.cancel(_cliReqId);
+            _cliReqId = 0;
+        }
+        if (wantMon) {
+            _needMonRefresh = false;
+            _haveMon = false;
+            _monReqId = HyprlandRequest.requestAsync(sock, "j/monitors");
+        } else {
+            _haveMon = (_monReqId === 0);
+        }
+        if (wantCli) {
+            _needCliRefresh = false;
+            _haveCli = false;
+            _pendingClients = [];
+            _cliReqId = HyprlandRequest.requestAsync(sock, "j/clients");
+        } else {
+            _haveCli = (_cliReqId === 0);
+            if (_haveCli) _pendingClients = lastClients;
+        }
     }
 
     function _parseArray(ok, reply) {
@@ -62,7 +139,7 @@ Scope {
         }
     }
 
-    function _monDataEqual(a, b) {
+    function _monLayoutEqual(a, b) {
         if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
         for (var i = 0; i < a.length; i++) {
             var ma = a[i], mb = b[i];
@@ -72,6 +149,14 @@ Scope {
                 || ma.width !== mb.width || ma.height !== mb.height
                 || ma.scale !== mb.scale || ma.transform !== mb.transform)
                 return false;
+        }
+        return true;
+    }
+
+    function _monDataEqual(a, b) {
+        if (!_monLayoutEqual(a, b)) return false;
+        for (var i = 0; i < a.length; i++) {
+            var ma = a[i], mb = b[i];
             var awA = ma.activeWorkspace ? ma.activeWorkspace.id : undefined;
             var awB = mb.activeWorkspace ? mb.activeWorkspace.id : undefined;
             var swA = ma.specialWorkspace ? ma.specialWorkspace.id : undefined;
@@ -94,18 +179,42 @@ Scope {
     Connections {
         target: HyprlandRequest
         function onFinished(requestId, reply, ok) {
+            var dockReq = tracker._dockReqMon[requestId];
+            if (dockReq) {
+                delete tracker._dockReqMon[requestId];
+                if (tracker._dockReqByMon[dockReq.mon] === requestId)
+                    delete tracker._dockReqByMon[dockReq.mon];
+                var trimmed = ok && reply ? String(reply).trim() : "";
+                if (!dockReq.clear && (trimmed === "ok:0" || trimmed === "ok:1")) {
+                    tracker._compositorBusy = true;
+                    tracker._needCliRefresh = false;
+                    tracker._needBusyRecompute = false;
+                    if (tracker._cliReqId > 0) {
+                        HyprlandRequest.cancel(tracker._cliReqId);
+                        tracker._cliReqId = 0;
+                    }
+                    if (tracker.dockRects[dockReq.mon] && (tracker._busySeq[dockReq.mon] || 0) === dockReq.seq)
+                        tracker._setMonitorBusy(dockReq.mon, trimmed === "ok:1");
+                }
+                return;
+            }
             if (requestId === tracker._monReqId) {
                 tracker._monReqId = 0;
                 tracker._haveMon = true;
+                if (!ok) tracker._needMonRefresh = true;
                 var parsedMon = tracker._parseArray(ok, reply);
+                var layoutChanged = !tracker._monLayoutEqual(tracker.monData, parsedMon);
                 if (!tracker._monDataEqual(tracker.monData, parsedMon))
                     tracker.monData = parsedMon;
-                if (tracker._haveCli) tracker.computeBusy(tracker._pendingClients);
+                if (layoutChanged && tracker.host) tracker.host.rebuild();
+                if (!tracker._compositorBusy && tracker._haveCli) tracker.computeBusy(tracker._pendingClients);
             } else if (requestId === tracker._cliReqId) {
                 tracker._cliReqId = 0;
                 tracker._haveCli = true;
+                if (ok) tracker._haveCliOnce = true;
+                else tracker._needCliRefresh = true;
                 tracker._pendingClients = tracker._parseArray(ok, reply);
-                if (tracker._haveMon) tracker.computeBusy(tracker._pendingClients);
+                if (!tracker._compositorBusy && tracker._haveMon) tracker.computeBusy(tracker._pendingClients);
             }
         }
     }
@@ -113,6 +222,8 @@ Scope {
     Component.onDestruction: {
         if (_monReqId > 0) HyprlandRequest.cancel(_monReqId);
         if (_cliReqId > 0) HyprlandRequest.cancel(_cliReqId);
+        var ids = Object.keys(_dockReqMon);
+        for (var i = 0; i < ids.length; i++) HyprlandRequest.cancel(Number(ids[i]));
     }
 
     function computeBusy(clients) {
@@ -122,11 +233,19 @@ Scope {
         for (var mi = 0; mi < monData.length; mi++) {
             var mon = monData[mi];
             if (!mon || mon.id === undefined || !mon.name) continue;
-            var scUi = (host && host.uiScaleFor) ? host.uiScaleFor(screenForName(mon.name)) : (host ? host.uiS : 1);
+            var scr = screenForName(mon.name);
+            var scUi = (host && host.uiScaleFor) ? host.uiScaleFor(scr) : (host ? host.uiS : 1);
             var fallbackH = host ? Math.round((host.bgHeight + host.margin) * scUi) : 72;
-            var ids = [mon.activeWorkspace && mon.activeWorkspace.id !== undefined ? mon.activeWorkspace.id : -999];
-            if (mon.specialWorkspace && mon.specialWorkspace.id !== undefined && mon.specialWorkspace.id !== 0)
-                ids.push(mon.specialWorkspace.id);
+            var hm = (scr && Hyprland.monitorFor) ? Hyprland.monitorFor(scr) : null;
+            var activeWsId = (hm && hm.activeWorkspace && hm.activeWorkspace.id !== undefined)
+                ? hm.activeWorkspace.id
+                : (mon.activeWorkspace && mon.activeWorkspace.id !== undefined ? mon.activeWorkspace.id : -999);
+            var specialWsId = (hm && hm.specialWorkspace && hm.specialWorkspace.id !== undefined)
+                ? hm.specialWorkspace.id
+                : (mon.specialWorkspace && mon.specialWorkspace.id !== undefined ? mon.specialWorkspace.id : 0);
+            var ids = [activeWsId];
+            if (specialWsId !== 0)
+                ids.push(specialWsId);
             var sc = (mon.scale && mon.scale > 0) ? mon.scale : 1;
             var rot = (mon.transform | 0) % 2 === 1;
             var monW = (rot ? mon.height : mon.width) / sc;
@@ -181,18 +300,21 @@ Scope {
     }
 
     function activeWorkspaceIds(name) {
-        var ids = [], scr = screenForName(name);
+        var ids = [], scr = screenForName(name), liveActive = false;
         if (scr && Hyprland.monitorFor) {
             var hm = Hyprland.monitorFor(scr);
             if (hm) {
-                if (hm.activeWorkspace && hm.activeWorkspace.id > 0) ids.push(hm.activeWorkspace.id);
+                if (hm.activeWorkspace && hm.activeWorkspace.id > 0) {
+                    ids.push(hm.activeWorkspace.id);
+                    liveActive = true;
+                }
                 if (hm.specialWorkspace && hm.specialWorkspace.id > 0 && ids.indexOf(hm.specialWorkspace.id) < 0)
                     ids.push(hm.specialWorkspace.id);
             }
         }
         var snap = monitorSnapshot(name);
         if (snap) {
-            if (snap.activeWorkspace && snap.activeWorkspace.id > 0 && ids.indexOf(snap.activeWorkspace.id) < 0)
+            if (!liveActive && snap.activeWorkspace && snap.activeWorkspace.id > 0 && ids.indexOf(snap.activeWorkspace.id) < 0)
                 ids.push(snap.activeWorkspace.id);
             if (snap.specialWorkspace && snap.specialWorkspace.id > 0 && ids.indexOf(snap.specialWorkspace.id) < 0)
                 ids.push(snap.specialWorkspace.id);
@@ -236,22 +358,54 @@ Scope {
         return wins.length > 0 ? wins[0] : null;
     }
 
-    readonly property var _layoutEvents: ({
-        openwindow: true, closewindow: true, movewindow: true, movewindowv2: true,
-        workspace: true, workspacev2: true, focusedmon: true, focusedmonv2: true,
-        activespecial: true, activespecialv2: true, moveworkspace: true, moveworkspacev2: true,
-        fullscreen: true, changefloatingmode: true, minimize: true, minimized: true,
-        showdesktop: true, pin: true, windowgeom: true,
+    readonly property var _monEvents: ({
+        moveworkspace: true, moveworkspacev2: true,
+        activespecial: true, activespecialv2: true,
         monitoradded: true, monitoraddedv2: true, monitorremoved: true, monitorremovedv2: true,
         configreloaded: true
+    })
+
+    readonly property var _wsOnlyEvents: ({
+        workspace: true, workspacev2: true, focusedmon: true, focusedmonv2: true
+    })
+
+    readonly property var _cliEvents: ({
+        openwindow: true, closewindow: true, movewindow: true, movewindowv2: true,
+        fullscreen: true, changefloatingmode: true, minimize: true, minimized: true,
+        showdesktop: true, pin: true, windowgeom: true, configreloaded: true
     })
 
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (!event || tracker._layoutEvents[event.name] !== true) return;
-            busyDebounce.interval = (event.name === "minimize" || event.name === "minimized") ? 180 : 80;
-            busyDebounce.restart();
+            if (!event) return;
+            if (event.name === "dockbusy") {
+                var data = String(event.data || "");
+                var comma = data.lastIndexOf(",");
+                if (comma > 0) {
+                    var monName = data.slice(0, comma);
+                    tracker._compositorBusy = true;
+                    tracker._busySeq[monName] = (tracker._busySeq[monName] || 0) + 1;
+                    if (tracker.dockRects[monName])
+                        tracker._setMonitorBusy(monName, data.slice(comma + 1) === "1");
+                }
+                return;
+            }
+            var needMon = tracker._monEvents[event.name] === true;
+            var needWs = tracker._wsOnlyEvents[event.name] === true;
+            var needCli = tracker._cliEvents[event.name] === true;
+            if (!needMon && !needWs && !needCli) return;
+            if (needMon) tracker._needMonRefresh = true;
+            if (event.name === "configreloaded") tracker._syncAllDockRects();
+            if (!tracker._compositorBusy) {
+                if (needWs) tracker._needBusyRecompute = true;
+                if (needCli) tracker._needCliRefresh = true;
+                busyDebounce.interval = (event.name === "minimize" || event.name === "minimized") ? 180 : 80;
+                busyDebounce.restart();
+            } else if (needMon) {
+                busyDebounce.interval = 80;
+                busyDebounce.restart();
+            }
             if (event.name !== "windowgeom" && tracker.host) tracker.host.scheduleWindowTick();
         }
     }

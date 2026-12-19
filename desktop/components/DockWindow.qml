@@ -446,10 +446,17 @@ PanelWindow {
             readonly property bool dockVisible: dock.y < ui.height - 3
             readonly property real restDockX: Math.max(0, (ui.width - restDockW) / 2)
             readonly property real restDockH: win.dBgHeight + win.dMargin
+            readonly property string hideMode: win.dHideMode
             function reportDockRect() {
-                if (win.host && win.mon && win.mon.name && ui.width > 0)
+                if (!win.host || !win.mon || !win.mon.name) return;
+                if (win.dHideMode !== "smart") {
+                    win.host.clearDockRect(win.mon.name);
+                    return;
+                }
+                if (ui.width > 0)
                     win.host.setDockRect(win.mon.name, restDockX, Math.min(ui.width, restDockW), restDockH);
             }
+            onHideModeChanged: reportDockRect()
             onRestDockXChanged: reportDockRect()
             onRestDockWChanged: reportDockRect()
             onRestDockHChanged: reportDockRect()
@@ -489,9 +496,15 @@ PanelWindow {
             height: win.dBgHeight
             anchors.horizontalCenter: parent.horizontalCenter
             y: targetY
+            visible: y < ui.height
             opacity: introSettled ? 1.0 : 0.0
-            Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutQuint } }
+            Behavior on y { NumberAnimation { id: dockSlideAnim; duration: Theme.slow; easing.type: Easing.OutQuint } }
             Behavior on opacity { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutCubic } }
+            onYChanged: {
+                if (!dockSlideAnim.running) return;
+                if (ui.tucked && y >= ui.height) dockSlideAnim.complete();
+                else if (!ui.tucked && Math.abs(y - targetY) < 0.25) dockSlideAnim.complete();
+            }
             Timer {
                 interval: 16
                 running: !dock.introSettled

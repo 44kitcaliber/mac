@@ -30,7 +30,9 @@ Item {
     readonly property bool solid: GlassPolicy.panelSolid
     readonly property bool nativeLiquidSkin: !gp.frosted && !gp.solid && Theme.glassCompositorRim
     readonly property bool useAnalytical: gp.analytical && bd.available && gp.nativeLiquidSkin && GlassPolicy.nativeMaterial
-    readonly property string shapeKey: [width, bodyH, tailW, tailH, tailTipR, tailX, radius, dark, frosted, solid, nativeLiquidSkin, k, shadowDark, shadowLight].join("|")
+    readonly property string shapeKey: nativeLiquidSkin
+        ? ""
+        : [width, bodyH, tailW, tailH, tailTipR, tailX, radius, dark, frosted, solid, nativeLiquidSkin, k, shadowDark, shadowLight].join("|")
 
     BackdropShape {
         id: bd
