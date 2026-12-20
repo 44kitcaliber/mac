@@ -802,11 +802,13 @@ Rectangle {
                 BarGlyph { anchors.centerIn: parent; width: 17; height: 17; kind: "cc"; color: ccBtn.active ? "#FFFFFF" : barPal.fg }
             }
             // "clock" puts the switcher just before the clock widget (or last, without one).
+            // No `visible` binding here: children report effective visibility, so deriving it from
+            // them deadlocks at false and hides every right-section plugin. When empty the Row is
+            // 0 px wide and relayout() skips it.
             Row {
                 id: rightPluginsSlot
                 spacing: 4
                 height: 30
-                visible: pluginBarWidgets.visible || wsClockBox.visible || clockBarWidgets.visible
                 PluginSlot { id: pluginBarWidgets; widgets: barBg.rightWidgets.slice(0, barBg.clockAt) }
                 WsIndicator { id: wsClockBox; shown: barBg.host.workspacesPosition === "clock" }
                 PluginSlot { id: clockBarWidgets; widgets: barBg.rightWidgets.slice(barBg.clockAt) }
