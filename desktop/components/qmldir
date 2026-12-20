@@ -8,6 +8,8 @@ CCPill 1.0 CCPill.qml
 CCBtn 1.0 CCBtn.qml
 CCSlider 1.0 CCSlider.qml
 NotifBody 1.0 NotifBody.qml
+NotifWidget 1.0 NotifWidget.qml
+TrayMonoIcon 1.0 TrayMonoIcon.qml
 OsdWindow 1.0 OsdWindow.qml
 SpotlightWindow 1.0 SpotlightWindow.qml
 ControlCenter 1.0 ControlCenter.qml
@@ -23,6 +25,7 @@ PopoverSettingsFooter 1.0 PopoverSettingsFooter.qml
 BluetoothPopover 1.0 BluetoothPopover.qml
 KeyboardPopover 1.0 KeyboardPopover.qml
 MenuPopoverBase 1.0 MenuPopoverBase.qml
+MenuGlassChrome 1.0 MenuGlassChrome.qml
 MenuPopover 1.0 MenuPopover.qml
 TrayMenuPopover 1.0 TrayMenuPopover.qml
 WifiContent 1.0 WifiContent.qml
@@ -45,6 +48,7 @@ BarGlass 1.0 BarGlass.qml
 BarPalettes 1.0 BarPalettes.qml
 DockViewMetrics 1.0 DockViewMetrics.qml
 ImeIndicator 1.0 ImeIndicator.qml
+ImePopover 1.0 ImePopover.qml
 DockWindow 1.0 DockWindow.qml
 NotifBackdropWindow 1.0 NotifBackdropWindow.qml
 GlobalShortcutsDialog 1.0 GlobalShortcutsDialog.qml
@@ -57,3 +61,9 @@ ForceQuitDialog 1.0 ForceQuitDialog.qml
 AppChooserDialog 1.0 AppChooserDialog.qml
 VolumeUnlockDialog 1.0 VolumeUnlockDialog.qml
 QrView 1.0 QrView.qml
+AppMenuPopover 1.0 AppMenuPopover.qml
+MenuRow 1.0 MenuRow.qml
+HelpResultRow 1.0 HelpResultRow.qml
+HelpPointer 1.0 HelpPointer.qml
+HelpShowcase 1.0 HelpShowcase.qml
+ShowcaseMenu 1.0 ShowcaseMenu.qml

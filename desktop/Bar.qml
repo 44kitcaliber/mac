@@ -33,6 +33,33 @@ Scope {
     readonly property bool reduceMotion: cfg.reduceMotion === true
     readonly property bool ccEnabled: cfg.ccEnabled !== false
     readonly property string ccStyle: cfg.ccStyle || "tiles"
+    // Help-menu search sources (components/HelpSearch.js): "lerp" keeps the plain Help menu,
+    // "tahoe" adds the menu-item search field / the animated "show me" pointer.
+    readonly property string helpSearchStyle: cfg.helpSearchStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property string helpPointerStyle: cfg.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property string fullscreenReveal: ["off", "dwell", "doubleBump"].indexOf(cfg.fullscreenReveal) >= 0 ? cfg.fullscreenReveal : "dwell"
+    // Help search "show me": Lerp backs the Help menu with a near-opaque dim layer; Tahoe does not.
+    readonly property string helpBackingStyle: cfg.helpBackingStyle === "tahoe" ? "tahoe" : "lerp"
+    readonly property bool helpShowcaseDim: helpBackingStyle !== "tahoe"
+    // Menu label inset: "tahoe" puts a row's first content 9 px inside the highlight (measured on
+    // macOS 26), "lerp" keeps Lerp's 16 px. Shared by MenuRow, tray menus and Help results.
+    readonly property string menuLabelInset: cfg.menuLabelInset === "lerp" ? "lerp" : "tahoe"
+    // Notification style sources: "lerp" keeps Lerp's cards and × buttons; "wacos" uses WacOS's
+    // Tahoe cards (34 px icon centred, title and time on one row) and a "Clear" pill.
+    readonly property string notifCardStyle: cfg.notifCardStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string notifClearStyle: cfg.notifClearStyle === "wacos" ? "wacos" : "lerp"
+    // Tray icons: "lerp" keeps app colours (themed icons as silhouettes); "wacos" draws every icon in
+    // the bar's text colour with WacOS's luminance-to-alpha filter (components/TrayMonoIcon.qml).
+    readonly property string trayIconStyle: cfg.trayIconStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string uiSoundStyle: (systemCfg.uiSoundStyle || cfg.uiSoundStyle) === "macos" ? "macos" : "lerp"
+    // Open date/time item: "lerp" fills it with the accent; "wacos" uses WacOS's clear glass capsule.
+    readonly property string clockHighlightStyle: cfg.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
+    // Notification Center widgets, in order ("calendar", "clock").
+    readonly property var notifWidgets: Array.isArray(cfg.notifWidgets) ? cfg.notifWidgets.filter(w => w === "calendar" || w === "clock") : []
+    // Workspace switcher place: "status" (before the tray, the default: macOS has nothing between
+    // the app name and its menus), "clock" (before the clock), "left" (before the app name) or
+    // "app" (after the app name, Lerp's original place).
+    readonly property string workspacesPosition: ["status", "clock", "left", "app"].indexOf(cfg.workspacesPosition) >= 0 ? cfg.workspacesPosition : "status"
     readonly property bool notificationsEnabled: NotificationService.wantEnabled
     readonly property bool clockAppEnabled: cfg.clockAppEnabled !== false
     readonly property bool barLayerNeeded: barEnabled || spotlightEnabled || ccEnabled || notificationsEnabled
@@ -48,7 +75,7 @@ Scope {
     readonly property string boldFontFamily: hub && hub.boldFontFamily ? hub.boldFontFamily : "Open Runde Semibold"
     function fontForWeight(weight, regularFamily) { return Theme.fontForWeight(weight, regularFamily); }
 
-    readonly property int barHeight: cfg.barHeight !== undefined ? cfg.barHeight : 28
+    readonly property int barHeight: cfg.barHeight !== undefined ? cfg.barHeight : 30
     readonly property bool uiScaleAuto: cfg.uiScaleAuto !== false
     readonly property real uiScaleManual: cfg.uiScaleManual !== undefined ? cfg.uiScaleManual : 1.0
     function autoUiScaleFor(screen) {
@@ -74,10 +101,10 @@ Scope {
         return Math.max(14, Math.round(barHeight * uiScaleFor(screen)));
     }
     function barWidgetScaleFor(screen) {
-        return Math.max(0.45, Math.min(1.55, barHeight / 28 * uiScaleFor(screen)));
+        return Math.max(0.45, Math.min(1.55, barHeight / 30 * uiScaleFor(screen)));
     }
     function barPopupScaleFor(screen) {
-        return Math.max(0.5, Math.min(1.25, (1 + (barHeight - 28) / 60) * uiScaleFor(screen)));
+        return Math.max(0.5, Math.min(1.25, (1 + (barHeight - 30) / 60) * uiScaleFor(screen)));
     }
     readonly property real autoUiScale: autoUiScaleFor(primaryScreen())
     readonly property real uiScale: uiScaleFor(primaryScreen())
@@ -144,7 +171,7 @@ Scope {
     readonly property bool weekStartsMonday: cfg.weekStartsMonday === true
     readonly property string terminal: String(systemCfg.terminal || "kitty")
     readonly property string launcher: spotlightCfg.launcher || ""
-    readonly property string filesCmd: systemCfg.filesCmd !== undefined ? systemCfg.filesCmd : "xdg-open \"$HOME\""
+    readonly property string filesCmd: systemCfg.filesCmd !== undefined ? systemCfg.filesCmd : (cfg.filesCmd || "")
     readonly property string clipboardCmd: spotlightCfg.clipboardCmd !== undefined ? spotlightCfg.clipboardCmd : "cliphist list | (fuzzel --dmenu || wofi --dmenu || rofi -dmenu) | cliphist decode | wl-copy"
     readonly property var appUsage: LerpCoreNs.State.appUsage || ({})
     readonly property bool clipHistory: ClipboardService.clipHistory
@@ -167,6 +194,7 @@ Scope {
     property int spotRequest: 0
     property string spotWant: "home"
     signal ccRequest(bool open)
+    signal menuBarFocusRequest()
     signal popoverOpened(string screenName, string popName)
     signal spotQueryRequested(string query)
     signal spotCloseAppsRequested()
@@ -432,6 +460,40 @@ Scope {
     }
     readonly property var activeWin: MenuService.activeWin
     onActiveTlChanged: swTrack()
+    // An app's own first menu titled after the app (Electron's "Vesktop" menu, a GTK app menu
+    // titled after its app id) is its macOS-style application menu: the bold app name opens it
+    // instead of the bar showing the name twice. Names are compared without case, spaces,
+    // punctuation or a "(Nightly)"-style suffix, and must match exactly ("File" is not "Files").
+    function menuNameKey(s) {
+        return String(s || "").toLowerCase().replace(/\([^)]*\)/g, "").replace(/[\s!-\/:-@\[-`{-~]/g, "");
+    }
+    readonly property var appOwnMenu: {
+        var items = MenuService.appMenu.items, first = null;
+        for (var i = 0; i < items.length && !first; i++) {
+            var it = items[i];
+            if (it && it.visible && !it.separator && it.label !== "") first = it;
+        }
+        if (!first || !first.hasChildren || activeAppId === "") return null;
+        var key = menuNameKey(first.label);
+        if (key === "") return null;
+        var names = [appName, activeAppId, activeAppId.split(".").pop()];
+        for (var j = 0; j < names.length; j++) if (menuNameKey(names[j]) === key) return first;
+        return null;
+    }
+    // Top-level entries of the focused window's own menu bar follow the app name.
+    readonly property var appMenuTitles: {
+        var items = MenuService.appMenu.items, out = [], own = appOwnMenu;
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            if (item && item !== own && item.visible && !item.separator && item.label !== "") out.push({ id: "gm:" + out.length, label: item.label, item: item, mnemonicIndex: item.mnemonicIndex });
+        }
+        return out;
+    }
+    readonly property var menuTitles: [
+        { id: "system", label: "" },
+        appOwnMenu ? { id: "app", label: appName, bold: true, item: appOwnMenu, mnemonicIndex: -1 }
+                   : { id: "app", label: appName, bold: true }
+    ].concat(appMenuTitles)
 
     OsdController { id: osd }
     readonly property bool osdReady: osd.ready
@@ -441,7 +503,7 @@ Scope {
     readonly property string osdLabel: osd.label
     function osdQuiet(kind, ms) { osd.quiet(kind, ms); }
     function showOsd(kind, value, label, icon) { osd.show(kind, value, label, icon); }
-    function playSound(name, vol) { AppHelpers.playSound(name, vol); }
+    function playSound(name, vol, macName) { AppHelpers.playSound(name, vol, macName); }
     onChargingChanged: if (charging && osdReady) playSound("charge")
 
     readonly property var sink: AudioService.sink
@@ -563,7 +625,16 @@ Scope {
     Binding { target: ImeService; property: "enabled"; value: root.barEnabled }
     readonly property bool imeAvailable: ImeService.available
     readonly property string imeLabel: ImeService.shortLabel
+    readonly property string imeName: ImeService.name
+    readonly property string imeDisplayName: ImeService.currentDisplayName
+    readonly property var imeItems: ImeService.items
+    readonly property bool imeShowName: ImeService.showName
     function toggleIme() { ImeService.toggle(); }
+    function setIme(id) { ImeService.setCurrent(id); }
+    function refreshIme() { ImeService.refresh(); }
+    function toggleImeShowName() { ImeService.toggleShowName(); }
+    function openEmojiPicker() { spotOpen("emoji"); }
+    function openKeyboardViewer() { Quickshell.execDetached(["fcitx5-configtool"]); }
 
     readonly property var privacy: PrivacyService.privacy
     readonly property bool privacyAny: PrivacyService.privacyAny
@@ -608,6 +679,7 @@ Scope {
         function onWifiJoinRequested(ssid) { root.wifiJoinRequested(ssid); }
         function onSettingsRequested(pane) { root.openSettings(pane); }
         function onControlCentreRequested(open) { root.ccRequest(open); }
+        function onMenuBarFocusRequested() { root.menuBarFocusRequest(); }
         function onSpotlightSearchRequested() { root.search(); }
         function onSpotlightPanelRequested(mode) { root.spotOpen(mode); }
         function onSpotlightQueryRequested(q) { root.spotQuery(q); }
@@ -842,10 +914,36 @@ Scope {
                 readonly property bool showSeconds: root.showSeconds
                 readonly property bool calendarOpen: barWin.panelRef.pop === "cal"
                 readonly property bool notificationsOpen: barWin.panelRef.pop === "notif"
+                readonly property string clockHighlightStyle: root.clockHighlightStyle
                 readonly property bool barTextDark: !screenPals.bar.dark
                 readonly property var barPalette: screenPals.bar
                 function openCalendar() { barWin.panelRef.openPop("cal", 0); }
                 function openNotifications() { barWin.panelRef.openPop("notif", barWin.width - 60); }
+            }
+
+            // Tahoe desktop-only legibility scrim (71 px, above wallpaper, below all app windows).
+            PanelWindow {
+                id: barScrimWin
+                screen: perScreen.modelData
+                visible: root.barEnabled && root.barBackgroundMode !== "solid"
+                anchors { left: true; right: true; top: true }
+                implicitHeight: 71
+                color: "transparent"
+                exclusionMode: ExclusionMode.Ignore
+                mask: Region {}
+                WlrLayershell.namespace: "lerp-bar-scrim"
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.26) }
+                        GradientStop { position: 0.11; color: Qt.rgba(0, 0, 0, 0.26) }
+                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.11) }
+                        GradientStop { position: 0.96; color: Qt.rgba(0, 0, 0, 0.0) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                    }
+                }
             }
 
             // Separate background layer stays below the popover-bearing bar window.

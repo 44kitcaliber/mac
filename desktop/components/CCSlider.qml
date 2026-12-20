@@ -17,9 +17,11 @@ Item {
 
     signal moved(real v)
 
-    readonly property real trackX: 25
-    readonly property real trackW: Math.max(1, width - (showRightIcon ? 50 : 30))
+    readonly property real trackX: 28
+    readonly property real trackW: Math.max(1, width - (showRightIcon ? 56 : 32))
     readonly property real fillW: Math.max(0, Math.min(1, value)) * trackW
+    readonly property color trackCol: root.t.dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)
+    readonly property color fillCol: (root.t && root.t.accent) ? root.t.accent : (root.t.dark ? "#0A84FF" : "#007AFF")
 
     property real hoverT: (ma.containsMouse || ma.pressed || tileHover || alwaysShowKnob) ? 1 : 0
     property real pressT: ma.pressed ? 1 : 0
@@ -77,8 +79,8 @@ Item {
     BarGlyph {
         x: 2
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
+        width: 18
+        height: 18
         kind: root.leftKind
         level: root.leftLevel
         color: root.t.fg
@@ -86,10 +88,10 @@ Item {
 
     BarGlyph {
         visible: root.showRightIcon
-        x: parent.width - 18
+        x: parent.width - 20
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
+        width: 18
+        height: 18
         kind: root.rightKind
         level: root.rightLevel
         color: root.t.fg
@@ -101,7 +103,7 @@ Item {
         width: root.trackW
         height: 4
         radius: 2
-        color: root.t.dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)
+        color: root.trackCol
     }
 
     Rectangle {
@@ -110,12 +112,12 @@ Item {
         width: root.fillW
         height: 4
         radius: 2
-        color: root.t.fg
+        color: root.fillCol
     }
 
     Item {
         id: knob
-        width: 22 + 6 * root.pressT
+        width: 20 + 6 * root.pressT
         height: 13 + 3 * root.pressT
         x: root.trackX + root.fillW - width / 2 - root.vel * 4
         anchors.verticalCenter: parent.verticalCenter
@@ -133,7 +135,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: root.t.fg
+            color: root.t.dark ? "#DBDBDB" : "#FFFFFF"
             opacity: root.gx !== null ? Math.max(0, 1 - root.pressT) : 1
         }
 
@@ -149,22 +151,26 @@ Item {
                     anchors.fill: parent
                     clip: true
 
+                    readonly property real tStart: Math.max(0, root.trackX - knob.x)
+                    readonly property real tEnd: Math.min(knob.width, root.trackX + root.trackW - knob.x)
+                    readonly property real fEnd: Math.min(knob.width, root.trackX + root.fillW - knob.x)
+
                     Rectangle {
-                        x: root.trackX - knob.x
+                        x: parent.tStart
                         anchors.verticalCenter: parent.verticalCenter
-                        width: root.trackW
+                        width: Math.max(0, parent.tEnd - parent.tStart)
                         height: 4
                         radius: 2
-                        color: root.t.track
+                        color: root.trackCol
                     }
 
                     Rectangle {
-                        x: root.trackX - knob.x
+                        x: parent.tStart
                         anchors.verticalCenter: parent.verticalCenter
-                        width: root.fillW
+                        width: Math.max(0, parent.fEnd - parent.tStart)
                         height: 4
                         radius: 2
-                        color: root.t.fg
+                        color: root.fillCol
                     }
                 }
 

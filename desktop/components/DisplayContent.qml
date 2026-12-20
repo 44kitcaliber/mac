@@ -24,8 +24,9 @@ Column {
             text: I18n.tr("Display")
             color: pp.fg
             font.family: dispCol.demiFont
-            font.pixelSize: 14
+            font.pixelSize: 13
             font.weight: Font.DemiBold
+            renderType: Text.NativeRendering
         }
     }
 
@@ -100,6 +101,7 @@ Column {
                         font.family: dispCol.demiFont
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
+                        renderType: Text.NativeRendering
                     }
 
                     Item { width: 1; height: 1 }
@@ -110,6 +112,7 @@ Column {
                         color: pp.fg2
                         font.family: dispCol.normalFont
                         font.pixelSize: 11
+                        renderType: Text.NativeRendering
                     }
                 }
 
@@ -127,7 +130,7 @@ Column {
         width: parent.width
         host: dispCol.host
         panel: dispCol.panel
-        pp: pp
+        pp: dispCol.pp
         fontFamily: dispCol.normalFont
         topGap: 6
         label: I18n.tr("Display Settings\u2026")

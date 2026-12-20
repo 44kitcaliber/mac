@@ -13,13 +13,23 @@ Item {
     property int rowCount: 0
     property var rowValidFn: function (i) { return false; }
 
+    // False for menus shown alongside the focused one (the Help search showcase).
+    property bool takesFocus: true
+    // False hides at once instead of fading out (the showcase swaps menus between results).
+    property bool fadeOut: true
+
     property int sel: -1
     property bool kbNav: false
+    property bool altHeld: false
+    property bool shiftHeld: false
 
     signal activated(int index)
     signal leftPressed()
     signal rightPressed()
     signal backspacePressed()
+    // Opt-in (app menus): plain or Alt+letter presses for mnemonic access.
+    property bool acceptsLetters: false
+    signal letterPressed(string ch, bool alt)
 
     default property alias content: body.data
 
@@ -27,19 +37,23 @@ Item {
     readonly property int barH: panel.barH !== undefined ? panel.barH : host.barH
 
     z: 10
-    width: 260
-    x: Math.max(6, Math.min(panel.width - width * base.ps - 6, anchorX - 4))
-    y: base.barH + 3
+    width: 232
+    x: Math.round(Math.max(6, Math.min(panel.width - width * base.ps - 6, anchorX)))
+    y: base.barH + 1
     opacity: shown ? 1 : 0
     visible: opacity > 0
     scale: base.ps * (shown ? 1 : 0.97)
     transformOrigin: Item.TopLeft
-    focus: shown
+    focus: shown && takesFocus
 
-    onVisibleChanged: if (visible) forceActiveFocus()
-    Component.onCompleted: if (visible) forceActiveFocus()
+    onShownChanged: {
+        if (!shown) { altHeld = false; shiftHeld = false; }
+        typeBuffer = "";
+    }
+    onVisibleChanged: if (visible && takesFocus) forceActiveFocus()
+    Component.onCompleted: if (visible && takesFocus) forceActiveFocus()
 
-    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+    Behavior on opacity { enabled: base.shown || base.fadeOut; NumberAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 
     function valid(i) {
@@ -56,6 +70,30 @@ Item {
         return -1;
     }
 
+    // macOS type-to-select: letters typed within a second build a prefix; the selection moves to
+    // the first enabled row whose label starts with it. Repeating one letter steps through the rows
+    // starting with that letter. labelAt(i) gives row i's label. Returns the row, or -1.
+    property string typeBuffer: ""
+    property double typeAt: 0
+    function typeSelect(ch, labelAt) {
+        var now = Date.now();
+        typeBuffer = (now - typeAt < 1000 ? typeBuffer : "") + ch;
+        typeAt = now;
+        var buf = typeBuffer, repeat = true;
+        for (var c = 1; c < buf.length; c++) if (buf.charAt(c) !== buf.charAt(0)) repeat = false;
+        var prefix = repeat ? buf.charAt(0) : buf;
+        var start = valid(sel) ? sel : -1;
+        // A repeated letter moves past the current row; a growing prefix may stay on it.
+        var from = repeat ? start + 1 : Math.max(start, 0);
+        for (var k = 0; k < rowCount; k++) {
+            var i = (from + k) % rowCount;
+            if (!valid(i)) continue;
+            var l = String(labelAt(i) || "").toLowerCase().replace(/^[^a-z0-9\u00c0-\uffff]+/, "");
+            if (l.indexOf(prefix) === 0) return i;
+        }
+        return -1;
+    }
+
     function move(d) {
         if (rowCount === 0) return;
         var i = valid(sel) ? sel : (d > 0 ? -1 : rowCount);
@@ -66,6 +104,9 @@ Item {
     }
 
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) base.altHeld = true;
+        if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier)) base.shiftHeld = true;
+        if (event.key === Qt.Key_Alt || event.key === Qt.Key_Shift) return;
         base.kbNav = true;
         if (event.key === Qt.Key_Down) base.move(1);
         else if (event.key === Qt.Key_Up) base.move(-1);
@@ -78,23 +119,20 @@ Item {
         else if (event.key === Qt.Key_Right) base.rightPressed();
         else if (event.key === Qt.Key_Left) base.leftPressed();
         else if (event.key === Qt.Key_Backspace) base.backspacePressed();
+        else if (base.acceptsLetters && ((event.key >= Qt.Key_A && event.key <= Qt.Key_Z) || (event.key >= Qt.Key_0 && event.key <= Qt.Key_9)))
+            base.letterPressed(String.fromCharCode(event.key).toLowerCase(), (event.modifiers & Qt.AltModifier) !== 0);
         else return;
         event.accepted = true;
     }
 
-    LGlass {
-        anchors.fill: parent
-        dark: host.panelDarkMode
-        cornerR: 14
-        tint: GlassPolicy.mode === "frost" ? 0.58 : base.glassTint
+    Keys.onReleased: event => {
+        if (event.key === Qt.Key_Alt) base.altHeld = false;
+        if (event.key === Qt.Key_Shift) base.shiftHeld = false;
     }
 
-    MenuBorder {
-        z: 2
-        anchors.fill: parent
-        cornerR: 14
+    MenuGlassChrome {
         dark: host.panelDarkMode
-        tint: host.menuBorderColor
+        glassTint: base.glassTint
     }
 
     Item {

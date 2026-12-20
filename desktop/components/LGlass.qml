@@ -12,12 +12,15 @@ Item {
     property real tint: 0.4
     property bool analytical: true
     readonly property bool useAnalytical: g.analytical && bd.available && !g.solid && GlassPolicy.nativeMaterial
+    // Compositor tint for this shape on analytical glass (-1 keeps the global Tint).
+    property real materialTint: -1
 
     BackdropShape {
         id: bd
         anchors.fill: parent
         radius: g.cornerR
         active: g.analytical && !g.solid && GlassPolicy.nativeMaterial
+        tint: g.materialTint
     }
 
     Rectangle {

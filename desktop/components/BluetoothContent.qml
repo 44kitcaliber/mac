@@ -10,10 +10,14 @@ Item {
     property var pp: null
 
     readonly property var devices: content.host.btDevices || []
+    readonly property string boldFont: content.host.fontForWeight(Font.Bold, content.pp.fam)
     readonly property string demiFont: content.host.fontForWeight(Font.DemiBold, content.pp.fam)
     readonly property string normalFont: content.host.fontForWeight(Font.Normal, content.pp.fam)
+    readonly property color labelCol: content.pp.dark ? Qt.rgba(1, 1, 1, 0.90) : Qt.rgba(0, 0, 0, 0.85)
+    readonly property color sepCol: content.pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
+    readonly property color rowHoverCol: content.pp.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.075)
 
-    width: parent ? parent.width : 294
+    width: parent ? parent.width : 296
     implicitHeight: blocks.implicitHeight
     height: implicitHeight
 
@@ -27,13 +31,14 @@ Item {
             height: 30
 
             Text {
-                x: 8
+                x: 9
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.tr("Bluetooth")
-                color: content.pp.fg
+                color: content.labelCol
                 font.family: content.demiFont
-                font.pixelSize: 14
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
+                renderType: Text.NativeRendering
             }
 
             PSwitch {
@@ -48,7 +53,7 @@ Item {
         }
 
         Item { width: 1; height: 5 }
-        Rectangle { x: 8; width: blocks.width - 16; height: 1; color: content.pp.sep }
+        Rectangle { x: 9; width: blocks.width - 18; height: 1; color: content.sepCol }
 
         Item {
             visible: content.host.btOn && content.devices.length > 0
@@ -64,6 +69,7 @@ Item {
                 font.family: content.demiFont
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
+                renderType: Text.NativeRendering
             }
         }
 
@@ -82,41 +88,43 @@ Item {
                 id: row
                 required property var modelData
                 width: ListView.view.width
-                height: 36
+                height: 32
 
                 readonly property bool busy: content.host.btBusy === modelData.mac
                 readonly property bool hovered: rowMouse.containsMouse
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 10
-                    color: content.pp.hover
+                    radius: 8
+                    color: content.rowHoverCol
                     visible: row.hovered && !row.busy
                 }
 
                 Rectangle {
-                    x: 8
+                    x: 9
                     anchors.verticalCenter: parent.verticalCenter
                     width: 26; height: 26; radius: 13
-                    color: row.modelData.connected ? "white" : (content.pp.dark ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(0, 0, 0, 0.10))
+                    color: row.modelData.connected ? content.host.accent : (content.pp.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08))
                     BarGlyph {
                         anchors.centerIn: parent
                         width: 14; height: 14
                         kind: row.modelData.icon || "bluetooth"
-                        color: row.modelData.connected ? content.host.accent : content.pp.fg
+                        color: row.modelData.connected ? "#FFFFFF" : content.labelCol
                     }
                 }
 
                 Text {
-                    x: 42
-                    width: Math.max(0, row.width - 42 - (statusText.visible ? statusText.implicitWidth + 18 : 12))
+                    x: 43
+                    width: Math.max(0, row.width - 43 - (statusText.visible ? statusText.implicitWidth + 18 : 12))
                     anchors.verticalCenter: parent.verticalCenter
                     text: row.modelData.name || row.modelData.mac
-                    color: content.pp.fg
+                    color: content.labelCol
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                     font.family: content.normalFont
                     font.pixelSize: 13
+                    font.weight: Font.Normal
+                    renderType: Text.NativeRendering
                 }
 
                 Text {
@@ -139,6 +147,7 @@ Item {
                     color: content.pp.fg2
                     font.family: content.normalFont
                     font.pixelSize: 12
+                    renderType: Text.NativeRendering
                 }
 
                 MouseArea {
