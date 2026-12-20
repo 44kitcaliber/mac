@@ -155,8 +155,9 @@ start_watchdog() {
 wait_busy() {
     tries=0
     while [ "$tries" -lt 60 ]; do
-        read_state || return 1
-        [ "$state" = busy ] && return 0
+        if read_state && [ "$state" = busy ]; then
+            return 0
+        fi
         sleep 0.1
         tries=$((tries + 1))
     done
@@ -207,11 +208,12 @@ fi
 start_watchdog
 tries=0
 while [ "$tries" -lt 60 ]; do
-    read_state || break
-    case $state in
-        ready) lock_and_wait ;;
-        busy) exit 0 ;;
-    esac
+    if read_state; then
+        case $state in
+            ready) lock_and_wait ;;
+            busy) exit 0 ;;
+        esac
+    fi
     sleep 0.1
     tries=$((tries + 1))
 done
