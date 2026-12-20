@@ -123,6 +123,9 @@ PageBase {
         page.alertIndex = preferred >= 0 ? preferred : 0;
     }
 
+    readonly property string soundStyle: page.bar && page.bar.uiSoundStyle === "macos" ? "macos" : "lerp"
+    onSoundStyleChanged: page.loadInfo()
+
     function loadInfo() {
         AudioBridge.refreshSoundInfo();
     }
@@ -217,6 +220,17 @@ PageBase {
             Toggle {
                 checked: page.bar ? page.bar.uiSounds !== false : true
                 onToggled: v => { if (page.ctx) page.ctx.setSystem("uiSounds", v); }
+            }
+        }
+        Field {
+            highlight: page.routeProps.focus === "sound.uistyle"
+            enabled: page.bar ? page.bar.uiSounds !== false : true
+            title: I18n.tr("Sound effects")
+            subtitle: I18n.tr("macOS plays your own copies of the Mac sounds from ~/.local/share/sounds/macos (WacOS file names). Lerp's sound plays for any file that is missing.")
+            SPopUp {
+                model: [I18n.tr("Lerp"), I18n.tr("macOS")]
+                current: page.bar && page.bar.uiSoundStyle === "macos" ? 1 : 0
+                onPicked: i => { if (page.ctx) page.ctx.setBar("uiSoundStyle", i === 1 ? "macos" : "lerp"); }
             }
         }
     }

@@ -194,6 +194,16 @@ PageBase {
             }
         }
         Field {
+            title: I18n.tr("Show the menu bar over full-screen apps")
+            subtitle: I18n.tr("Rest the pointer on the top edge, or hit it twice. Never while a game holds the pointer.")
+            SPopUp {
+                label: I18n.tr("Show the menu bar over full-screen apps")
+                model: [I18n.tr("Off"), I18n.tr("Rest at the edge"), I18n.tr("Hit the edge twice")]
+                current: ctx.bar ? Math.max(0, ["off", "dwell", "doubleBump"].indexOf(ctx.bar.fullscreenReveal || "dwell")) : 1
+                onActivated: i => ctx.setBar("fullscreenReveal", ["off", "dwell", "doubleBump"][i])
+            }
+        }
+        Field {
             enabled: page.barOn
             opacity: page.barOn ? 1.0 : 0.45
             title: I18n.tr("Menu bar size")
@@ -293,6 +303,72 @@ PageBase {
                     size: "small"
                     onClicked: { if (ctx.bar) ctx.setBar("barCustomLogoPath", ""); }
                 }
+            }
+        }
+    }
+
+    Section {
+        title: I18n.tr("Menus")
+        enabled: page.barOn
+        opacity: page.barOn ? 1.0 : 0.45
+
+        Field {
+            title: I18n.tr("Menu label inset")
+            subtitle: I18n.tr("Where menu labels, check marks and icons start inside the highlight.")
+            SPopUp {
+                label: I18n.tr("Menu label inset")
+                model: [I18n.tr("macOS Tahoe (9 px)"), I18n.tr("Lerp (16 px)")]
+                current: ctx.bar && ctx.bar.menuLabelInset === "lerp" ? 1 : 0
+                onActivated: i => ctx.setBar("menuLabelInset", i === 1 ? "lerp" : "tahoe")
+            }
+        }
+        Field {
+            title: I18n.tr("Help menu style")
+            subtitle: I18n.tr("macOS Tahoe adds a search field to every app's Help menu that finds items in all of its menus.")
+            SPopUp {
+                readonly property string search: ctx.bar ? ctx.bar.helpSearchStyle : "lerp"
+                readonly property string pointer: ctx.bar ? ctx.bar.helpPointerStyle : "lerp"
+                readonly property string backing: ctx.bar ? ctx.bar.helpBackingStyle : "lerp"
+                readonly property bool mixed: search !== pointer || search !== backing
+                label: I18n.tr("Help menu style")
+                model: mixed ? [I18n.tr("Lerp"), I18n.tr("macOS Tahoe"), I18n.tr("Mixed")] : [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: mixed ? 2 : (search === "tahoe" ? 1 : 0)
+                onActivated: i => {
+                    if (!ctx.bar || i > 1) return;
+                    ctx.setBar("helpSearchStyle", i === 1 ? "tahoe" : "lerp");
+                    ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp");
+                    ctx.setBar("helpBackingStyle", i === 1 ? "tahoe" : "lerp");
+                }
+            }
+        }
+        Field {
+            title: I18n.tr("Search field")
+            subtitle: I18n.tr("Lerp: no search field. macOS Tahoe: search menu items from the Help menu.")
+            SPopUp {
+                label: I18n.tr("Search field")
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: ctx.bar && ctx.bar.helpSearchStyle === "tahoe" ? 1 : 0
+                onActivated: i => ctx.setBar("helpSearchStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
+        Field {
+            visible: ctx.bar && ctx.bar.helpSearchStyle === "tahoe"
+            title: I18n.tr("Show item")
+            subtitle: I18n.tr("Selecting a result opens its menu and highlights the item. macOS Tahoe also points at it with an animated arrow.")
+            SPopUp {
+                label: I18n.tr("Show item")
+                model: [I18n.tr("Lerp"), I18n.tr("macOS Tahoe")]
+                current: ctx.bar && ctx.bar.helpPointerStyle === "tahoe" ? 1 : 0
+                onActivated: i => ctx.setBar("helpPointerStyle", i === 1 ? "tahoe" : "lerp")
+            }
+        }
+        Field {
+            visible: ctx.bar && ctx.bar.helpSearchStyle === "tahoe"
+            title: I18n.tr("Dim background while showing items")
+            subtitle: I18n.tr("Lerp backs the Help menu with a dark layer while it shows an item's menu behind it. macOS Tahoe does not dim.")
+            Toggle {
+                checked: ctx.bar ? ctx.bar.helpBackingStyle !== "tahoe" : true
+                onToggled: v => { if (ctx.bar) ctx.setBar("helpBackingStyle", v ? "lerp" : "tahoe"); }
             }
         }
     }
@@ -415,6 +491,17 @@ PageBase {
                 }
             }
         }
+        Field {
+            visible: ctx.bar ? ctx.bar.showTray : true
+            title: I18n.tr("Tray icons")
+            subtitle: I18n.tr("WacOS draws every tray icon in the menu bar's text colour, keeping its inner detail, like macOS.")
+            SPopUp {
+                label: I18n.tr("Tray icons")
+                model: [I18n.tr("Lerp (app colours)"), I18n.tr("WacOS (monochrome)")]
+                current: ctx.bar && ctx.bar.trayIconStyle === "wacos" ? 1 : 0
+                onActivated: i => ctx.setBar("trayIconStyle", i === 1 ? "wacos" : "lerp")
+            }
+        }
         Repeater {
             model: [
                 { id: "keyboard", title: I18n.tr("Keyboard layout"), wg: "keyboard", tint: page.tintGrey },
@@ -430,6 +517,20 @@ PageBase {
                     checked: ctx.bar ? ctx.bar.barWidgetEnabled(modelData.id) : true
                     onToggled: v => { if (ctx.bar) ctx.bar.setBarWidget(modelData.id, v); }
                 }
+            }
+        }
+        Field {
+            id: wsPosField
+            readonly property var positions: ["status", "clock", "left", "app"]
+            title: I18n.tr("Workspace switcher position")
+            subtitle: I18n.tr("Where the workspace switcher sits in the menu bar.")
+            enabled: !ctx.bar || ctx.bar.barWidgetEnabled("workspaces")
+            SPopUp {
+                label: I18n.tr("Workspace switcher position")
+                model: [I18n.tr("Before the menu bar icons"), I18n.tr("Next to the clock"),
+                        I18n.tr("Before the app name"), I18n.tr("After the app name")]
+                current: Math.max(0, wsPosField.positions.indexOf(ctx.bar ? ctx.bar.workspacesPosition : "status"))
+                onActivated: i => ctx.setBar("workspacesPosition", wsPosField.positions[i])
             }
         }
     }
@@ -453,6 +554,20 @@ PageBase {
                     checked: ctx.bar ? ctx.bar.barWidgetEnabled(modelData.id) : true
                     onToggled: v => { if (ctx.bar) ctx.bar.setBarWidget(modelData.id, v); }
                 }
+            }
+        }
+        Field {
+            id: wsPosField
+            readonly property var positions: ["status", "clock", "left", "app"]
+            title: I18n.tr("Workspace switcher position")
+            subtitle: I18n.tr("Where the workspace switcher sits in the menu bar.")
+            enabled: !ctx.bar || ctx.bar.barWidgetEnabled("workspaces")
+            SPopUp {
+                label: I18n.tr("Workspace switcher position")
+                model: [I18n.tr("Before the menu bar icons"), I18n.tr("Next to the clock"),
+                        I18n.tr("Before the app name"), I18n.tr("After the app name")]
+                current: Math.max(0, wsPosField.positions.indexOf(ctx.bar ? ctx.bar.workspacesPosition : "status"))
+                onActivated: i => ctx.setBar("workspacesPosition", wsPosField.positions[i])
             }
         }
     }
@@ -675,6 +790,16 @@ PageBase {
                     enabled: Boolean(ctx.bar && ctx.bar.pluginsAvailable)
                     checked: ctx.bar ? ctx.bar.pluginEnabled("lerp.clock") : false
                     onToggled: v => { if (ctx.bar) ctx.bar.setPluginEnabled("lerp.clock", v); }
+                }
+            }
+            Field {
+                title: I18n.tr("Open clock highlight")
+                subtitle: I18n.tr("How the date and time look while Notification Centre or the calendar is open.")
+                SPopUp {
+                    label: I18n.tr("Open clock highlight")
+                    model: [I18n.tr("Lerp (accent)"), I18n.tr("WacOS (glass)")]
+                    current: ctx.bar && ctx.bar.clockHighlightStyle === "wacos" ? 1 : 0
+                    onActivated: i => ctx.setBar("clockHighlightStyle", i === 1 ? "wacos" : "lerp")
                 }
             }
             Field {

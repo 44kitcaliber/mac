@@ -7,6 +7,7 @@ QtObject {
 
     readonly property var items: target ? target.items : []
     readonly property var monList: target ? target.monList : []
+    readonly property var displayOptions: target && target.displayOptions ? target.displayOptions : ({})
     readonly property var pinnedFolders: target ? target.pinnedFolders : []
     readonly property var tintChoices: target ? target.tintChoices : []
 
@@ -15,10 +16,12 @@ QtObject {
     readonly property var bounceOnLaunch: target ? target.bounceOnLaunch : undefined
     readonly property var cornerRadius: target ? target.cornerRadius : undefined
     readonly property var desktopIconSize: target ? target.desktopIconSize : undefined
+    readonly property var desktopMenuStyle: target ? target.desktopMenuStyle : "lerp"
     readonly property var desktopIcons: target ? target.desktopIcons : undefined
     readonly property var dockDark: target ? target.dockDark : undefined
     readonly property var dockEnabled: target ? target.dockEnabled : undefined
     readonly property var fontFamily: target ? target.fontFamily : undefined
+    readonly property var fullscreenReveal: target ? target.fullscreenReveal : undefined
     readonly property var glassOpacity: target ? target.glassOpacity : undefined
     readonly property var hideDelay: target ? target.hideDelay : undefined
     readonly property var hideMode: target ? target.hideMode : undefined
@@ -37,11 +40,26 @@ QtObject {
     readonly property var showIndicators: target ? target.showIndicators : undefined
     readonly property var showLabels: target ? target.showLabels : undefined
     readonly property var showThumbs: target ? target.showThumbs : undefined
+    readonly property var thumbsMinimizedOnly: target ? target.thumbsMinimizedOnly : undefined
     readonly property var showTrash: target ? target.showTrash : undefined
     readonly property var spacing: target ? target.spacing : undefined
     readonly property var userName: target ? target.userName : undefined
     readonly property var wallpaperPath: target ? target.wallpaperPath : undefined
     readonly property var windowCapture: target ? target.windowCapture : undefined
+    readonly property var dockData: target && target.dockData ? target.dockData : ({})
+    readonly property var styleOverall: target && target.styleOverall ? target.styleOverall : "lerp"
+
+    function styleSource() {
+        return target && target.styleSource ? target.styleSource.apply(target, arguments) : "lerp";
+    }
+
+    function pickStyle() {
+        return target && target.pickStyle ? target.pickStyle.apply(target, arguments) : undefined;
+    }
+
+    function pickStylePreset() {
+        return target && target.pickStylePreset ? target.pickStylePreset.apply(target, arguments) : undefined;
+    }
 
     function closeSettings() {
         if (target && target.settingsWindow)
@@ -90,6 +108,10 @@ QtObject {
 
     function setScale() {
         return target ? target.setScale.apply(target, arguments) : undefined;
+    }
+
+    function setDisplayOption() {
+        return target && target.setDisplayOption ? target.setDisplayOption.apply(target, arguments) : undefined;
     }
 
     function togglePin() {
