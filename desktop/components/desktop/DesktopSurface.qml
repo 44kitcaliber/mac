@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import Lerp.Core
+import Lerp.Files
 import "../.."
 
 Scope {
@@ -287,9 +288,13 @@ Scope {
             return -1;
         }
 
-        function finishDrag(px, py) {
-            var moved = screenScope.app.selectedItems().filter(function (it) { return !!layoutMap[it.name]; });
-            var dx = dragDX, dy = dragDY;
+        function finishDrag(px, py, dxOverride, dyOverride) {
+            var sameScreen = (screenScope.app.dragSourceScreen === "" || screenScope.app.dragSourceScreen === modelData.name);
+            var moved = sameScreen
+                ? screenScope.app.selectedItems().filter(function (it) { return !!layoutMap[it.name]; })
+                : screenScope.app.selectedItems();
+            var dx = dxOverride !== undefined ? dxOverride : dragDX;
+            var dy = dyOverride !== undefined ? dyOverride : dragDY;
             dragActive = false; dragDX = 0; dragDY = 0; dropPath = "";
             if (moved.length === 0) return;
             var target = iconAt(px, py);
@@ -299,15 +304,49 @@ Scope {
 
             var layout = screenScope.app.cloneObj(layoutMap);
             var start = {};
-            for (var i = 0; i < moved.length; i++) { start[moved[i].name] = layout[moved[i].name]; delete layout[moved[i].name]; }
+            for (var i = 0; i < moved.length; i++) {
+                if (layout[moved[i].name]) {
+                    start[moved[i].name] = layout[moved[i].name];
+                    delete layout[moved[i].name];
+                }
+            }
             var result = {}, any = false;
             for (var j = 0; j < moved.length; j++) {
                 var n = moved[j].name, o = start[n];
-                var f = screenScope.app.nearestFreePlace(n, modelData.name, o.x + dx, o.y + dy, width, height, layout);
+                var tx = (sameScreen && o) ? (o.x + dx) : (px - w.cellW / 2 + j * 16);
+                var ty = (sameScreen && o) ? (o.y + dy) : (py - w.cellH / 2 + j * 16);
+                var f = screenScope.app.nearestFreePlace(n, modelData.name, tx, ty, width, height, layout);
                 if (f) { layout[n] = f; result[n] = { x: f.x, y: f.y }; any = true; }
-                else layout[n] = o;
+                else if (o) layout[n] = o;
             }
             if (any) screenScope.app.setPlaces(modelData.name, result);
+        }
+
+        function handleExternalDrop(px, py, urls, move) {
+            var paths = [];
+            for (var i = 0; i < urls.length; i++) {
+                var p = screenScope.app.urlToPath(urls[i]);
+                if (p !== "" && paths.indexOf(p) < 0) paths.push(p);
+            }
+            if (paths.length === 0) return false;
+            var target = iconAt(px, py);
+            if (target && target.isDir) {
+                if (move) screenScope.app.moveMany(paths, target.path);
+                else screenScope.app.copyMany(paths, target.path);
+                return true;
+            }
+            var layout = screenScope.app.cloneObj(layoutMap);
+            var prePlaces = {}, anyPlace = false;
+            for (var j = 0; j < paths.length; j++) {
+                var base = paths[j].split("/").pop();
+                if (!base || layout[base]) continue;
+                var f = screenScope.app.nearestFreePlace(base, modelData.name, px - w.cellW / 2 + j * 16, py - w.cellH / 2 + j * 16, width, height, layout);
+                if (f) { layout[base] = f; prePlaces[base] = { x: f.x, y: f.y }; anyPlace = true; }
+            }
+            if (anyPlace) screenScope.app.setPlaces(modelData.name, prePlaces);
+            if (move) screenScope.app.moveMany(paths, screenScope.app.dir);
+            else screenScope.app.copyMany(paths, screenScope.app.dir);
+            return true;
         }
 
         Item {
@@ -435,16 +474,31 @@ Scope {
                     }
                 }
                 onPositionChanged: mouse => {
-                    if (!pressed || !(mouse.buttons & Qt.LeftButton)) return;
+                    if (!pressed || !(mouse.buttons & Qt.LeftButton) || FileDrag.active) return;
                     if (!moved && Math.abs(mouse.x - px) + Math.abs(mouse.y - py) < 6) return;
                     moved = true;
                     if (pressedItem) {
                         if (!screenScope.app.isSelected(pressedItem.path)) return;
+                        var sel = screenScope.app.selectedItems();
+                        if (sel.length === 0) return;
+                        var paths = sel.map(function (it) { return it.path; });
+                        var iconSrc = screenScope.app.iconSourceFor(pressedItem);
+                        screenScope.app.dragSourceScreen = w.modelData.name;
+                        screenScope.app.dragStartX = px;
+                        screenScope.app.dragStartY = py;
                         w.dragActive = true;
-                        w.dragDX = mouse.x - px;
-                        w.dragDY = mouse.y - py;
-                        var t = w.iconAt(mouse.x, mouse.y);
-                        w.dropPath = (t && !screenScope.app.isSelected(t.path) && (t.isDir || screenScope.app.selectionCount === 1)) ? t.path : "";
+                        w.dragDX = 0;
+                        w.dragDY = 0;
+                        w.dropPath = "";
+                        FileDrag.start(paths, iconSrc, w.modelData.name, w.iconSize);
+                        w.dragActive = false;
+                        w.dragDX = 0;
+                        w.dragDY = 0;
+                        w.dropPath = "";
+                        screenScope.app.dragSourceScreen = "";
+                        pressedItem = null;
+                        moved = false;
+                        collapseTo = "";
                     } else {
                         w.marqueeActive = true;
                         w.mqX0 = px; w.mqY0 = py; w.mqX1 = mouse.x; w.mqY1 = mouse.y;
@@ -464,6 +518,55 @@ Scope {
                     if (mouse.button !== Qt.LeftButton || addMode) return;
                     var it = w.iconAt(mouse.x, mouse.y);
                     if (it) { screenScope.app.openItem(it); w.clearIconFocus(); }
+                }
+            }
+
+            DropArea {
+                id: desktopDrop
+                anchors.fill: parent
+                enabled: !w.sheetOpen
+                function isInternal(ev) {
+                    return FileDrag.active && ev && ev.formats && ev.formats.indexOf("application/x-lerp-desktop-drag") >= 0;
+                }
+                function externalMoveOnly(ev) {
+                    return (ev.supportedActions & Qt.CopyAction) === 0 && (ev.supportedActions & Qt.MoveAction) !== 0;
+                }
+                function updateTarget(ev) {
+                    if (isInternal(ev)) {
+                        var t = w.iconAt(ev.x, ev.y);
+                        w.dropPath = (t && !screenScope.app.isSelected(t.path) && (t.isDir || screenScope.app.selectionCount === 1)) ? t.path : "";
+                        ev.accept(Qt.MoveAction);
+                        return;
+                    }
+                    if (ev.hasUrls) {
+                        var tf = w.iconAt(ev.x, ev.y);
+                        w.dropPath = (tf && tf.isDir) ? tf.path : "";
+                        ev.accept(externalMoveOnly(ev) ? Qt.MoveAction : Qt.CopyAction);
+                        return;
+                    }
+                    w.dropPath = "";
+                    ev.accepted = false;
+                }
+                onEntered: drag => updateTarget(drag)
+                onPositionChanged: drag => updateTarget(drag)
+                onExited: w.dropPath = ""
+                onDropped: drop => {
+                    w.dropPath = "";
+                    if (isInternal(drop)) {
+                        drop.accept(Qt.MoveAction);
+                        w.finishDrag(drop.x, drop.y, drop.x - screenScope.app.dragStartX, drop.y - screenScope.app.dragStartY);
+                        return;
+                    }
+                    if (drop.hasUrls) {
+                        var moveOnly = externalMoveOnly(drop);
+                        if (w.handleExternalDrop(drop.x, drop.y, drop.urls, moveOnly)) {
+                            drop.accept(moveOnly ? Qt.MoveAction : Qt.CopyAction);
+                        } else {
+                            drop.accepted = false;
+                        }
+                        return;
+                    }
+                    drop.accepted = false;
                 }
             }
 

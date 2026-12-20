@@ -149,6 +149,17 @@ Scope {
     function combine(aPath, bPath) { fileOps.combine(aPath, bPath); }
     function moveInto(srcPath, folderPath) { fileOps.moveInto(srcPath, folderPath); }
     function moveMany(paths, folderPath) { fileOps.moveMany(paths, folderPath); }
+    function copyMany(paths, folderPath) { fileOps.copyMany(paths, folderPath); }
+    function urlToPath(u) {
+        var s = String(u || "");
+        if (s.indexOf("file://") !== 0) return "";
+        s = s.substring(7);
+        try { s = decodeURIComponent(s); } catch (e) {}
+        return s.length > 1 ? s.replace(/\/+$/, "") : s;
+    }
+    property string dragSourceScreen: ""
+    property real dragStartX: 0
+    property real dragStartY: 0
     function trash(path) { fileOps.trash(path); }
     function trashMany(paths) { fileOps.trashMany(paths); }
     function renameItem(path, newName) { fileOps.renameItem(path, newName); }

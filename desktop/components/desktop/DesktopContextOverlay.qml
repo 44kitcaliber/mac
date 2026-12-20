@@ -53,6 +53,7 @@ PanelWindow {
             app: ctxWin.app
             dark: ctxWin.app.darkMode
             menuScale: ctxWin.app.dock ? ctxWin.app.dock.labelK : 1
+            menuStyle: ctxWin.app.dock && ctxWin.app.dock.desktopMenuStyle === "tahoe" ? "tahoe" : "lerp"
             surfaceWidth: ctxWin.surface.width
             surfaceHeight: ctxWin.surface.height
             screenName: ctxWin.screenInfo.name

@@ -85,13 +85,15 @@ Scope {
         if (it.isApp) {
             if (desktopFiles.launchDesktopFile(it.path)) return;
         }
-        DesktopToolsService.openPath(it.path);
+        if (it.isDir) AppHelpers.openInFileManager(it.path);
+        else DesktopToolsService.openPath(it.path);
     }
 
     function newFolder() { desktopFiles.newFolder(); }
     function combine(aPath, bPath) { desktopFiles.combine(aPath, bPath); }
     function moveInto(srcPath, folderPath) { moveMany([srcPath], folderPath); }
     function moveMany(paths, folderPath) { desktopFiles.moveInto(paths, folderPath); }
+    function copyMany(paths, folderPath) { desktopFiles.copyInto(paths, folderPath); }
     function trash(path) { trashMany([path]); }
     function renameItem(path, newName) { desktopFiles.rename(path, newName); }
 
