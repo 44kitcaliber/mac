@@ -73,10 +73,28 @@ QtObject {
     readonly property real energyCapacity: 0
 }
 EOF2
+cat > "$tmp/pages-stubs/Lerp/Core/GlassPolicy.qml" <<'EOF2'
+pragma Singleton
+import QtQuick
+QtObject {
+    readonly property string mode: "liquid"
+    readonly property real opacity: 0.42
+    readonly property string tintColor: ""
+    readonly property bool neutralTint: true
+    readonly property real nativeBlurPx: 5
+    readonly property real nativeThickness: 12
+    readonly property real nativeSaturation: 1.0
+    readonly property real rim: 0.45
+    readonly property real nativeGrain: 0.015
+}
+EOF2
 cat > "$tmp/pages-stubs/Lerp/Core/qmldir" <<'EOF2'
 module Lerp.Core
 singleton Paths 1.0 Paths.qml
 singleton BatteryService 1.0 BatteryService.qml
+singleton GlassPolicy 1.0 GlassPolicy.qml
+GlassStyle 1.0 lib/GlassStyle.js
+DockStyle 1.0 lib/DockStyle.js
 EOF2
 mkdir -p "$tmp/pages-stubs/Lerp/Files"
 cat > "$tmp/pages-stubs/Lerp/Files/PathInfo.qml" <<'EOF2'
@@ -580,8 +598,8 @@ fi
 stubsLive="$root/tests/qml-stubs-live"
 log="$tmp/dock-live.log"
 if QT_ASSUME_STDERR_HAS_CONSOLE=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
-     QML_IMPORT_PATH="$stubsLive:$core_dir/qml" \
-     timeout 30 "$qml" -I "$stubsLive" -I "$core_dir/qml" \
+     QML_IMPORT_PATH="$stubsLive:$tmp/pages-stubs" \
+     timeout 30 "$qml" -I "$stubsLive" -I "$tmp/pages-stubs" \
      "$root/tests/dock-live-smoke.qml" >"$log" 2>&1; then
     sed -n 's/^qml: \(dock-live:.*\)/  \1/p' "$log"
     echo "qml-runtime: dock live bridge ok"

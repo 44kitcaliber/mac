@@ -213,6 +213,7 @@ Item {
         property bool showIndicators: true
         property bool showLabels: true
         property bool showThumbs: true
+        property bool thumbsMinimizedOnly: true
         property bool showTrash: true
         property int spacing: 6
         property string userName: "test"
@@ -220,7 +221,14 @@ Item {
         property bool windowCapture: true
         property string pinError: ""
         property string pickerError: ""
+        property var displayOptions: ({})
+        property var dockData: ({})
+        property string styleOverall: "lerp"
 
+        function styleSource() { return "lerp"; }
+        function pickStyle() {}
+        function pickStylePreset() {}
+        function setDisplayOption() {}
         function iconSrc() { return ""; }
         function refreshPins() {}
         function keepMode() {}
