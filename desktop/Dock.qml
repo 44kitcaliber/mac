@@ -19,6 +19,7 @@ Scope {
     property bool settingsEnabled: true
     property bool desktopIcons: true
     property int desktopIconSize: 64
+    property string desktopMenuStyle: "lerp"
     property var bar: hub ? hub.bar : null
     readonly property string userName: XdgDirs.userName
 
@@ -69,9 +70,31 @@ Scope {
     property int iconSize: 52
     property real magnification: 1.7
     property int spacing: 6
-    property int hPad: 10
-    property int topPad: 8
-    property int bottomPad: 9
+    property string styleShader: "lerp"
+    property string styleTint: "lerp"
+    property string styleRim: "lerp"
+    property string styleGeometry: "lerp"
+    property real customBlur: 6
+    property real customThickness: 55
+    property real customBezel: 17
+    property real customDispersion: 0
+    property string customProfile: "squircle"
+    property real customTint: -1
+    property string customTintColor: ""
+    property real customSaturation: 1.06
+    property real customVeil: 0
+    property real customGrain: 0
+    property real customRim: 1
+    property real customOutline: 0
+    property real customHighlight: 0
+    property bool customMenuBorder: false
+    property int customPadH: 10
+    property int customPadTop: 10
+    property int customPadBottom: 10
+    readonly property var padSpec: DockStyle.pads(DockStyle.sourceOf(root, "geometry"), iconSize, root)
+    readonly property int hPad: padSpec.h
+    readonly property int topPad: padSpec.top
+    readonly property int bottomPad: padSpec.bottom
     property int cornerRadius: 18
     readonly property real uiS: bar ? bar.uiScale : 1
     function uiScaleFor(screen) {
@@ -92,6 +115,7 @@ Scope {
     readonly property string wallpaperPath: WallpaperService.wallpaperPath
 
     property string hideMode: "smart"
+    property string fullscreenReveal: "dwell"
     property bool showTrash: true
     readonly property string fontFamily: (Settings.bar && Settings.bar.fontFamily) || "Inter"
     readonly property string boldFontFamily: hub && hub.boldFontFamily ? hub.boldFontFamily : "Open Runde Semibold"
@@ -103,6 +127,7 @@ Scope {
     property bool showIndicators: true
     property bool bounceOnLaunch: true
     property bool showThumbs: true
+    property bool thumbsMinimizedOnly: true
     property bool windowCapture: true
     property int hideDelay: 450
 
@@ -118,6 +143,8 @@ Scope {
     ]
 
     property var pinnedFolders: []
+    property var stackSort: ({})
+    property var stackViewAs: ({})
 
     readonly property real effMag: (magnificationEnabled && !root.reduceMotionPolicy) ? magnification : 1
     readonly property real labelK: Math.max(0.7, Math.min(2.2, iconSize / 52))
@@ -258,7 +285,7 @@ Scope {
             de = entry.tl ? lookup(appOf(entry.tl)) : null;
         }
         if (!de) return;
-        var paths = [], arr = Array.isArray(urls) ? urls : [];
+        var paths = [], arr = urlArray(urls);
         for (var i = 0; i < arr.length; i++) { var p = urlToPath(arr[i]); if (p) paths.push(p); }
         if (paths.length === 0) { launchDesktopEntry(de); return; }
         var cmd = de.command || [];
@@ -287,16 +314,22 @@ Scope {
 
     readonly property var _dockKeys: [
         "dockEnabled", "settingsEnabled", "desktopIcons", "desktopIconSize", "iconSize", "magnification",
-        "magnificationEnabled", "spacing", "margin", "cornerRadius", "hideMode", "hideDelay", "monitor",
-        "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "windowCapture",
-        "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders"
+        "magnificationEnabled", "spacing", "margin", "cornerRadius", "hideMode", "fullscreenReveal", "hideDelay", "monitor",
+        "showTrash", "showLabels", "showIndicators", "bounceOnLaunch", "showThumbs", "thumbsMinimizedOnly", "windowCapture",
+        "iconTint", "iconTintColor", "iconTintStrength", "pinnedFolders", "stackSort", "stackViewAs"
+    ]
+    readonly property var _styleReadKeys: [
+        "styleShader", "styleTint", "styleRim", "styleGeometry", "desktopMenuStyle", "customBlur", "customThickness", "customBezel",
+        "customDispersion", "customProfile", "customTint", "customTintColor", "customSaturation", "customVeil",
+        "customGrain", "customRim", "customOutline", "customHighlight", "customMenuBorder", "customPadH",
+        "customPadTop", "customPadBottom"
     ]
     property var _storeSnapshot: ({})
     property var _dirtyKeys: ({})
     property bool _flushingDirty: false
 
     function _serializeDockVal(v) {
-        return Array.isArray(v) ? JSON.stringify(v) : String(v);
+        return (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v);
     }
 
     function _captureSnapshot() {
@@ -327,15 +360,16 @@ Scope {
 
     readonly property string settingsSig: [
         dockEnabled, settingsEnabled, desktopIcons, desktopIconSize, iconSize, magnification, magnificationEnabled,
-        spacing, margin, cornerRadius, hideMode, hideDelay, monitor, showTrash,
-        showLabels, showIndicators, bounceOnLaunch, showThumbs, windowCapture, iconTint, iconTintColor,
-        iconTintStrength, JSON.stringify(pinnedFolders)
+        spacing, margin, cornerRadius, hideMode, fullscreenReveal, hideDelay, monitor, showTrash,
+        showLabels, showIndicators, bounceOnLaunch, showThumbs, thumbsMinimizedOnly, windowCapture, iconTint, iconTintColor,
+        iconTintStrength, JSON.stringify(pinnedFolders), JSON.stringify(stackSort), JSON.stringify(stackViewAs)
     ].join("|")
 
     onSettingsSigChanged: _markDirtyFromLocal()
     onShowTrashChanged: { rebuild(); if (showTrash) trashCheck(); }
     onPinnedFoldersChanged: { probePinnedPaths(); rebuild(); _markDirtyFromLocal(); }
     onShowThumbsChanged: rebuild()
+    onThumbsMinimizedOnlyChanged: rebuild()
     onWindowCaptureChanged: rebuild()
 
     property bool settingsReady: false
@@ -358,12 +392,22 @@ Scope {
 
     function applySettings(o) {
         if (!o || typeof o !== "object") return;
-        var keys = _dockKeys;
+        var keys = _dockKeys.concat(_styleReadKeys);
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
-            if (o[k] !== undefined) { try { root[k] = o[k]; } catch (err) {} }
+            if (o[k] !== undefined) { try { root[k] = k === "pinnedFolders" ? root.expandPaths(o[k]) : o[k]; } catch (err) {} }
         }
         _captureSnapshot();
+    }
+
+    function expandPath(p) {
+        var home = String(Quickshell.env("HOME") || "");
+        return String(p || "").replace(/^~(?=\/|$)/, home).replace(/^\$\{?HOME\}?(?=\/|$)/, home);
+    }
+    function expandPaths(arr) {
+        var out = [], a = Array.isArray(arr) ? arr : [];
+        for (var i = 0; i < a.length; i++) { var p = expandPath(a[i]); if (p !== "" && out.indexOf(p) < 0) out.push(p); }
+        return out;
     }
 
     function applyGlass() {
@@ -425,7 +469,45 @@ Scope {
 
     readonly property bool trashFull: Trash.full
     function trashCheck() { Trash.refresh(); }
-    function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8); }
+    function emptyTrash() { if (Trash.empty()) AppHelpers.playSound("trash", 0.8, "empty_trash"); }
+    function trashDroppedUrls(urls) {
+        var paths = [], arr = urlArray(urls);
+        for (var i = 0; i < arr.length; i++) {
+            var p = urlToPath(arr[i]);
+            if (p !== "" && paths.indexOf(p) < 0) paths.push(p);
+        }
+        if (paths.length === 0) return false;
+        Trash.trash(paths);
+        trashCheck();
+        AppHelpers.playSound("trash", 0.7);
+        return true;
+    }
+
+    Process {
+        id: folderDropProc
+        property string dest: ""
+        onExited: if (root.stackPath === dest) root.loadStack(dest)
+    }
+    function dropIntoFolder(folder, urls) {
+        var dest = expandPath(folder), arr = urlArray(urls), paths = [];
+        if (dest === "") return false;
+        for (var i = 0; i < arr.length; i++) {
+            var p = urlToPath(arr[i]);
+            if (p !== "" && p !== dest && paths.indexOf(p) < 0) paths.push(p);
+        }
+        if (paths.length === 0) return false;
+        folderDropProc.running = false;
+        folderDropProc.dest = dest;
+        folderDropProc.command = ["sh", "-c",
+            'd=$1; shift; [ -d "$d" ] || exit 1; dev=$(stat -Lc %d -- "$d"); '
+            + 'for s; do [ -e "$s" ] || [ -L "$s" ] || continue; case "$s" in "$d"|"$d"/*/*) ;; "$d"/*) continue;; esac; '
+            + 'n=${s##*/}; b=$n; e=; case "$n" in ?*.*) b=${n%.*}; e=.${n##*.};; esac; '
+            + 't="$d/$n"; i=2; while [ -e "$t" ] || [ -L "$t" ]; do t="$d/$b $i$e"; i=$((i+1)); done; '
+            + 'if [ "$(stat -c %d -- "$s")" = "$dev" ]; then mv -n -- "$s" "$t"; else cp -a -n -- "$s" "$t"; fi; done',
+            "sh", dest].concat(paths);
+        folderDropProc.running = true;
+        return true;
+    }
 
     DockWindowController { id: winCtrl; host: root }
     property alias winIdList: winCtrl.winIdList
@@ -442,6 +524,9 @@ Scope {
     function cellIconSrc(it, logicalPx) { return winCtrl.cellIconSrc(it, logicalPx); }
     function appOf(tl) { return winCtrl.appOf(tl); }
     function hyprFor(tl) { return winCtrl.hyprFor(tl); }
+    function isMinimizedTl(tl) { return winCtrl.isMinimizedTl(tl); }
+    function minimizeTilesOn(name) { return winCtrl.minimizeTilesOn(name); }
+    function themeIconSrc(name, logicalPx) { return Icons.src(name, logicalPx || iconSize); }
     function windowsFor(key) { return winCtrl.windowsFor(key); }
     function focusOrToggleWindow(tl) { winCtrl.focusOrToggleWindow(tl); }
     function launchDesktopEntry(entry) { winCtrl.launchDesktopEntry(entry); }
@@ -499,8 +584,18 @@ Scope {
     DockFolderStore { id: folderStore; host: root }
     property alias stackPath: folderStore.stackPath
     property alias stackFiles: folderStore.stackFiles
+    property alias stackTotal: folderStore.stackTotal
+    property alias stackReady: folderStore.stackReady
     property alias pinnedPathInfo: folderStore.pinnedPathInfo
-    function loadStack(path) { folderStore.loadStack(path); }
+    function loadStack(path, keep) { folderStore.loadStack(path, keep); }
+    function openStackEntry(e) { folderStore.openStackEntry(e); }
+    function stackEntryMenu(e) { return folderStore.stackEntryMenu(e); }
+    function stackOptionsMenu(path) { return folderStore.stackOptionsMenu(path); }
+    function stackViewOf(path) { return folderStore.stackViewOf(path); }
+    function setStackViewAs(path, v) { folderStore.setStackViewAs(path, v); }
+    function setStackSort(path, mode) { folderStore.setStackSort(path, mode); }
+    function stackListMenu(path) { return folderStore.stackListMenu(path); }
+    function folderIconFor(p) { return folderStore.folderIconFor(p); }
     function pinFolder(p) { folderStore.pinFolder(p); }
     function unpinFolder(p) { folderStore.unpinFolder(p); }
     function openPinnedFile(p) { folderStore.openPinnedFile(p); }
@@ -508,6 +603,14 @@ Scope {
     function probeDragUrls(urls) { folderStore.probeDragUrls(urls); }
     function typeIcon(icon, generic) { return folderStore.typeIcon(icon, generic); }
     function pickFolderToPin(cb) { folderStore.pickFolderToPin(cb); }
+
+    function urlArray(urls) {
+        if (!urls) return [];
+        if (Array.isArray(urls)) return urls;
+        var out = [], n = Number(urls.length) || 0;
+        for (var i = 0; i < n; i++) out.push(urls[i]);
+        return out;
+    }
 
     function urlToPath(u) {
         var s = String(u || "");
@@ -518,7 +621,7 @@ Scope {
     }
 
     function pinDroppedUrls(urls, at) {
-        var add = [], pinnedAny = false, arr = Array.isArray(urls) ? urls : [];
+        var add = [], pinnedAny = false, arr = urlArray(urls);
         for (var i = 0; i < arr.length; i++) {
             var p = urlToPath(arr[i]);
             if (p === "") continue;
@@ -536,7 +639,7 @@ Scope {
     function describePath(p) {
         var o = PathInfo.info(p);
         if (o.kind === "f" && !o.thumb) PathInfo.requestThumbnail(p);
-        return { kind: o.kind, icon: o.kind !== "f" ? "folder" : (o.thumb ? o.thumb : typeIcon(o.icon, o.genericIcon)) };
+        return { kind: o.kind, icon: o.kind !== "f" ? folderIconFor(p) : (o.thumb ? o.thumb : typeIcon(o.icon, o.genericIcon)) };
     }
 
     Connections {
@@ -554,7 +657,7 @@ Scope {
             var fp = pinnedFolders[pf], pInfo = pinnedPathInfo[fp], isFile = !!pInfo && pInfo.kind === "f";
             tail.push({
                 kind: isFile ? "file" : "folder", key: "folder:" + fp, path: fp, name: fp.split("/").pop(),
-                icon: isFile ? pInfo.icon : "folder", entry: null, running: false, pinned: true, tail: true
+                icon: isFile ? pInfo.icon : folderIconFor(fp), entry: null, running: false, pinned: true, tail: true
             });
         }
         if (!built.appsPlaced) { built.appsItem.tail = true; tail.push(built.appsItem); }
@@ -631,6 +734,7 @@ Scope {
         function unpinfolder(p: string): void { root.unpinFolder(p); }
         function stack(p: string): void { root.stackRequest(p); }
         function fan(p: string): void { root.stackRequest(p); }
+        function stackView(p: string, v: string): void { root.setStackViewAs(root.expandPath(p), v); }
 
         function pin(id: string): void {
             var e = root.pinEntry(id);

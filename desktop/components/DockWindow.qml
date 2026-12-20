@@ -7,6 +7,7 @@ import Lerp.Core
 import "."
 import "dock"
 import "DockRects.js" as DockRects
+import "DockStackFan.js" as StackFan
 
 PanelWindow {
     id: win
@@ -163,7 +164,7 @@ PanelWindow {
 
     property var rectsSent: []
     function reportRects() {
-        var entries = [];
+        var entries = [], open = [], tiled = [];
         if (win.visible && win.mon && win.mon.name && win.width > 0 && win.height > 0) {
             var hover = (ui.active && !ui.dragging && win.dEffMag > 1)
                 ? { mx: ui.mx, effMag: win.dEffMag, magRadius: win.dMagRadius }
@@ -183,10 +184,24 @@ PanelWindow {
             });
             for (var i = 0; i < placed.length; i++) {
                 var md = placed[i].item, tls = [];
-                if (md.kind === "win") { if (md.tl) tls = [md.tl]; }
-                else if (md.kind === "app" && md.running && md.key) tls = host.windowsFor(md.key);
+                if (md.kind === "win") { if (md.tl) { tls = [md.tl]; tiled.push(md.tl); } }
+                else if (md.kind === "app" && md.running && md.key) {
+                    tls = host.windowsFor(md.key);
+                    for (var k = 0; k < tls.length; k++) if (!host.isMinimizedTl(tls[k])) open.push(tls[k]);
+                }
                 if (tls.length === 0) continue;
                 entries.push({ tls: tls, rect: placed[i].rect });
+            }
+            var pending = open.filter(function (tl) { return tiled.indexOf(tl) < 0; });
+            var slot = pending.length && host.minimizeTilesOn(win.mon.name)
+                ? DockRects.minimizeSlot(win.localItems, win.dIconSize, win.dSpacing, host.sepWidth) : null;
+            if (slot) {
+                var restRowLeft = (win.width - slot.rowWidth - win.dDockPluginsRoom) / 2;
+                var revealedY = win.height - win.dMargin - win.dBgHeight;
+                entries.push({
+                    tls: pending,
+                    rect: { x: restRowLeft + slot.x, y: revealedY + host.topPad, width: slot.width, height: win.dIconSize }
+                });
             }
         }
         var mine = win.mon.name || "";
@@ -335,7 +350,37 @@ PanelWindow {
 
         property bool revealed: false
         property var stackItem: null
-        property real stackCx: 0
+        property Item stackCell: null
+        property real stackCxFallback: 0
+        readonly property real stackCx: stackCell ? StackFan.tileCenterX(dock.x, row.x, stackCell) : stackCxFallback
+        onStackItemChanged: {
+            if (stackItem !== null) return;
+            stackCell = null;
+            if (!hh.hovered) hideTimer.restart();
+        }
+        property bool stackSlow: false
+        function openStack(cell, it, slow) {
+            if (host.stackViewOf(it.path) === "list") { openListMenu(cell, it); return; }
+            stackCxFallback = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            stackSlow = slow === true;
+            stackCell = cell;
+            stackItem = it;
+            host.loadStack(it.path);
+        }
+        property string listPath: ""
+        function openListMenu(cell, it) {
+            stackItem = null;
+            listPath = host.expandPath(it.path);
+            host.loadStack(it.path);
+            ui.menuCx = cell ? cell.mapToItem(ui, cell.width / 2, 0).x : ui.width / 2;
+            ui.menuModel = host.stackListMenu(listPath);
+            ui.menuCell = cell;
+            ui.menuItem = it;
+            ui.syncMenu();
+        }
+        onMenuItemChanged: {
+            if (menuItem === null || menuItem.kind !== "folder" || host.expandPath(menuItem.path) !== listPath) listPath = "";
+        }
         readonly property bool wantsHide: win.dHideMode === "always"
             || (win.dHideMode === "smart" && host.busyMonitors[win.mon.name] === true)
         onWantsHideChanged: if (wantsHide && !hh.hovered && !dragging && !menuOpen && ui.stackItem === null && !fileDrag && !dragHover) revealed = false
@@ -372,11 +417,14 @@ PanelWindow {
 
         property bool fileDrag: false
         property bool dragHover: false
+        readonly property alias dropHover: dropHover
         onFileDragChanged: win.recomputePinGap()
-        Timer { id: fileDragEnd; interval: 60; onTriggered: { ui.fileDrag = false; ui.dragHover = false; hideTimer.restart(); } }
+        Timer { id: fileDragEnd; interval: 60; onTriggered: { dropHover.clear(); ui.fileDrag = false; ui.dragHover = false; hideTimer.restart(); } }
+        DockDropHover { id: dropHover }
 
         function fileDragEnter(drag, xInUi) {
             drag.accept(Qt.CopyAction); // CopyAction only; Move would delete source files in the file manager.
+            dropHover.clear();
             fileDragEnd.stop();
             if (!ui.fileDrag) host.probeDragUrls(drag.urls);
             ui.revealed = true;
@@ -385,12 +433,30 @@ PanelWindow {
             ui.dragHover = true;
             ui.fileDrag = true;
         }
-        function anyDragEnter(drag) {
+        function trashDragEnter(drag, cellKey) {
+            if (!drag.hasUrls) { anyDragEnter(drag); return; }
             drag.accept(Qt.CopyAction);
+            dropHover.over(cellKey);
             fileDragEnd.stop();
             ui.revealed = true;
             hideTimer.stop();
             ui.dragHover = true;
+            ui.fileDrag = false;
+        }
+        function trashDrop(drop) {
+            fileDragEnd.restart();
+            host.trashDroppedUrls(drop.urls);
+        }
+        function folderDrop(path, drop) {
+            fileDragEnd.restart();
+            if (host.dropIntoFolder(path, drop.urls) && host.bar) host.bar.playSound("pop", 0.5);
+        }
+        function anyDragEnter(drag) {
+            drag.accepted = false;
+            dropHover.clear();
+            fileDragEnd.restart();
+            ui.revealed = true;
+            hideTimer.stop();
         }
         function fileDropPin(drop) {
             var at = win.fileDropAt, inZone = win.gapWanted;
@@ -433,11 +499,11 @@ PanelWindow {
                 else { ui.ptrDirty = false; ui.pointerInBand = false; ui.clearTip(ui.pendingTipCell); ui.tipCell = null; hideTimer.restart(); }
             }
         }
-        Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging) ui.revealed = false }
+        Timer { id: hideTimer; interval: win.dHideDelay; onTriggered: if (!ui.dragging && ui.stackItem === null) ui.revealed = false }
 
         Item {
             id: maskItem
-            readonly property bool fullInput: ui.menuOpen || ui.stackItem !== null
+            readonly property bool fullInput: ui.menuOpen
             readonly property real dockRestY: ui.height - win.dMargin - win.dBgHeight
             readonly property real restDockW: win.localTotalW0 + host.hPad * 2 + win.dDockPluginsRoom + win.pinGap
             // Keep one fixed hover mask width so the input region and SDF buffer stay stable mid-sweep.
@@ -588,6 +654,7 @@ PanelWindow {
 
         Connections {
             target: win.host
+            function onStackFilesChanged() { if (ui.listPath !== "" && ui.menuOpen) ui.menuModel = host.stackListMenu(ui.listPath); }
             function onStackRequest(path) {
                 if (!win.visible) return;
                 if (host.monitor === "" && Quickshell.screens.length > 1) {
@@ -613,44 +680,59 @@ PanelWindow {
                     if (m.kind === "folder" && m.path === path) { it = m; break; }
                 }
                 if (!it) return;
-                ui.stackCx = ui.width / 2;
-                ui.stackItem = it;
-                host.loadStack(path);
+                if (ui.stackItem && ui.stackItem.key === it.key) { ui.stackItem = null; return; }
+                if (ui.listPath !== "" && ui.menuItem && ui.menuItem.key === it.key) { ui.menuItem = null; return; }
+                var c = null;
+                for (var j = 0; j < rep.count && !c; j++) {
+                    var r = rep.itemAt(j);
+                    if (r && r.cellData && r.cellData.key === it.key) c = r;
+                }
+                ui.openStack(c, it);
             }
         }
 
-        DeferredLoader {
-            id: folderStackWin
-            wantOpen: ui.stackItem !== null
-            unloadMs: 550
+        PanelWindow {
+            id: stackWin
+            screen: win.screenInfo
+            anchors { left: true; right: true; top: true; bottom: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            visible: folderStack.active
+            WlrLayershell.namespace: "lerp-dock"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: folderStack.shown && !folderStack.dragging ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: Region {
+                item: folderStack.shown && !folderStack.dragging ? folderStack : null
+                Region { item: stackDockHole; intersection: Intersection.Subtract }
+            }
 
-            PanelWindow {
-                id: stackOverlay
-                screen: win.screenInfo
-                anchors { left: true; right: true; top: true; bottom: true }
-                color: "transparent"
-                exclusionMode: ExclusionMode.Ignore
-                visible: ui.stackItem !== null || folderStack.visible
-                WlrLayershell.namespace: "lerp-dock"
-                WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.keyboardFocus: folderStack.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-                mask: Region { item: ui.stackItem !== null ? folderStack : null }
+            readonly property real dockOffset: height - win.dWindowHeight
+            readonly property real dockTop: dockOffset + ui.height - win.dMargin - win.dBgHeight
 
-                DockFolderStack {
-                    id: folderStack
-                    host: win.host
-                    metrics: win.metrics
-                    iconSize: win.dIconSize
-                    bgHeight: win.dBgHeight
-                    panel: stackOverlay
-                    hover: hh
-                    files: win.host.stackFiles
-                    cx: ui.stackCx
-                    shown: ui.stackItem !== null
-                    focus: folderStack.open
-                    Keys.onEscapePressed: folderStack.close()
-                    onClose: ui.stackItem = null
-                }
+            Item {
+                id: stackDockHole
+                x: dock.x
+                y: stackWin.dockTop
+                width: dock.width
+                height: stackWin.height - y
+            }
+
+            DockFolderStack {
+                id: folderStack
+                anchors.fill: parent
+                host: win.host
+                files: host.stackFiles
+                folder: host.stackPath
+                total: host.stackTotal
+                ready: host.stackReady
+                viewAs: host.stackViewOf(host.stackPath)
+                slow: ui.stackSlow
+                anchorX: ui.stackCx
+                tileTop: stackWin.dockTop + host.topPad
+                dockTop: stackWin.dockTop
+                workTop: host.bar && host.bar.barEnabled ? host.bar.barH : 0
+                shown: ui.stackItem !== null
+                onClose: ui.stackItem = null
             }
         }
 

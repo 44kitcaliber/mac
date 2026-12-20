@@ -14,7 +14,7 @@ Item {
     required property var tearOverlay
     required property var dragEndTimer
 
-    readonly property string key: modelData && modelData.key !== undefined ? String(modelData.key) : ""
+    readonly property string key: modelData !== undefined && modelData !== null ? String(modelData) : ""
     readonly property var cellData: dockWindow.localMap[key] || ({ kind: "sep", key: key, nA: 0, nS: 0 })
     readonly property bool isSep: cellData.kind === "sep"
 
@@ -136,7 +136,7 @@ Item {
         mon: cell.dockWindow.mon
         cellData: cell.cellData
         isSep: cell.isSep
-        pressed: ma.pressed
+        pressed: ma.pressed || cellDrop.lit
         windowVisible: cell.dockWindow.visible
         tucked: cell.dockUi.tucked
         iconSize: cell.dockWindow.dIconSize
@@ -227,6 +227,7 @@ Item {
         onWheel: wheel => { wheel.accepted = host.wheelCycle(cell.cellData, wheel, dockWindow.mon.name); }
         onClicked: mouse => {
             if (cell.dockUi.justDragged) return;
+            if (cell.dockUi.stackItem && cell.dockUi.stackItem.key !== cell.cellData.key) cell.dockUi.stackItem = null;
             if (mouse.button === Qt.RightButton) {
                 cell.dockUi.menuCx = cell.mapToItem(cell.dockUi, cell.width / 2, 0).x;
                 cell.dockUi.menuModel = cell.host.menuFor(cell.cellData, cell.dockWindow.mon.name);
@@ -237,9 +238,7 @@ Item {
                 host.openPinnedFile(cell.cellData.path);
             } else if (cell.cellData.kind === "folder") {
                 if (cell.dockUi.stackItem && cell.dockUi.stackItem.key === cell.cellData.key) { cell.dockUi.stackItem = null; return; }
-                cell.dockUi.stackCx = cell.mapToItem(cell.dockUi, cell.width / 2, 0).x;
-                cell.dockUi.stackItem = cell.cellData;
-                cell.host.loadStack(cell.cellData.path);
+                cell.dockUi.openStack(cell, cell.cellData, (mouse.modifiers & Qt.ShiftModifier) !== 0);
                 if (cell.host.bar) cell.host.bar.playSound("pop", 0.5);
             } else {
                 cell.host.activate(cell.cellData, mouse.button === Qt.MiddleButton, cell.dockWindow.mon.name);
@@ -248,26 +247,33 @@ Item {
     }
 
     DropArea {
+        id: cellDrop
+        readonly property bool lit: cell.dockUi.dropHover.isLit(cell.key, containsDrag)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: -cell.host.bottomPad
         width: cell.width
         height: tileVisual.iconHeight + cell.host.bottomPad
-        enabled: !cell.isSep && ((cell.cellData.kind === "app" && !cell.cellData.special) || cell.cellData.kind === "win")
+        readonly property bool targetCell: cell.cellData.special === "trash" || cell.cellData.kind === "folder"
+        enabled: !cell.isSep && ((cell.cellData.kind === "app" && (!cell.cellData.special || cell.cellData.special === "trash")) || cell.cellData.kind === "win" || cell.cellData.kind === "folder")
         onEntered: drag => {
-            if (drag.hasUrls) cell.dockUi.fileDragEnter(drag, cell.mapToItem(cell.dockUi, drag.x, 0).x);
+            if (targetCell) { cell.dockUi.trashDragEnter(drag, cell.key); return; }
+            if (drag.hasUrls) { cell.dockUi.fileDragEnter(drag, cell.mapToItem(cell.dockUi, drag.x, 0).x); dropSpring.restart(); }
             else cell.dockUi.anyDragEnter(drag);
-            dropSpring.restart();
         }
         onPositionChanged: drag => {
             cell.dragEndTimer.stop();
+            if (targetCell) { cell.dockUi.dropHover.over(cell.key); return; }
             if (drag.hasUrls) cell.dockWindow.fileDragX = cell.mapToItem(cell.dockUi, drag.x, 0).x;
         }
-        onExited: { dropSpring.stop(); cell.dragEndTimer.restart(); }
+        onExited: { cell.dockUi.dropHover.left(cell.key); dropSpring.stop(); cell.dragEndTimer.restart(); }
         onDropped: drop => {
+            cell.dockUi.dropHover.left(cell.key);
             dropSpring.stop();
             if (!drop.hasUrls) { drop.accepted = false; cell.dragEndTimer.restart(); return; }
             drop.accept(Qt.CopyAction);
+            if (cell.cellData.special === "trash") { cell.dockUi.trashDrop(drop); return; }
+            if (cell.cellData.kind === "folder") { cell.dockUi.folderDrop(cell.cellData.path, drop); return; }
             cell.dockWindow.fileDragX = cell.mapToItem(cell.dockUi, drop.x, 0).x;
             if (!dockWindow.gapWanted) { cell.dragEndTimer.restart(); host.openDroppedFiles(cell.cellData, drop.urls); }
             else cell.dockUi.fileDropPin(drop);

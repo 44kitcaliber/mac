@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Lerp.System
+import "../DockSmartHide.js" as DockSmartHide
 
 Scope {
     id: tracker
@@ -226,53 +227,24 @@ Scope {
         for (var i = 0; i < ids.length; i++) HyprlandRequest.cancel(Number(ids[i]));
     }
 
+    function _dockSmartOn(name) {
+        if (!host || !host.dockEnabled || (host.monitor !== "" && name !== host.monitor)) return false;
+        var cfg = host.dockCfgFor(name);
+        return (cfg.hideMode !== undefined ? cfg.hideMode : host.hideMode) === "smart";
+    }
+
+    function _dockZoneFor(name) {
+        var dr = dockRects[name];
+        if (dr && dr.h > 0) return dr.h;
+        var cfg = host ? host.dockCfgFor(name) : ({});
+        var icon = cfg.iconSize !== undefined ? cfg.iconSize : (host ? host.iconSize : 52);
+        return icon + (host ? host.topPad + host.bottomPad : 17) + (cfg.margin !== undefined ? cfg.margin : (host ? host.margin : 6));
+    }
+
     function computeBusy(clients) {
         if (!Array.isArray(clients)) clients = [];
         lastClients = clients;
-        var busy = ({});
-        for (var mi = 0; mi < monData.length; mi++) {
-            var mon = monData[mi];
-            if (!mon || mon.id === undefined || !mon.name) continue;
-            var scr = screenForName(mon.name);
-            var scUi = (host && host.uiScaleFor) ? host.uiScaleFor(scr) : (host ? host.uiS : 1);
-            var fallbackH = host ? Math.round((host.bgHeight + host.margin) * scUi) : 72;
-            var hm = (scr && Hyprland.monitorFor) ? Hyprland.monitorFor(scr) : null;
-            var activeWsId = (hm && hm.activeWorkspace && hm.activeWorkspace.id !== undefined)
-                ? hm.activeWorkspace.id
-                : (mon.activeWorkspace && mon.activeWorkspace.id !== undefined ? mon.activeWorkspace.id : -999);
-            var specialWsId = (hm && hm.specialWorkspace && hm.specialWorkspace.id !== undefined)
-                ? hm.specialWorkspace.id
-                : (mon.specialWorkspace && mon.specialWorkspace.id !== undefined ? mon.specialWorkspace.id : 0);
-            var ids = [activeWsId];
-            if (specialWsId !== 0)
-                ids.push(specialWsId);
-            var sc = (mon.scale && mon.scale > 0) ? mon.scale : 1;
-            var rot = (mon.transform | 0) % 2 === 1;
-            var monW = (rot ? mon.height : mon.width) / sc;
-            var monH = (rot ? mon.width : mon.height) / sc;
-            var monX = mon.x || 0;
-            var monY = mon.y || 0;
-            var dr = dockRects[mon.name];
-            var dockH = (dr && dr.h > 0) ? dr.h : fallbackH;
-            var dockX = (dr && dr.w > 0) ? (monX + dr.x) : monX;
-            var dockW = (dr && dr.w > 0) ? dr.w : monW;
-            var dockY = monY + monH - dockH;
-
-            for (var ci = 0; ci < clients.length; ci++) {
-                var cl = clients[ci];
-                if (!cl || !cl.mapped || cl.hidden || cl.minimized || cl.monitor !== mon.id || !cl.workspace || cl.workspace.id === undefined) continue;
-                if (ids.indexOf(cl.workspace.id) < 0) continue;
-                if (!cl.floating || (cl.fullscreen | 0) !== 0) {
-                    busy[mon.name] = true; break;
-                }
-                if (Array.isArray(cl.at) && Array.isArray(cl.size) && cl.size[0] > 0 && cl.size[1] > 0) {
-                    var wx = cl.at[0], wy = cl.at[1], ww = cl.size[0], wh = cl.size[1];
-                    if (wx < dockX + dockW && wx + ww > dockX && wy < dockY + dockH && wy + wh > dockY) {
-                        busy[mon.name] = true; break;
-                    }
-                }
-            }
-        }
+        var busy = DockSmartHide.busyMonitors(monData, clients, { smart: _dockSmartOn, zoneFor: _dockZoneFor });
         if (!_busyEqual(busyMonitors, busy))
             busyMonitors = busy;
     }
@@ -389,6 +361,11 @@ Scope {
                     if (tracker.dockRects[monName])
                         tracker._setMonitorBusy(monName, data.slice(comma + 1) === "1");
                 }
+                return;
+            }
+            if (event.name === "windowplacement") {
+                if (!tracker._compositorBusy && DockSmartHide.applyPlacementEvent(tracker.lastClients, event.data))
+                    tracker.computeBusy(tracker.lastClients);
                 return;
             }
             var needMon = tracker._monEvents[event.name] === true;

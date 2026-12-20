@@ -12,6 +12,8 @@ Scope {
 
     property var winIdList: []
     property int winIdNext: 1
+    property var minSeq: ({})
+    property int minSeqNext: 0
     property int windowTick: 0
     property int _clickReqId: 0
     property string _clickStep: ""
@@ -20,6 +22,33 @@ Scope {
 
     Timer { id: youngWin; interval: 250; repeat: false; onTriggered: if (ctrl.host) ctrl.host.rebuild() }
     Timer { id: tickDebounce; interval: 120; repeat: false; onTriggered: ctrl.windowTick++ }
+    Timer { id: minimizedSoon; interval: 60; repeat: false; onTriggered: if (ctrl.host) ctrl.host.rebuild() }
+
+    Instantiator {
+        model: ToplevelManager.toplevels
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onMinimizedChanged() { minimizedSoon.restart(); }
+        }
+    }
+
+    function isMinimized(tl, ipc) {
+        if (tl && tl.minimized === true) return true;
+        return !!(ipc && ipc.workspace && ipc.workspace.name === "special:minimized");
+    }
+
+    function isMinimizedTl(tl) {
+        var h = hyprFor(tl);
+        return isMinimized(tl, h ? h.lastIpcObject : null);
+    }
+
+    function minimizeTilesOn(name) {
+        if (host.litePolicy) return false;
+        var c = host.dockCfgFor(name) || ({});
+        if (c.showThumbs === false) return false;
+        return c.thumbsMinimizedOnly !== undefined ? c.thumbsMinimizedOnly !== false : host.thumbsMinimizedOnly;
+    }
 
     function scheduleWindowTick() { tickDebounce.restart(); }
 
@@ -42,7 +71,7 @@ Scope {
     function iconSrc(icon, logicalPx) {
         var px = Math.max(16, Math.round((logicalPx || host.iconSize) * host.uiS));
         if (icon) {
-            var s = Icons.src(icon, px);
+            var s = Icons.appSrc(icon, px);
             if (s) return s;
             if (icon === "view-app-grid" && host.appsIconPath) return host.appsIconPath;
         }
@@ -195,12 +224,7 @@ Scope {
         if (!item) return;
         if (item.kind === "win") { if (item.tl) focusOrToggleWindow(item.tl); return; }
         if (item.special === "apps") { if (host.bar && host.bar.spotOpen) host.bar.spotOpen("apps"); return; }
-        if (item.special === "trash") {
-            Quickshell.execDetached(["sh", "-c",
-                "for fm in dolphin nautilus thunar nemo pcmanfm-qt; do command -v \"$fm\" >/dev/null 2>&1 || continue; " +
-                "if [ \"$fm\" = dolphin ]; then exec dolphin trash:/; else exec \"$fm\" trash:///; fi; done; exec xdg-open trash:///"]);
-            return;
-        }
+        if (item.special === "trash") { AppHelpers.openInFileManager("trash:///"); return; }
         if (item.kind === "folder") { Surfaces.openFiles(item.path); return; }
         if (item.kind === "file") { host.openPinnedFile(item.path); return; }
 
@@ -231,6 +255,8 @@ Scope {
         if (!item) return m;
         var prefsEntry = { kind: "item", label: I18n.tr("Settings\u2026"), run: function () { host.openPrefs(); } };
         if (item.kind === "folder") {
+            m = m.concat(host.stackOptionsMenu(item.path));
+            m.push({ kind: "sep" });
             m.push({ kind: "item", label: I18n.tr("Open"), run: function () { Surfaces.openFiles(item.path); } });
             m.push({ kind: "item", label: I18n.tr("Remove from Dock"), run: function () { host.unpinFolder(item.path); } });
             m.push({ kind: "sep" }); m.push(prefsEntry); return m;
@@ -341,27 +367,34 @@ Scope {
             if (wid !== null && wid >= 0 && owner[wid] === undefined) owner[wid] = nm;
         }
 
-        var liveWins = [];
+        var nextMinSeq = ({});
         for (var wIdx = 0; wIdx < tls.length; wIdx++) {
             var tl = tls[wIdx];
             if (!tl || !tl.appId) continue;
-            var tlHypr = hyprFor(tl);
-            var wsObj = tlHypr && tlHypr.lastIpcObject ? tlHypr.lastIpcObject.workspace : null;
-            if (!wsObj || wsObj.id === undefined) continue;
-            var monName = owner[wsObj.id];
-            if (monName === undefined) continue;
+            var winId = winIdFor(tl);
+            var tlHypr = hyprFor(tl), tlIpc = tlHypr ? tlHypr.lastIpcObject : null;
+            var wsObj = tlIpc ? tlIpc.workspace : null;
+            var minimized = isMinimized(tl, tlIpc);
+            if (minimized) nextMinSeq[winId] = minSeq[winId] !== undefined ? minSeq[winId] : ++minSeqNext;
+            var monName = (wsObj && wsObj.id !== undefined) ? owner[wsObj.id] : undefined;
+            if (minimized) monName = host.monitor !== "" ? host.monitor : (monName !== undefined ? monName : host.monitorNameOf(tl));
+            if (monName === undefined || winsByMon[monName] === undefined) continue;
             var monCfg = cfgByMon[monName] || ({});
             if (host.litePolicy || monCfg.showThumbs === false) continue;
-            if ((!host.capturePolicy || monCfg.windowCapture === false) && seen[keyOf(appOf(tl))]) continue;
-            var e3 = lookup(appOf(tl)), winId = winIdFor(tl);
-            liveWins.push(tl);
+            var minOnly = monCfg.thumbsMinimizedOnly !== undefined ? monCfg.thumbsMinimizedOnly !== false : host.thumbsMinimizedOnly;
+            if (minOnly ? !minimized : !(wsObj && owner[wsObj.id] === monName)) continue;
+            if (!minOnly && (!host.capturePolicy || monCfg.windowCapture === false) && seen[keyOf(appOf(tl))]) continue;
+            var e3 = lookup(appOf(tl));
             if (winAge(tl) < 200) { if (!youngWin.running) youngWin.start(); continue; }
             var own3 = isShellApp(tl.appId);
             winsByMon[monName].push({
                 kind: "win", key: "win:" + winId, tl: tl, name: own3 ? (tl.title || "Lerp") : (e3 ? e3.name : tl.appId),
-                icon: own3 ? host.logoPath : (e3 ? e3.icon : tl.appId.toLowerCase()), entry: null, running: false, pinned: false
+                icon: own3 ? host.logoPath : (e3 ? e3.icon : tl.appId.toLowerCase()), entry: null, running: false, pinned: false,
+                order: minOnly ? nextMinSeq[winId] : 0, at: wIdx
             });
         }
+        minSeq = nextMinSeq;
+        for (var wm in winsByMon) winsByMon[wm].sort(function (a, b) { return (a.order - b.order) || (a.at - b.at); });
         var keep = [];
         for (var ki = 0; ki < winIdList.length; ki++) if (tls.indexOf(winIdList[ki].tl) >= 0) keep.push(winIdList[ki]);
         winIdList = keep;

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import UI
 import Lerp.Core
 import Lerp.System
@@ -13,11 +14,36 @@ Item {
     readonly property bool useAnalytical: bd.available && !chrome.solid && GlassPolicy.nativeMaterial
         && (chrome.host.frostActive || chrome.host.nativeActive)
 
+    // Dock look, mixed per category from DockStyle sources (lerp / wacos / tahoe / custom).
+    // The "lerp" source sets no overrides at all, so the compositor's global glass applies.
+    readonly property bool dark: chrome.host.dockDark
+    readonly property bool frost: GlassPolicy.mode === "frost"
+    readonly property var cfg: chrome.host
+    readonly property var env: ({
+        dark: chrome.dark, frost: chrome.frost, h: chrome.bgHeight, iconStyle: Theme.iconStyle,
+        // WacOS's neutral tint slider (0.5) sits at the default Tint (0.42).
+        tintK: Math.max(0, Math.min(1, GlassPolicy.opacity / 0.84)),
+        userTintColor: (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint) ? GlassPolicy.tintColor : ""
+    })
+    readonly property var lens: DockStyle.shader(DockStyle.sourceOf(chrome.cfg, "shader"), chrome.env, chrome.cfg)
+    readonly property var look: DockStyle.tint(DockStyle.sourceOf(chrome.cfg, "tint"), chrome.env, chrome.cfg)
+    readonly property var edge: DockStyle.rim(DockStyle.sourceOf(chrome.cfg, "rim"), chrome.env, chrome.cfg)
+
     BackdropShape {
         id: bd
         anchors.fill: parent
         radius: chrome.cornerRadius
         active: !chrome.solid && GlassPolicy.nativeMaterial && (chrome.host.frostActive || chrome.host.nativeActive)
+        tint: chrome.look.tint
+        tintColor: chrome.look.tintColor ? Qt.color(chrome.look.tintColor) : "transparent"
+        saturation: chrome.look.saturation
+        grain: chrome.look.grain
+        rim: chrome.edge.rim
+        bezel: chrome.lens.bezel
+        blur: chrome.lens.blur
+        thickness: chrome.lens.thickness
+        dispersion: chrome.lens.dispersion
+        profile: chrome.lens.profile
     }
 
     Rectangle {
@@ -26,6 +52,14 @@ Item {
         radius: chrome.cornerRadius
         color: chrome.useAnalytical ? "transparent" : chrome.paneColor
         border.width: 0
+        // White veil (WacOS: 5%, fading out as the Tint slider nears zero).
+        Rectangle {
+            visible: chrome.useAnalytical && chrome.look.veil > 0
+            anchors.fill: parent
+            radius: parent.radius
+            color: Qt.rgba(1, 1, 1, chrome.look.veil)
+            border.width: 0
+        }
         // Light-mode Dock keeps a subtle dark veil in Clear style so white glyphs stay readable.
         Rectangle {
             visible: chrome.host.nativeActive && !chrome.host.dockDark && Theme.iconStyle === "clear"
@@ -64,7 +98,40 @@ Item {
         }
     }
 
+    // Rim on analytical glass: a thin dark outline under a vertical light gradient, brighter at
+    // the top and bottom (WacOS's Dock rim).
+    Shape {
+        id: rim
+        visible: chrome.useAnalytical && (chrome.edge.outline > 0 || chrome.edge.highlight > 0)
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real r: Math.max(0, Math.min(chrome.cornerRadius, Math.min(width, height) / 2))
+        readonly property real hi: chrome.edge.highlight
+        readonly property real lo: chrome.edge.highlight * (chrome.dark ? 0.25 : 2 / 7)
+        ShapePath {
+            strokeColor: Qt.rgba(0, 0, 0, chrome.edge.outline)
+            strokeWidth: 1
+            fillColor: "transparent"
+            PathRectangle { x: 0.5; y: 0.5; width: Math.max(0, chrome.width - 1); height: Math.max(0, chrome.height - 1); radius: Math.max(0, rim.r - 0.5) }
+        }
+        ShapePath {
+            strokeWidth: -1
+            fillRule: ShapePath.OddEvenFill
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: chrome.height
+                GradientStop { position: 0.00; color: Qt.rgba(1, 1, 1, rim.hi) }
+                GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, rim.lo) }
+                GradientStop { position: 0.65; color: Qt.rgba(1, 1, 1, rim.lo) }
+                GradientStop { position: 1.00; color: Qt.rgba(1, 1, 1, rim.hi * 0.75) }
+            }
+            PathRectangle { x: 0; y: 0; width: chrome.width; height: chrome.height; radius: rim.r }
+            PathRectangle { x: 1; y: 1; width: Math.max(0, chrome.width - 2); height: Math.max(0, chrome.height - 2); radius: Math.max(0, rim.r - 1) }
+        }
+    }
+
     MenuBorder {
+        // MenuBorder steps aside for the compositor rim on its own (Theme.glassCompositorRim).
+        visible: !Theme.glassCompositorRim && (chrome.edge.menuBorder || !chrome.useAnalytical)
         anchors.fill: parent
         cornerR: chrome.cornerRadius
         dark: chrome.host.dockDark

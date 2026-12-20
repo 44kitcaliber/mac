@@ -7,11 +7,10 @@ Scope {
     required property var dockWindow
     required property var host
 
-    // ScriptModel preserves delegate identity by key across rebuilds while visible data reads localMap.
+    // Plain string keys diff by value so removing a tile never hands its leaving delegate to the tail.
     property var dockValues: []
-    property var _keyObjs: ({})
     readonly property alias model: dockModel
-    ScriptModel { id: dockModel; values: lm.dockValues; objectProp: "key" }
+    ScriptModel { id: dockModel; values: lm.dockValues }
 
     property var localItems: []
     property var localMap: ({})
@@ -95,16 +94,7 @@ Scope {
             for (var mi = 0; mi < list.length; mi++) map[list[mi].key] = list[mi];
             localMap = map;
             localItems = list;
-            var nextObjs = {};
-            var vals = [];
-            for (var vi = 0; vi < list.length; vi++) {
-                var k = list[vi].key;
-                var obj = _keyObjs[k] || { key: k };
-                nextObjs[k] = obj;
-                vals.push(obj);
-            }
-            _keyObjs = nextObjs;
-            dockValues = vals;
+            dockValues = list.map(function (it) { return String(it.key); });
         }
     }
 

@@ -1,6 +1,7 @@
 DockCell 1.0 DockCell.qml
 DockContextMenu 1.0 DockContextMenu.qml
 DockDragController 1.0 DockDragController.qml
+DockDropHover 1.0 DockDropHover.qml
 DockFolderStore 1.0 DockFolderStore.qml
 DockGlassChrome 1.0 DockGlassChrome.qml
 DockHoverLabel 1.0 DockHoverLabel.qml
@@ -10,6 +11,7 @@ DockMonitorTracker 1.0 DockMonitorTracker.qml
 DockPinDragState 1.0 DockPinDragState.qml
 DockPinStore 1.0 DockPinStore.qml
 DockPointerState 1.0 DockPointerState.qml
+DockStackCartouche 1.0 DockStackCartouche.qml
 DockTearWindow 1.0 DockTearWindow.qml
 DockTileVisual 1.0 DockTileVisual.qml
 DockWindowController 1.0 DockWindowController.qml
