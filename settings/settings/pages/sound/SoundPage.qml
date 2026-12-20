@@ -230,7 +230,7 @@ PageBase {
             SPopUp {
                 model: [I18n.tr("Lerp"), I18n.tr("macOS")]
                 current: page.bar && page.bar.uiSoundStyle === "macos" ? 1 : 0
-                onPicked: i => { if (page.ctx) page.ctx.setBar("uiSoundStyle", i === 1 ? "macos" : "lerp"); }
+                onPicked: i => { if (page.ctx) page.ctx.setSystem("uiSoundStyle", i === 1 ? "macos" : "lerp"); }
             }
         }
     }

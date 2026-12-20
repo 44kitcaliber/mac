@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Lerp.Core
 import Lerp.System
@@ -86,6 +85,7 @@ QtObject {
 
     function hyprFloat(option, fallback) {
         try {
+            if (typeof Hyprland === "undefined" || !Hyprland || !Hyprland.requestSocketPath) return fallback;
             var m = /float:\s*(-?[\d.]+)/.exec(String(HyprlandRequest.request(Hyprland.requestSocketPath, "getoption " + option)));
             return m ? Number(m[1]) : fallback;
         } catch (e) {
@@ -104,7 +104,8 @@ QtObject {
         var shapeScale = Math.max(0.45, Math.min(1, (h * scale) / (180 * Math.max(0.5, Math.min(2.5, pxScale)))));
         var dark = barData.darkMode !== false;
         return {
-            dark: dark, frost: GlassPolicy.mode === "frost", h: h, iconStyle: AppearanceService.iconStyle,
+            dark: dark, frost: GlassPolicy.mode === "frost", h: h,
+            iconStyle: (facade.store && facade.store.appearance && facade.store.appearance.iconStyle) || "default",
             tintK: Math.max(0, Math.min(1, GlassPolicy.opacity / 0.84)),
             userTintColor: (/^#[0-9a-fA-F]{6}$/.test(GlassPolicy.tintColor) && !GlassPolicy.neutralTint) ? GlassPolicy.tintColor : "",
             lerp: {

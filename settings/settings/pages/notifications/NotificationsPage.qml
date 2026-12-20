@@ -170,16 +170,16 @@ PageBase {
             title: I18n.tr("Notification style")
             subtitle: I18n.tr("Sets the card layout and the Clear button together.")
             SPopUp {
-                readonly property string cards: page.bar ? page.bar.notifCardStyle : "lerp"
-                readonly property string clear: page.bar ? page.bar.notifClearStyle : "lerp"
+                readonly property string cards: page.bar && page.bar.notifCardStyle ? page.bar.notifCardStyle : "lerp"
+                readonly property string clear: page.bar && page.bar.notifClearStyle ? page.bar.notifClearStyle : "lerp"
                 readonly property bool mixed: cards !== clear
                 label: I18n.tr("Notification style")
                 model: mixed ? [I18n.tr("Lerp"), I18n.tr("WacOS"), I18n.tr("Mixed")] : [I18n.tr("Lerp"), I18n.tr("WacOS")]
                 current: mixed ? 2 : (cards === "wacos" ? 1 : 0)
                 onActivated: i => {
                     if (!page.ctx || i > 1) return;
-                    page.ctx.setBar("notifCardStyle", i === 1 ? "wacos" : "lerp");
-                    page.ctx.setBar("notifClearStyle", i === 1 ? "wacos" : "lerp");
+                    page.ctx.setNotifications("notifCardStyle", i === 1 ? "wacos" : "lerp");
+                    page.ctx.setNotifications("notifClearStyle", i === 1 ? "wacos" : "lerp");
                 }
             }
         }
@@ -190,7 +190,7 @@ PageBase {
                 label: I18n.tr("Cards")
                 model: [I18n.tr("Lerp"), I18n.tr("WacOS")]
                 current: page.bar && page.bar.notifCardStyle === "wacos" ? 1 : 0
-                onActivated: i => { if (page.ctx) page.ctx.setBar("notifCardStyle", i === 1 ? "wacos" : "lerp"); }
+                onActivated: i => { if (page.ctx) page.ctx.setNotifications("notifCardStyle", i === 1 ? "wacos" : "lerp"); }
             }
         }
         Field {
@@ -200,7 +200,7 @@ PageBase {
                 label: I18n.tr("Clear button")
                 model: [I18n.tr("Lerp (×)"), I18n.tr("WacOS (Clear)")]
                 current: page.bar && page.bar.notifClearStyle === "wacos" ? 1 : 0
-                onActivated: i => { if (page.ctx) page.ctx.setBar("notifClearStyle", i === 1 ? "wacos" : "lerp"); }
+                onActivated: i => { if (page.ctx) page.ctx.setNotifications("notifClearStyle", i === 1 ? "wacos" : "lerp"); }
             }
         }
         Repeater {
@@ -220,7 +220,7 @@ PageBase {
                         var next = list.filter(w => w !== modelData.id);
                         if (v) next.push(modelData.id);
                         next.sort((a, b) => ["calendar", "clock"].indexOf(a) - ["calendar", "clock"].indexOf(b));
-                        page.ctx.setBar("notifWidgets", next);
+                        page.ctx.setNotifications("notifWidgets", next);
                     }
                 }
             }

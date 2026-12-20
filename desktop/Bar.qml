@@ -17,6 +17,7 @@ Scope {
     readonly property var cfg: Settings.bar || ({})
     readonly property var powerCfg: Settings.power || ({})
     readonly property var spotlightCfg: Settings.spotlight || ({})
+    readonly property var notifCfg: Settings.notifications || ({})
     readonly property var systemCfg: Settings.system || ({})
     readonly property var glassCfg: (Settings.glass && typeof Settings.glass === "object") ? Settings.glass : ({})
     readonly property bool settingsReady: Settings.ready
@@ -46,8 +47,8 @@ Scope {
     readonly property string menuLabelInset: cfg.menuLabelInset === "lerp" ? "lerp" : "tahoe"
     // Notification style sources: "lerp" keeps Lerp's cards and × buttons; "wacos" uses WacOS's
     // Tahoe cards (34 px icon centred, title and time on one row) and a "Clear" pill.
-    readonly property string notifCardStyle: cfg.notifCardStyle === "wacos" ? "wacos" : "lerp"
-    readonly property string notifClearStyle: cfg.notifClearStyle === "wacos" ? "wacos" : "lerp"
+    readonly property string notifCardStyle: (notifCfg.notifCardStyle || cfg.notifCardStyle) === "wacos" ? "wacos" : "lerp"
+    readonly property string notifClearStyle: (notifCfg.notifClearStyle || cfg.notifClearStyle) === "wacos" ? "wacos" : "lerp"
     // Tray icons: "lerp" keeps app colours (themed icons as silhouettes); "wacos" draws every icon in
     // the bar's text colour with WacOS's luminance-to-alpha filter (components/TrayMonoIcon.qml).
     readonly property string trayIconStyle: cfg.trayIconStyle === "wacos" ? "wacos" : "lerp"
@@ -55,7 +56,10 @@ Scope {
     // Open date/time item: "lerp" fills it with the accent; "wacos" uses WacOS's clear glass capsule.
     readonly property string clockHighlightStyle: cfg.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
     // Notification Center widgets, in order ("calendar", "clock").
-    readonly property var notifWidgets: Array.isArray(cfg.notifWidgets) ? cfg.notifWidgets.filter(w => w === "calendar" || w === "clock") : []
+    readonly property var notifWidgets: {
+        var raw = Array.isArray(notifCfg.notifWidgets) ? notifCfg.notifWidgets : cfg.notifWidgets;
+        return Array.isArray(raw) ? raw.filter(w => w === "calendar" || w === "clock") : [];
+    }
     // Workspace switcher place: "status" (before the tray, the default: macOS has nothing between
     // the app name and its menus), "clock" (before the clock), "left" (before the app name) or
     // "app" (after the app name, Lerp's original place).

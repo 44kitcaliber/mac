@@ -35,11 +35,11 @@ QtObject {
     readonly property string helpPointerStyle: barData.helpPointerStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string helpBackingStyle: barData.helpBackingStyle === "tahoe" ? "tahoe" : "lerp"
     readonly property string menuLabelInset: barData.menuLabelInset === "lerp" ? "lerp" : "tahoe"
-    readonly property string notifCardStyle: barData.notifCardStyle === "wacos" ? "wacos" : "lerp"
-    readonly property string notifClearStyle: barData.notifClearStyle === "wacos" ? "wacos" : "lerp"
-    readonly property var notifWidgets: Array.isArray(barData.notifWidgets) ? barData.notifWidgets : []
+    readonly property string notifCardStyle: (notificationsData.notifCardStyle || barData.notifCardStyle) === "wacos" ? "wacos" : "lerp"
+    readonly property string notifClearStyle: (notificationsData.notifClearStyle || barData.notifClearStyle) === "wacos" ? "wacos" : "lerp"
+    readonly property var notifWidgets: Array.isArray(notificationsData.notifWidgets) ? notificationsData.notifWidgets : (Array.isArray(barData.notifWidgets) ? barData.notifWidgets : [])
     readonly property string trayIconStyle: barData.trayIconStyle === "wacos" ? "wacos" : "lerp"
-    readonly property string uiSoundStyle: barData.uiSoundStyle === "macos" ? "macos" : "lerp"
+    readonly property string uiSoundStyle: (systemData.uiSoundStyle || barData.uiSoundStyle) === "macos" ? "macos" : "lerp"
     readonly property string clockHighlightStyle: barData.clockHighlightStyle === "wacos" ? "wacos" : "lerp"
     readonly property string workspacesPosition: ["status", "clock", "left", "app"].indexOf(barData.workspacesPosition) >= 0 ? barData.workspacesPosition : "status"
     readonly property bool uiScaleAuto: barData.uiScaleAuto !== false
